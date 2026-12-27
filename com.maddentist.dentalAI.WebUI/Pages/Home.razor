@@ -55,15 +55,16 @@
         try
         {
             _detections = await JS.InvokeAsync<List<Detection>>(
-                "yoloInterop.detectFromCanvas",
+                "yoloInterop.detectAndSegmentFromCanvas",
                 _canvas,
-                416,   // inputSize: must match your ONNX export imgsz
+                416,   // inputSize: match your YOLO11-seg ONNX export imgsz
                 4,     // numClasses
                 0.25f, // confThreshold
-                0.45f  // iouThreshold
+                0.45f, // iouThreshold
+                0.50f  // maskThreshold
             );
 
-            await JS.InvokeVoidAsync("yoloInterop.drawDetections", _canvas, _detections, Classes);
+            await JS.InvokeVoidAsync("yoloInterop.drawResults", _canvas, _detections, Classes);
         }
         finally
         {
@@ -71,5 +72,16 @@
         }
     }
 
-    public sealed record Detection(int ClassId, float Score, float X1, float Y1, float X2, float Y2);
+
+    public sealed record Point2D(float X, float Y);
+
+    public sealed record Detection(
+        int ClassId,
+        float Score,
+        float X1,
+        float Y1,
+        float X2,
+        float Y2,
+        List<Point2D> Polygon
+    );
 }
