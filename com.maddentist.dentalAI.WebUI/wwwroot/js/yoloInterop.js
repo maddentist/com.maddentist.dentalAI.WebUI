@@ -1,14 +1,18 @@
-let session = null;
+const sessions = {};
 
 window.yoloInterop = {
-    async loadModel(modelUrl) {
-        if (session) return true;
+    /**
+     * Loads and caches a named ONNX Runtime Web session (e.g. "fdi" or "disease").
+     */
+    async loadModel(modelKey, modelUrl) {
+        if (sessions[modelKey]) return true;
+
         const providers = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
-        session = await ort.InferenceSession.create(modelUrl, {
+        sessions[modelKey] = await ort.InferenceSession.create(modelUrl, {
             executionProviders: providers,
             graphOptimizationLevel: 'all'
         });
-        console.log('ONNX Runtime Web (seg) ready. Providers:', providers);
+        console.log(`ONNX model '${modelKey}' ready. Providers:`, providers);
         return true;
     },
 
@@ -27,12 +31,11 @@ window.yoloInterop = {
     },
 
     /**
-     * Runs YOLO11-seg ONNX inference directly from an HTMLCanvasElement.
-     * Returns array of:
-     *   { classId, score, x1, y1, x2, y2, polygon: [{ x, y }, ...] }
-     * All coordinates are in the original canvas pixel space.
+     * Runs a specific cached YOLO11-seg model against an HTMLCanvasElement.
+     * Returns [{ classId, score, x1, y1, x2, y2, polygon: [{ x, y }, ...] }]
      */
     async detectAndSegmentFromCanvas(
+        modelKey,
         canvasElement,
         inputSize = 416,
         numClasses = 4,
@@ -40,13 +43,16 @@ window.yoloInterop = {
         iouThreshold = 0.45,
         maskThreshold = 0.5
     ) {
-        if (!session) throw new Error('Model not loaded. Call loadModel() first.');
+        const session = sessions[modelKey];
+        if (!session) {
+            throw new Error(`Model '${modelKey}' is not loaded. Call loadModel('${modelKey}', url) first.`);
+        }
 
         const origW = canvasElement.width;
         const origH = canvasElement.height;
         if (origW === 0 || origH === 0) return [];
 
-        // 1. Letterbox-resize to inputSize x inputSize
+        // 1. Letterbox-resize to inputSize x inputSize (matching Ultralytics pad value 114)
         const scale = Math.min(inputSize / origW, inputSize / origH);
         const newW = Math.round(origW * scale);
         const newH = Math.round(origH * scale);
@@ -61,7 +67,7 @@ window.yoloInterop = {
         octx.fillRect(0, 0, inputSize, inputSize);
         octx.drawImage(canvasElement, padX, padY, newW, newH);
 
-        // 2. Build CHW float32 tensor [1, 3, inputSize, inputSize]
+        // 2. Build CHW float32 tensor [1, 3, inputSize, inputSize] normalized to [0, 1]
         const { data: rgba } = octx.getImageData(0, 0, inputSize, inputSize);
         const area = inputSize * inputSize;
         const chw = new Float32Array(3 * area);
@@ -77,8 +83,10 @@ window.yoloInterop = {
         const tensor = new ort.Tensor('float32', chw, [1, 3, inputSize, inputSize]);
         const results = await session.run({ [inputName]: tensor });
 
-        const output0 = results[session.outputNames[0]]; // [1, 4 + numClasses + numMasks, numAnchors]
-        const output1 = results[session.outputNames[1]]; // [1, numMasks, maskH, maskW]
+        const output0 = results[session.outputNames[0]];
+        const output1 = results[session.outputNames[1]];
+
+        console.log(modelKey, 'output0 dims:', output0.dims, 'output1 dims:', output1?.dims);
 
         const outData = output0.data;
         const numAnchors = output0.dims[2];
@@ -88,9 +96,19 @@ window.yoloInterop = {
         const maskW = output1.dims[3];
         const maskArea = maskH * maskW;
 
-        // 4. Decode boxes + keep mask coefficients
+        // 4. Decode boxes + mask coefficients
         const raw = [];
         for (let i = 0; i < numAnchors; i++) {
+
+            let maxScoreEver = 0;
+            for (let i = 0; i < numAnchors; i++) {
+                for (let c = 0; c < numClasses; c++) {
+                    const s = outData[(4 + c) * numAnchors + i];
+                    if (s > maxScoreEver) maxScoreEver = s;
+                }
+            }
+            console.log(modelKey, 'maxScoreEver:', maxScoreEver, 'raw boxes > thresh:', raw.length);
+
             let bestClass = -1;
             let bestScore = confThreshold;
 
@@ -112,10 +130,8 @@ window.yoloInterop = {
             const y1 = Math.max(0, Math.min(origH, (cy - bh / 2 - padY) / scale));
             const x2 = Math.max(0, Math.min(origW, (cx + bw / 2 - padX) / scale));
             const y2 = Math.max(0, Math.min(origH, (cy + bh / 2 - padY) / scale));
-
             if (x2 <= x1 || y2 <= y1) continue;
 
-            // Grab the 32 mask coefficients for this anchor
             const coeffs = new Float32Array(numMasks);
             for (let m = 0; m < numMasks; m++) {
                 coeffs[m] = outData[(4 + numClasses + m) * numAnchors + i];
@@ -125,7 +141,6 @@ window.yoloInterop = {
                 classId: bestClass,
                 score: bestScore,
                 x1, y1, x2, y2,
-                // Box in prototype mask coordinates (maskW x maskH)
                 mx1: Math.max(0, Math.floor((cx - bw / 2) * (maskW / inputSize))),
                 my1: Math.max(0, Math.floor((cy - bh / 2) * (maskH / inputSize))),
                 mx2: Math.min(maskW - 1, Math.ceil((cx + bw / 2) * (maskW / inputSize))),
@@ -134,16 +149,20 @@ window.yoloInterop = {
             });
         }
 
-        // 5. Class-aware NMS
+        // 5. NMS: class-agnostic for "fdi" (one physical tooth = one box), class-aware for "disease"
+        const classAgnostic = modelKey === 'fdi';
         raw.sort((a, b) => b.score - a.score);
         const kept = [];
         for (const d of raw) {
-            if (!kept.some(k => k.classId === d.classId && computeIoU(k, d) > iouThreshold)) {
+            const overlaps = kept.some(k =>
+                (classAgnostic || k.classId === d.classId) && computeIoU(k, d) > iouThreshold
+            );
+            if (!overlaps) {
                 kept.push(d);
             }
         }
 
-        // 6. Decode prototype mask -> binary grid -> boundary polygon (in original image coords)
+        // 6. Decode prototype masks -> ordered outer polygon contours
         const scaleX = inputSize / maskW;
         const scaleY = inputSize / maskH;
 
@@ -159,7 +178,6 @@ window.yoloInterop = {
                     for (let m = 0; m < numMasks; m++) {
                         sum += d.coeffs[m] * protoData[m * maskArea + idx];
                     }
-                    // sigmoid(sum) > maskThreshold
                     const prob = 1 / (1 + Math.exp(-sum));
                     if (prob > maskThreshold) {
                         mask[(my - d.my1) * w + (mx - d.mx1)] = 1;
@@ -167,10 +185,8 @@ window.yoloInterop = {
                 }
             }
 
-            // Trace simple ordered outer contour points via Moore neighborhood
             const localContour = traceContour(mask, w, h);
             const polygon = localContour.map(pt => {
-                // Convert mask pixel -> letterboxed inputSize -> original canvas pixel
                 const ix = (d.mx1 + pt.x) * scaleX;
                 const iy = (d.my1 + pt.y) * scaleY;
                 return {
@@ -192,53 +208,53 @@ window.yoloInterop = {
     },
 
     /**
-     * Draws BOTH the semi-transparent polygon contour AND the bounding box + pathology label.
+     * Draws merged tooth results (green for Sound, red/orange for pathologies).
+     * Expects: [{ fdi, status, isSound, x1, y1, x2, y2, polygon }]
      */
-    drawResults(canvasElement, detections, classNames) {
-        const colors = ['#FFA500', '#FF3B30', '#00BFFF', '#FF00FF'];
+    drawToothResults(canvasElement, toothResults) {
         const ctx = canvasElement.getContext('2d');
-        const fontSize = Math.max(14, Math.round(canvasElement.width / 65));
-        const lineWidth = Math.max(2, Math.round(canvasElement.width / 350));
+        const fontSize = Math.max(12, Math.round(canvasElement.width / 80));
+        const lineWidth = Math.max(1.5, Math.round(canvasElement.width / 450));
 
         ctx.font = `bold ${fontSize}px sans-serif`;
 
-        for (const d of detections) {
-            const color = colors[d.classId % colors.length];
-            const label = `${classNames[d.classId] ?? d.classId} ${Math.round(d.score * 100)}%`;
+        for (const t of toothResults) {
+            const color = t.isSound ? '#22C55E' : '#FF3B30';
+            const label = t.isSound ? `${t.fdi}` : `${t.fdi}: ${t.status}`;
 
-            // 1. Draw polygon contour (filled + outline)
-            if (d.polygon && d.polygon.length >= 3) {
+            // 1. Polygon contour
+            if (t.polygon && t.polygon.length >= 3) {
                 ctx.save();
                 ctx.beginPath();
-                ctx.moveTo(d.polygon[0].x, d.polygon[0].y);
-                for (let i = 1; i < d.polygon.length; i++) {
-                    ctx.lineTo(d.polygon[i].x, d.polygon[i].y);
+                ctx.moveTo(t.polygon[0].x, t.polygon[0].y);
+                for (let i = 1; i < t.polygon.length; i++) {
+                    ctx.lineTo(t.polygon[i].x, t.polygon[i].y);
                 }
                 ctx.closePath();
 
                 ctx.fillStyle = color;
-                ctx.globalAlpha = 0.25;
+                ctx.globalAlpha = t.isSound ? 0.12 : 0.28;
                 ctx.fill();
 
-                ctx.globalAlpha = 0.95;
+                ctx.globalAlpha = 0.9;
                 ctx.strokeStyle = color;
-                ctx.lineWidth = Math.max(1.5, lineWidth * 0.75);
+                ctx.lineWidth = lineWidth;
                 ctx.stroke();
                 ctx.restore();
             }
 
-            // 2. Draw bounding box
+            // 2. Bounding box
             ctx.strokeStyle = color;
             ctx.lineWidth = lineWidth;
-            ctx.strokeRect(d.x1, d.y1, d.x2 - d.x1, d.y2 - d.y1);
+            ctx.strokeRect(t.x1, t.y1, t.x2 - t.x1, t.y2 - t.y1);
 
-            // 3. Draw pathology label badge
+            // 3. FDI / status badge
             const textW = ctx.measureText(label).width;
-            const textY = Math.max(fontSize + 4, d.y1);
+            const textY = Math.max(fontSize + 4, t.y1);
             ctx.fillStyle = color;
-            ctx.fillRect(d.x1, textY - fontSize - 4, textW + 8, fontSize + 6);
+            ctx.fillRect(t.x1, textY - fontSize - 3, textW + 6, fontSize + 5);
             ctx.fillStyle = '#000000';
-            ctx.fillText(label, d.x1 + 4, textY - 2);
+            ctx.fillText(label, t.x1 + 3, textY - 1);
         }
     }
 };
@@ -256,13 +272,9 @@ function computeIoU(a, b) {
     return union > 0 ? inter / union : 0;
 }
 
-/**
- * Moore-Neighbor contour tracing to turn a binary mask crop into an ordered polygon.
- */
 function traceContour(mask, w, h) {
     const isOn = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] === 1;
 
-    // Find first foreground pixel
     let startX = -1, startY = -1;
     outer:
     for (let y = 0; y < h; y++) {
@@ -276,7 +288,6 @@ function traceContour(mask, w, h) {
     }
     if (startX < 0) return [];
 
-    // 8-connected clockwise offsets: E, SE, S, SW, W, NW, N, NE
     const dx = [1, 1, 0, -1, -1, -1, 0, 1];
     const dy = [0, 1, 1, 1, 0, -1, -1, -1];
 
@@ -288,7 +299,7 @@ function traceContour(mask, w, h) {
     for (let step = 0; step < maxSteps; step++) {
         contour.push({ x: cx, y: cy });
         let found = false;
-        const startDir = (dir + 5) % 8; // backtrack slightly to stay on outer edge
+        const startDir = (dir + 5) % 8;
         for (let i = 0; i < 8; i++) {
             const nd = (startDir + i) % 8;
             const nx = cx + dx[nd];
@@ -304,6 +315,5 @@ function traceContour(mask, w, h) {
         if (!found || (cx === startX && cy === startY)) break;
     }
 
-    // Lightly downsample every 2nd point to keep Blazor interop payload compact
     return contour.filter((_, i) => i % 2 === 0);
 }
