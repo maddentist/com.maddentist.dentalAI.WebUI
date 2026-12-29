@@ -107,7 +107,6 @@ window.yoloInterop = {
                     if (s > maxScoreEver) maxScoreEver = s;
                 }
             }
-            console.log(modelKey, 'maxScoreEver:', maxScoreEver, 'raw boxes > thresh:', raw.length);
 
             let bestClass = -1;
             let bestScore = confThreshold;
