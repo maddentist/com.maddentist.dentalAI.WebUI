@@ -27,11 +27,12 @@
         <tbody>
             @foreach (var t in _results)
             {
-                <tr style="color: @(t.IsSound ? "#22C55E" : "#FF3B30");">
+                var rowColor = !t.IsPresent ? "#888888" : (t.IsSound ? "#22C55E" : "#FF3B30");
+                <tr style="color: @rowColor;">
                     <td style="padding: 4px 6px;"><strong>@t.Fdi</strong></td>
                     <td style="padding: 4px 6px;">@t.Status</td>
-                    <td style="padding: 4px 6px; text-align: right;">@t.ToothScore.ToString("P0")</td>
-                    <td style="padding: 4px 6px; text-align: right;">@t.Polygon.Count</td>
+                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.ToothScore.ToString("P0") : "—")</td>
+                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.Polygon.Count.ToString() : "—")</td>
                 </tr>
             }
         </tbody>
@@ -113,15 +114,28 @@
         float minIoU)
     {
         // Keep only the single highest-confidence detection per FDI number
-        var uniqueTeeth = teeth
+        var bestToothByFdi = teeth
             .GroupBy(t => t.ClassId)
-            .Select(g => g.OrderByDescending(t => t.Score).First())
-            .ToList();
+            .ToDictionary(g => FdiClasses[g.Key], g => g.OrderByDescending(t => t.Score).First());
 
-        var merged = new List<ToothResult>(uniqueTeeth.Count);
+        var merged = new List<ToothResult>(FdiClasses.Length);
 
-        foreach (var t in uniqueTeeth)
+        foreach (var fdi in FdiClasses)
         {
+            if (!bestToothByFdi.TryGetValue(fdi, out var t))
+            {
+                merged.Add(new ToothResult(
+                    Fdi: fdi,
+                    Status: "Absent",
+                    IsPresent: false,
+                    IsSound: false,
+                    ToothScore: 0f,
+                    X1: 0f, Y1: 0f, X2: 0f, Y2: 0f,
+                    Polygon: []
+                ));
+                continue;
+            }
+
             var matched = diseases
                 .Where(d => ComputeIoU(t, d) >= minIoU)
                 .OrderByDescending(d => d.Score)
@@ -130,16 +144,17 @@
 
             bool isSound = matched.Count == 0;
             merged.Add(new ToothResult(
-                FdiClasses[t.ClassId],
-                isSound ? "Sound" : string.Join(", ", matched),
-                isSound,
-                t.Score,
-                t.X1, t.Y1, t.X2, t.Y2,
-                t.Polygon
+                Fdi: fdi,
+                Status: isSound ? "Sound" : string.Join(", ", matched),
+                IsPresent: true,
+                IsSound: isSound,
+                ToothScore: t.Score,
+                X1: t.X1, Y1: t.Y1, X2: t.X2, Y2: t.Y2,
+                Polygon: t.Polygon
             ));
         }
 
-        return merged.OrderBy(r => r.Fdi).ToList();
+        return merged; // Already ordered 11..18, 21..28, 31..38, 41..48
     }
 
     private static float ComputeIoU(Detection a, Detection b)
@@ -171,6 +186,7 @@
     public sealed record ToothResult(
         string Fdi,
         string Status,
+        bool IsPresent,
         bool IsSound,
         float ToothScore,
         float X1,

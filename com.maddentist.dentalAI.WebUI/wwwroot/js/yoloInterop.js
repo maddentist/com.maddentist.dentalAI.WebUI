@@ -219,6 +219,7 @@ window.yoloInterop = {
         ctx.font = `bold ${fontSize}px sans-serif`;
 
         for (const t of toothResults) {
+            if (!t.isPresent) continue;
             const color = t.isSound ? '#22C55E' : '#FF3B30';
             const label = t.isSound ? `${t.fdi}` : `${t.fdi}: ${t.status}`;
 
