@@ -9,6 +9,8 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+builder.Services.AddScoped<IAppSettingsService, WebAppSettingsService>();
+builder.Services.AddScoped<ILocalizationService, LocalizationService>();
 builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
 builder.Services.AddScoped<IFullscreenService, WebFullscreenService>();
 builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>();

@@ -1,6 +1,7 @@
 @using com.maddentist.dentalAI.SharedUI.Models
 @using com.maddentist.dentalAI.SharedUI.Services
 @inject IRadiographBrowserService BrowserService
+@inject ILocalizationService L
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
@@ -9,7 +10,7 @@
     <div class="browser-scrim"
          role="dialog"
          aria-modal="true"
-         aria-label="Select Panoramic Radiograph"
+         aria-label="@L["Browser_SelectRadiograph"]"
          tabindex="-1"
          @onkeydown="OnKeyDown"
          @onclick="CloseAsync">
@@ -21,9 +22,9 @@
                         <span class="material-symbols-rounded">photo_library</span>
                     </span>
                     <div>
-                        <h2 class="browser-title">Select Radiograph</h2>
+                        <h2 class="browser-title">@L["Browser_SelectRadiograph"]</h2>
                         <p class="browser-subtitle">
-                            @(_location?.Path is { Length: > 0 } p ? p : "Browse folders for panoramic X-rays")
+                            @(_location?.Path is { Length: > 0 } p ? p : L["Browser_BrowseFoldersForPanoramicXrays"])
                         </p>
                     </div>
                 </div>
@@ -31,15 +32,15 @@
                 <div class="browser-header-actions">
                     <button type="button"
                             class="md-icon-btn"
-                            title="@(_gridView ? "Switch to list view" : "Switch to grid view")"
-                            aria-label="@(_gridView ? "Switch to list view" : "Switch to grid view")"
+                            title="@(_gridView ? L["Browser_SwitchToListView"] : L["Browser_SwitchToGridView"])"
+                            aria-label="@(_gridView ? L["Browser_SwitchToListView"] : L["Browser_SwitchToGridView"])"
                             @onclick="ToggleViewMode">
                         <span class="material-symbols-rounded">@(_gridView ? "view_list" : "grid_view")</span>
                     </button>
                     <button type="button"
                             class="md-icon-btn"
-                            title="Close"
-                            aria-label="Close"
+                            title="@L["Window_Close"]"
+                            aria-label="@L["Window_Close"]"
                             @onclick="CloseAsync">
                         <span class="material-symbols-rounded">close</span>
                     </button>
@@ -49,7 +50,7 @@
             <!-- Quick Locations (WinUI drives/special folders) -->
             @if (_quickLocations.Count > 0)
             {
-                <div class="quick-locations" role="navigation" aria-label="Quick access locations">
+                <div class="quick-locations" role="navigation" aria-label="@L["Browser_SelectRadiograph"]">
                     @foreach (var loc in _quickLocations)
                     {
                         var isCurrent = string.Equals(_location?.Path, loc.Path, StringComparison.OrdinalIgnoreCase);
@@ -70,14 +71,14 @@
                     <div class="breadcrumb-bar">
                         <button type="button"
                                 class="md-icon-btn nav-up-btn"
-                                title="Up one level"
-                                aria-label="Up one level"
+                                title="@L["Browser_UpOneLevel"]"
+                                aria-label="@L["Browser_UpOneLevel"]"
                                 disabled="@(!_location.CanGoUp || _loading)"
                                 @onclick="GoUpAsync">
                             <span class="material-symbols-rounded">arrow_upward</span>
                         </button>
 
-                        <nav class="breadcrumbs" aria-label="Current folder path">
+                        <nav class="breadcrumbs" aria-label="@L["Browser_SelectRadiograph"]">
                             @for (int i = 0; i < _location.Breadcrumbs.Count; i++)
                             {
                                 var crumb = _location.Breadcrumbs[i];
@@ -101,7 +102,7 @@
                                     class="md-chip change-folder-btn"
                                     @onclick="ChooseFolderAsync">
                                 <span class="material-symbols-rounded">folder_open</span>
-                                Change folder
+                                @L["Browser_ChangeFolder"]
                             </button>
                         }
                     </div>
@@ -110,7 +111,7 @@
                         <span class="material-symbols-rounded search-icon" aria-hidden="true">search</span>
                         <input type="search"
                                class="search-input"
-                               placeholder="Filter files..."
+                               placeholder="@L["Browser_FilterFiles"]"
                                @bind="_searchQuery"
                                @bind:event="oninput" />
                     </div>
@@ -119,7 +120,7 @@
 
             @if (_loading)
             {
-                <div class="md-progress-linear" role="progressbar" aria-label="Loading folder"></div>
+                <div class="md-progress-linear" role="progressbar" aria-label="@L["Home_PleaseWait"]"></div>
             }
 
             @if (!string.IsNullOrEmpty(_error))
@@ -140,21 +141,17 @@
                         </div>
                         @if (_supported)
                         {
-                            <h3 class="browser-empty-title">Choose your radiographs folder</h3>
-                            <p class="browser-empty-copy">
-                                Select a folder once to browse and switch between panoramic X-rays directly inside DentalAI without leaving fullscreen.
-                            </p>
+                            <h3 class="browser-empty-title">@L["Browser_ChooseYourRadiographsFolder"]</h3>
+                            <p class="browser-empty-copy">@L["Browser_ChooseFolderDescription"]</p>
                             <button type="button" class="md-btn md-btn-filled" @onclick="ChooseFolderAsync">
                                 <span class="material-symbols-rounded">folder_open</span>
-                                Choose folder
+                                @L["Browser_ChooseFolder"]
                             </button>
                         }
                         else
                         {
-                            <h3 class="browser-empty-title">Folder browsing unavailable in this browser</h3>
-                            <p class="browser-empty-copy">
-                                Use the system file picker below to select an individual panoramic X-ray image.
-                            </p>
+                            <h3 class="browser-empty-title">@L["Browser_FolderBrowsingUnavailable"]</h3>
+                            <p class="browser-empty-copy">@L["Browser_UseSingleFileButtonBelow"]</p>
                         }
                     </div>
                 }
@@ -166,12 +163,10 @@
                         <div class="browser-empty">
                             <span class="material-symbols-rounded browser-empty-small-icon" aria-hidden="true">image</span>
                             <p class="browser-empty-title">
-                                @(string.IsNullOrWhiteSpace(_searchQuery) ? "No images or subfolders here" : "No matching files")
+                                @(string.IsNullOrWhiteSpace(_searchQuery) ? L["Browser_NoImagesOrSubfoldersHere"] : L["Browser_NoMatchingFiles"])
                             </p>
                             <p class="browser-empty-copy">
-                                @(string.IsNullOrWhiteSpace(_searchQuery)
-                                    ? "Navigate to a folder containing PNG, JPG, WebP, or BMP radiographs."
-                                    : "Try a different search filter.")
+                                @(string.IsNullOrWhiteSpace(_searchQuery) ? L["Browser_NavigateToFolderWithRadiographs"] : L["Browser_TryDifferentSearchFilter"])
                             </p>
                         </div>
                     }
@@ -238,7 +233,7 @@
                                     </span>
                                     <span class="list-name">@entry.Name</span>
                                     <span class="list-size">
-                                        @(entry.IsDirectory ? "Folder" : (entry.SizeBytes is long s ? FormatSize(s) : ""))
+                                        @(entry.IsDirectory ? L["Browser_Folder"] : (entry.SizeBytes is long s ? FormatSize(s) : ""))
                                     </span>
                                 </button>
                             }
@@ -254,7 +249,7 @@
                     {
                         var folderCount = _location.Entries.Count(e => e.IsDirectory);
                         var imageCount = _location.Entries.Count(e => !e.IsDirectory);
-                        @($"{folderCount} folder{(folderCount == 1 ? "" : "s")} · {imageCount} image{(imageCount == 1 ? "" : "s")}")
+                        @L.Format("Browser_FoldersAndImagesCount", folderCount, imageCount)
                     }
                 </span>
 
@@ -263,18 +258,18 @@
                     {
                         <button type="button" class="md-btn md-btn-outlined" @onclick="TriggerSystemPickerAsync">
                             <span class="material-symbols-rounded">upload_file</span>
-                            Single file...
+                            @L["Browser_SingleFile"]
                         </button>
                     }
                     else if (!string.IsNullOrEmpty(SingleFileInputId))
                     {
                         <label for="@SingleFileInputId" class="md-btn md-btn-outlined">
                             <span class="material-symbols-rounded">upload_file</span>
-                            Single file...
+                            @L["Browser_SingleFile"]
                         </label>
                     }
                     <button type="button" class="md-btn md-btn-tonal" @onclick="CloseAsync">
-                        Cancel
+                        @L["Browser_Cancel"]
                     </button>
                 </div>
             </footer>

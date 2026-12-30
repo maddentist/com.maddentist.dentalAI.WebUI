@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- App Shell & Window Controls -->
+  <data name="App_PanoramicFdiAndPathologySegmentation" xml:space="preserve">
+    <value>Panoramic FDI &amp; Pathology Segmentation</value>
+  </data>
+  <data name="Language_ApplicationLanguage" xml:space="preserve">
+    <value>Application language</value>
+  </data>
+  <data name="Theme_SwitchToDarkTheme" xml:space="preserve">
+    <value>Switch to dark theme</value>
+  </data>
+  <data name="Theme_SwitchToLightTheme" xml:space="preserve">
+    <value>Switch to light theme</value>
+  </data>
+  <data name="Window_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Window_EnterFullscreen" xml:space="preserve">
+    <value>Enter fullscreen</value>
+  </data>
+  <data name="Window_ExitFullscreen" xml:space="preserve">
+    <value>Exit fullscreen</value>
+  </data>
+  <data name="Window_Minimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+
+  <!-- Home Toolbar & Workspace -->
+  <data name="Home_AnalyzeRadiograph" xml:space="preserve">
+    <value>Analyze Radiograph</value>
+  </data>
+  <data name="Home_Analyzing" xml:space="preserve">
+    <value>Analyzing...</value>
+  </data>
+  <data name="Home_BrowseXrays" xml:space="preserve">
+    <value>Browse X-rays</value>
+  </data>
+  <data name="Home_ChangeXray" xml:space="preserve">
+    <value>Change X-ray</value>
+  </data>
+  <data name="Home_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Home_ModelsReady" xml:space="preserve">
+    <value>Models ready</value>
+  </data>
+  <data name="Home_NoRadiographLoaded" xml:space="preserve">
+    <value>No radiograph loaded</value>
+  </data>
+  <data name="Home_PanoramicAnalysis" xml:space="preserve">
+    <value>Panoramic Analysis</value>
+  </data>
+  <data name="Home_PleaseWait" xml:space="preserve">
+    <value>Please wait...</value>
+  </data>
+  <data name="Home_SelectPanoramicImage" xml:space="preserve">
+    <value>Select panoramic image</value>
+  </data>
+  <data name="Home_UploadPanoramicToDetectLocally" xml:space="preserve">
+    <value>Upload a panoramic dental X-ray to detect FDI tooth numbers, contours, and pathologies locally.</value>
+  </data>
+
+  <!-- Summary, Filters & Overlays -->
+  <data name="Summary_Absent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="Summary_Pathology" xml:space="preserve">
+    <value>Pathology</value>
+  </data>
+  <data name="Summary_Present" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="Summary_Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="Filter_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Filter_FilterTeethByStatus" xml:space="preserve">
+    <value>Filter teeth by status</value>
+  </data>
+  <data name="Overlay_Boxes" xml:space="preserve">
+    <value>Boxes</value>
+  </data>
+  <data name="Overlay_Contours" xml:space="preserve">
+    <value>Contours</value>
+  </data>
+  <data name="Overlay_Labels" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Overlay_OverlayLayers" xml:space="preserve">
+    <value>Overlay layers</value>
+  </data>
+
+  <!-- Dental Arches & Quadrants -->
+  <data name="Arch_LowerDentalArch" xml:space="preserve">
+    <value>Lower dental arch (Q4 and Q3)</value>
+  </data>
+  <data name="Arch_UpperDentalArch" xml:space="preserve">
+    <value>Upper dental arch (Q1 and Q2)</value>
+  </data>
+  <data name="Quadrant_Q1UpperRight" xml:space="preserve">
+    <value>Q1 · Upper Right</value>
+  </data>
+  <data name="Quadrant_Q2UpperLeft" xml:space="preserve">
+    <value>Q2 · Upper Left</value>
+  </data>
+  <data name="Quadrant_Q3LowerLeft" xml:space="preserve">
+    <value>Q3 · Lower Left</value>
+  </data>
+  <data name="Quadrant_Q4LowerRight" xml:space="preserve">
+    <value>Q4 · Lower Right</value>
+  </data>
+
+  <!-- Clinical Status & Pathologies -->
+  <data name="Status_Absent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="Status_Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="Pathology_Caries" xml:space="preserve">
+    <value>Caries</value>
+  </data>
+  <data name="Pathology_DeepCaries" xml:space="preserve">
+    <value>Deep Caries</value>
+  </data>
+  <data name="Pathology_Impacted" xml:space="preserve">
+    <value>Impacted</value>
+  </data>
+  <data name="Pathology_PeriapicalLesion" xml:space="preserve">
+    <value>Periapical Lesion</value>
+  </data>
+
+  <!-- Tooth Inspector, Tooltips & Legend -->
+  <data name="Tooth_ContourPoints" xml:space="preserve">
+    <value>Contour pts</value>
+  </data>
+  <data name="Tooth_PathologiesDetectedCount" xml:space="preserve">
+    <value>{0} pathologies detected</value>
+    <comment>{0} = number of detected pathologies on the tooth</comment>
+  </data>
+  <data name="Tooth_ToothConfidence" xml:space="preserve">
+    <value>Tooth conf.</value>
+  </data>
+  <data name="Tooth_ToothNumber" xml:space="preserve">
+    <value>Tooth {0}</value>
+    <comment>{0} = FDI tooth number (e.g. 46)</comment>
+  </data>
+  <data name="Tooth_TooltipAbsent" xml:space="preserve">
+    <value>Tooth {0} — Absent</value>
+    <comment>{0} = FDI tooth number</comment>
+  </data>
+  <data name="Tooth_TooltipPresent" xml:space="preserve">
+    <value>Tooth {0} — {1} (Tooth conf. {2})</value>
+    <comment>{0} = FDI tooth number, {1} = status/pathologies, {2} = confidence percentage</comment>
+  </data>
+  <data name="Tooth_TooltipRunAnalysisToEvaluate" xml:space="preserve">
+    <value>Tooth {0} — run analysis to evaluate</value>
+    <comment>{0} = FDI tooth number</comment>
+  </data>
+  <data name="Inspector_SelectToothToInspect" xml:space="preserve">
+    <value>Select a tooth circle or click a tooth on the radiograph to inspect its findings</value>
+  </data>
+  <data name="Inspector_UploadAndAnalyzeToInspect" xml:space="preserve">
+    <value>Upload a panoramic X-ray and run analysis to inspect individual teeth</value>
+  </data>
+  <data name="Legend_ClickAnyToothToInspect" xml:space="preserve">
+    <value>Click any tooth circle or radiograph overlay to inspect</value>
+  </data>
+  <data name="Legend_ClientSideOnnxRuntime" xml:space="preserve">
+    <value>Client-side ONNX Runtime</value>
+  </data>
+
+  <!-- Progress & Errors -->
+  <data name="Progress_BuildingDentalChart" xml:space="preserve">
+    <value>Building dental chart...</value>
+  </data>
+  <data name="Progress_DetectingFdiTeeth" xml:space="preserve">
+    <value>Detecting FDI teeth (1/2)...</value>
+  </data>
+  <data name="Progress_DetectingPathologies" xml:space="preserve">
+    <value>Detecting pathologies (2/2)...</value>
+  </data>
+  <data name="Progress_LoadingAiModels" xml:space="preserve">
+    <value>Loading AI models...</value>
+  </data>
+  <data name="Progress_LoadingFdiTeethModel" xml:space="preserve">
+    <value>Loading FDI teeth model (1/2)...</value>
+  </data>
+  <data name="Progress_LoadingFile" xml:space="preserve">
+    <value>Loading {0}...</value>
+    <comment>{0} = radiograph file name</comment>
+  </data>
+  <data name="Progress_LoadingPathologyModel" xml:space="preserve">
+    <value>Loading pathology model (2/2)...</value>
+  </data>
+  <data name="Progress_LoadingRadiograph" xml:space="preserve">
+    <value>Loading radiograph...</value>
+  </data>
+  <data name="Error_ErrorLoadingModels" xml:space="preserve">
+    <value>Error loading models: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_ErrorLoadingRadiograph" xml:space="preserve">
+    <value>Error loading radiograph image: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_ErrorRunningAnalysis" xml:space="preserve">
+    <value>Error running analysis: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+
+  <!-- Radiograph Browser Dialog -->
+  <data name="Browser_BrowseFoldersForPanoramicXrays" xml:space="preserve">
+    <value>Browse folders for panoramic X-rays</value>
+  </data>
+  <data name="Browser_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Browser_ChangeFolder" xml:space="preserve">
+    <value>Change folder</value>
+  </data>
+  <data name="Browser_ChooseFolder" xml:space="preserve">
+    <value>Choose folder</value>
+  </data>
+  <data name="Browser_ChooseFolderDescription" xml:space="preserve">
+    <value>Select a folder once to browse and switch between panoramic X-rays directly inside DentalAI without leaving fullscreen.</value>
+  </data>
+  <data name="Browser_ChooseYourRadiographsFolder" xml:space="preserve">
+    <value>Choose your radiographs folder</value>
+  </data>
+  <data name="Browser_FilterFiles" xml:space="preserve">
+    <value>Filter files...</value>
+  </data>
+  <data name="Browser_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="Browser_FolderBrowsingUnavailable" xml:space="preserve">
+    <value>Folder browsing unavailable in this browser</value>
+  </data>
+  <data name="Browser_FoldersAndImagesCount" xml:space="preserve">
+    <value>{0} folder(s) · {1} image(s)</value>
+    <comment>{0} = folder count, {1} = image count</comment>
+  </data>
+  <data name="Browser_NavigateToFolderWithRadiographs" xml:space="preserve">
+    <value>Navigate to a folder containing PNG, JPG, WebP, or BMP radiographs.</value>
+  </data>
+  <data name="Browser_NoImagesOrSubfoldersHere" xml:space="preserve">
+    <value>No images or subfolders here</value>
+  </data>
+  <data name="Browser_NoMatchingFiles" xml:space="preserve">
+    <value>No matching files</value>
+  </data>
+  <data name="Browser_SelectRadiograph" xml:space="preserve">
+    <value>Select Radiograph</value>
+  </data>
+  <data name="Browser_SingleFile" xml:space="preserve">
+    <value>Single file...</value>
+  </data>
+  <data name="Browser_SwitchToGridView" xml:space="preserve">
+    <value>Switch to grid view</value>
+  </data>
+  <data name="Browser_SwitchToListView" xml:space="preserve">
+    <value>Switch to list view</value>
+  </data>
+  <data name="Browser_TryDifferentSearchFilter" xml:space="preserve">
+    <value>Try a different search filter.</value>
+  </data>
+  <data name="Browser_UpOneLevel" xml:space="preserve">
+    <value>Up one level</value>
+  </data>
+  <data name="Browser_UseSingleFileButtonBelow" xml:space="preserve">
+    <value>Use the single file button below to select an individual panoramic X-ray image.</value>
+  </data>
+  <data name="BrowserQuick_Desktop" xml:space="preserve">
+    <value>Desktop</value>
+  </data>
+  <data name="BrowserQuick_Documents" xml:space="preserve">
+    <value>Documents</value>
+  </data>
+  <data name="BrowserQuick_Downloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="BrowserQuick_Pictures" xml:space="preserve">
+    <value>Pictures</value>
+  </data>
+
+  <!-- Not Found Page -->
+  <data name="NotFound_BackToDentalAi" xml:space="preserve">
+    <value>Back to DentalAI</value>
+  </data>
+  <data name="NotFound_PageDoesNotExist" xml:space="preserve">
+    <value>The page you requested doesn't exist.</value>
+  </data>
+  <data name="NotFound_PageNotFound" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+</root>

@@ -69,6 +69,17 @@ public partial class RadiographBrowserDialog
         }
     }
 
+    protected override void OnInitialized() => L.LanguageChanged += OnLanguageChanged;
+
+    private async void OnLanguageChanged()
+    {
+        if (IsOpen)
+        {
+            _quickLocations = await BrowserService.GetQuickLocationsAsync();
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (IsOpen && !_wasOpen)
@@ -439,6 +450,7 @@ public partial class RadiographBrowserDialog
 
     public async ValueTask DisposeAsync()
     {
+        L.LanguageChanged -= OnLanguageChanged;
         await TeardownThumbnailObserverAsync();
         ResetVisibilityAndQueue();
         _dotNetRef?.Dispose();

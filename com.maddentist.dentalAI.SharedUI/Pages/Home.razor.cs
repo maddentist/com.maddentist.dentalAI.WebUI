@@ -22,7 +22,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         private int _imageWidth;
         private int _imageHeight;
         private bool _busy;
-        private string? _busyMessage = "Loading AI models...";
+        private string? _busyMessage;
         private string? _errorMessage;
         private ToothFilter _filter = ToothFilter.All;
         private string? _selectedFdi;
@@ -54,6 +54,17 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             // Draw sound teeth first, pathologies on top, and selected tooth last so its badge is unobstructed
             .OrderBy(t => t.Fdi == _selectedFdi ? 2 : (t.IsSound ? 0 : 1));
 
+        protected override void OnInitialized()
+        {
+            if (!_modelsLoaded)
+            {
+                _busyMessage = L["Progress_LoadingAiModels"];
+            }
+            L.LanguageChanged += OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+
         private ToothResult? GetToothOrDefault(string fdi) =>
             _resultsByFdi.TryGetValue(fdi, out var tooth) ? tooth : null;
 
@@ -71,15 +82,6 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _selectedFdi = _selectedFdi == fdi ? null : fdi;
 
         private void ClearSelection() => _selectedFdi = null;
-
-        private static string GetQuadrantLabel(string fdi) => fdi[0] switch
-        {
-            '1' => "Q1 · Upper Right",
-            '2' => "Q2 · Upper Left",
-            '3' => "Q3 · Lower Left",
-            '4' => "Q4 · Lower Right",
-            _ => string.Empty
-        };
 
         private static string GetToothToneClass(ToothResult tooth)
         {
@@ -154,6 +156,8 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         {
             if (firstRender)
             {
+                await L.InitializeAsync();
+
                 if (InferenceService.IsLoaded)
                 {
                     _busyMessage = null;
@@ -192,7 +196,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _busy = true;
             try
             {
-                await UpdateProgressAsync($"Loading {picked.FileName}...");
+                await UpdateProgressAsync(L.Format("Progress_LoadingFile", picked.FileName));
                 var dims = await InferenceService.LoadRadiographBytesToCanvasAsync(
                     picked.Bytes, picked.ContentType, _canvas);
                 ApplyLoadedDimensions(dims);
@@ -237,7 +241,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _busy = true;
             try
             {
-                await UpdateProgressAsync("Loading radiograph...");
+                await UpdateProgressAsync(L["Progress_LoadingRadiograph"]);
                 var dims = await InferenceService.LoadRadiographToCanvasAsync(_fileInput, _canvas);
                 ApplyLoadedDimensions(dims);
             }
@@ -293,6 +297,8 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 _busyMessage = null;
             }
         }
+
+        public void Dispose() => L.LanguageChanged -= OnLanguageChanged;
 
         private enum ToothFilter
         {
