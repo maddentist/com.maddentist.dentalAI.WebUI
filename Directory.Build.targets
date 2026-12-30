@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <SyncKaggleModels Condition="'$(SyncKaggleModels)' == ''">true</SyncKaggleModels>
+    <KaggleSyncScript>$(MSBuildThisFileDirectory)..\DentalAI.train\sync-kaggle-models.ps1</KaggleSyncScript>
+  </PropertyGroup>
+
+  <Target Name="SyncKaggleOnnxModels"
+          BeforeTargets="BeforeBuild"
+          Condition="'$(SyncKaggleModels)' == 'true'
+                     And ('$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WebUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WinUI')
+                     And Exists('$(KaggleSyncScript)')">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(KaggleSyncScript)&quot;"
+          StandardOutputImportance="High"
+          StandardErrorImportance="High" />
+  </Target>
+</Project>
