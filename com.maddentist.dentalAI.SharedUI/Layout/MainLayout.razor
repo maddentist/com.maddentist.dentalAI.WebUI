@@ -1,0 +1,108 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject IFullscreenService FullscreenService
+
+<div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
+    <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
+            @onmousedown="OnTopBarMouseDown">
+        <div class="md-app-brand">
+            <img src="_content/com.maddentist.dentalAI.SharedUI/icon.svg" alt="" class="md-brand-logo" aria-hidden="true" />
+            <div>
+                <h1 class="md-app-title">DentalAI</h1>
+                <p class="md-app-subtitle">Panoramic FDI &amp; Pathology Segmentation</p>
+            </div>
+        </div>
+
+        <div class="md-top-actions" @onmousedown:stopPropagation="true">
+            <button type="button"
+                    class="md-icon-btn"
+                    title="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
+                    aria-label="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
+                    @onclick="ToggleTheme">
+                <span class="material-symbols-rounded">@(_isDarkTheme ? "light_mode" : "dark_mode")</span>
+            </button>
+
+            @if (FullscreenService.HasWindowControls)
+            {
+                <button type="button"
+                        class="md-icon-btn"
+                        title="Minimize"
+                        aria-label="Minimize"
+                        @onclick="FullscreenService.MinimizeWindow">
+                    <span class="material-symbols-rounded">remove</span>
+                </button>
+            }
+
+            <button type="button"
+                    class="md-icon-btn"
+                    data-fullscreen-toggle="true"
+                    title="@(_isFullscreen ? "Exit fullscreen" : "Enter fullscreen")"
+                    aria-label="@(_isFullscreen ? "Exit fullscreen" : "Enter fullscreen")"
+                    @onclick="ToggleFullscreenAsync">
+                <span class="material-symbols-rounded">@(_isFullscreen ? "fullscreen_exit" : "fullscreen")</span>
+            </button>
+
+            @if (FullscreenService.HasWindowControls)
+            {
+                <button type="button"
+                        class="md-icon-btn md-icon-btn-close"
+                        title="Close"
+                        aria-label="Close"
+                        @onclick="FullscreenService.CloseWindow">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            }
+        </div>
+    </header>
+
+    <main class="md-main-content">
+        <CascadingValue Value="_isFullscreen" Name="IsFullscreen">
+            @Body
+        </CascadingValue>
+    </main>
+</div>
+
+@code {
+    private bool _isDarkTheme = true;
+    private bool _isFullscreen;
+
+    private void ToggleTheme() => _isDarkTheme = !_isDarkTheme;
+
+    protected override void OnInitialized()
+    {
+        _isFullscreen = FullscreenService.IsFullscreen;
+        FullscreenService.FullscreenChanged += OnFullscreenChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await FullscreenService.InitializeAsync();
+        }
+    }
+
+    private Task ToggleFullscreenAsync() => FullscreenService.ToggleAsync();
+
+    private void OnTopBarMouseDown(MouseEventArgs e)
+    {
+        if (e.Button == 0 && FullscreenService.HasWindowControls && !_isFullscreen)
+        {
+            FullscreenService.BeginWindowDrag();
+        }
+    }
+
+    private void OnFullscreenChanged(bool isFullscreen)
+    {
+        if (_isFullscreen != isFullscreen)
+        {
+            _isFullscreen = isFullscreen;
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        FullscreenService.FullscreenChanged -= OnFullscreenChanged;
+    }
+}

@@ -1,0 +1,283 @@
+@using com.maddentist.dentalAI.SharedUI.Models
+@using com.maddentist.dentalAI.SharedUI.Services
+@inject IRadiographBrowserService BrowserService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@if (IsOpen)
+{
+    <div class="browser-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Select Panoramic Radiograph"
+         tabindex="-1"
+         @onkeydown="OnKeyDown"
+         @onclick="CloseAsync">
+        <div class="browser-dialog" @onclick:stopPropagation="true">
+            <!-- Dialog Header -->
+            <header class="browser-header">
+                <div class="browser-title-group">
+                    <span class="browser-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">photo_library</span>
+                    </span>
+                    <div>
+                        <h2 class="browser-title">Select Radiograph</h2>
+                        <p class="browser-subtitle">
+                            @(_location?.Path is { Length: > 0 } p ? p : "Browse folders for panoramic X-rays")
+                        </p>
+                    </div>
+                </div>
+
+                <div class="browser-header-actions">
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="@(_gridView ? "Switch to list view" : "Switch to grid view")"
+                            aria-label="@(_gridView ? "Switch to list view" : "Switch to grid view")"
+                            @onclick="ToggleViewMode">
+                        <span class="material-symbols-rounded">@(_gridView ? "view_list" : "grid_view")</span>
+                    </button>
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="Close"
+                            aria-label="Close"
+                            @onclick="CloseAsync">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Quick Locations (WinUI drives/special folders) -->
+            @if (_quickLocations.Count > 0)
+            {
+                <div class="quick-locations" role="navigation" aria-label="Quick access locations">
+                    @foreach (var loc in _quickLocations)
+                    {
+                        var isCurrent = string.Equals(_location?.Path, loc.Path, StringComparison.OrdinalIgnoreCase);
+                        <button type="button"
+                                class="md-chip @(isCurrent ? "is-selected" : "")"
+                                @onclick="() => NavigateToAsync(loc.Path)">
+                            <span class="material-symbols-rounded">folder_open</span>
+                            @loc.Label
+                        </button>
+                    }
+                </div>
+            }
+
+            <!-- Navigation Bar: Up + Breadcrumbs + Search -->
+            @if (_location is not null)
+            {
+                <div class="browser-nav-bar">
+                    <div class="breadcrumb-bar">
+                        <button type="button"
+                                class="md-icon-btn nav-up-btn"
+                                title="Up one level"
+                                aria-label="Up one level"
+                                disabled="@(!_location.CanGoUp || _loading)"
+                                @onclick="GoUpAsync">
+                            <span class="material-symbols-rounded">arrow_upward</span>
+                        </button>
+
+                        <nav class="breadcrumbs" aria-label="Current folder path">
+                            @for (int i = 0; i < _location.Breadcrumbs.Count; i++)
+                            {
+                                var crumb = _location.Breadcrumbs[i];
+                                var isLast = i == _location.Breadcrumbs.Count - 1;
+                                if (i > 0)
+                                {
+                                    <span class="crumb-sep" aria-hidden="true">/</span>
+                                }
+                                <button type="button"
+                                        class="crumb-btn @(isLast ? "is-current" : "")"
+                                        disabled="@isLast"
+                                        @onclick="() => NavigateToAsync(crumb.Path)">
+                                    @crumb.Label
+                                </button>
+                            }
+                        </nav>
+
+                        @if (BrowserService.CanChangeRootFolder)
+                        {
+                            <button type="button"
+                                    class="md-chip change-folder-btn"
+                                    @onclick="ChooseFolderAsync">
+                                <span class="material-symbols-rounded">folder_open</span>
+                                Change folder
+                            </button>
+                        }
+                    </div>
+
+                    <div class="search-field">
+                        <span class="material-symbols-rounded search-icon" aria-hidden="true">search</span>
+                        <input type="search"
+                               class="search-input"
+                               placeholder="Filter files..."
+                               @bind="_searchQuery"
+                               @bind:event="oninput" />
+                    </div>
+                </div>
+            }
+
+            @if (_loading)
+            {
+                <div class="md-progress-linear" role="progressbar" aria-label="Loading folder"></div>
+            }
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="browser-error" role="alert">
+                    <span class="material-symbols-rounded">error</span>
+                    <span>@_error</span>
+                </div>
+            }
+
+            <!-- Main Content Area -->
+            <div class="browser-body" @ref="_bodyRef">
+                @if (_location is null && !_loading)
+                {
+                    <div class="browser-empty">
+                        <div class="browser-empty-icon" aria-hidden="true">
+                            <span class="material-symbols-rounded">folder_open</span>
+                        </div>
+                        @if (_supported)
+                        {
+                            <h3 class="browser-empty-title">Choose your radiographs folder</h3>
+                            <p class="browser-empty-copy">
+                                Select a folder once to browse and switch between panoramic X-rays directly inside DentalAI without leaving fullscreen.
+                            </p>
+                            <button type="button" class="md-btn md-btn-filled" @onclick="ChooseFolderAsync">
+                                <span class="material-symbols-rounded">folder_open</span>
+                                Choose folder
+                            </button>
+                        }
+                        else
+                        {
+                            <h3 class="browser-empty-title">Folder browsing unavailable in this browser</h3>
+                            <p class="browser-empty-copy">
+                                Use the system file picker below to select an individual panoramic X-ray image.
+                            </p>
+                        }
+                    </div>
+                }
+                else if (_location is not null)
+                {
+                    var items = FilteredEntries.ToList();
+                    if (items.Count == 0 && !_loading)
+                    {
+                        <div class="browser-empty">
+                            <span class="material-symbols-rounded browser-empty-small-icon" aria-hidden="true">image</span>
+                            <p class="browser-empty-title">
+                                @(string.IsNullOrWhiteSpace(_searchQuery) ? "No images or subfolders here" : "No matching files")
+                            </p>
+                            <p class="browser-empty-copy">
+                                @(string.IsNullOrWhiteSpace(_searchQuery)
+                                    ? "Navigate to a folder containing PNG, JPG, WebP, or BMP radiographs."
+                                    : "Try a different search filter.")
+                            </p>
+                        </div>
+                    }
+                    else if (_gridView)
+                    {
+                        <div class="entries-grid">
+                            @foreach (var entry in items)
+                            {
+                                if (entry.IsDirectory)
+                                {
+                                    <button type="button"
+                                            class="folder-card"
+                                            title="@entry.Name"
+                                            @onclick="() => NavigateToAsync(entry.Path)">
+                                        <span class="folder-card-icon" aria-hidden="true">
+                                            <span class="material-symbols-rounded">folder</span>
+                                        </span>
+                                        <span class="entry-name">@entry.Name</span>
+                                    </button>
+                                }
+                                else
+                                {
+                                    var thumbUrl = GetVisibleThumb(entry.Path);
+                                    <button type="button"
+                                            @key="entry.Path"
+                                            class="image-card"
+                                            data-thumb-path="@entry.Path"
+                                            title="@entry.Name"
+                                            disabled="@_openingFile"
+                                            @onclick="() => SelectImageAsync(entry)">
+                                        <div class="thumb-box">
+                                            @if (thumbUrl is not null)
+                                            {
+                                                <img src="@thumbUrl" alt="@entry.Name" class="thumb-img" decoding="async" />
+                                            }
+                                            else
+                                            {
+                                                <span class="material-symbols-rounded thumb-placeholder" aria-hidden="true">radiology</span>
+                                            }
+                                        </div>
+                                        <div class="image-card-meta">
+                                            <span class="entry-name">@entry.Name</span>
+                                            @if (entry.SizeBytes is long size)
+                                            {
+                                                <span class="entry-size">@FormatSize(size)</span>
+                                            }
+                                        </div>
+                                    </button>
+                                }
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="entries-list">
+                            @foreach (var entry in items)
+                            {
+                                <button type="button"
+                                        class="list-row"
+                                        disabled="@(!entry.IsDirectory && _openingFile)"
+                                        @onclick="() => entry.IsDirectory ? NavigateToAsync(entry.Path) : SelectImageAsync(entry)">
+                                    <span class="material-symbols-rounded list-icon @(entry.IsDirectory ? "is-folder" : "is-image")" aria-hidden="true">
+                                        @(entry.IsDirectory ? "folder" : "radiology")
+                                    </span>
+                                    <span class="list-name">@entry.Name</span>
+                                    <span class="list-size">
+                                        @(entry.IsDirectory ? "Folder" : (entry.SizeBytes is long s ? FormatSize(s) : ""))
+                                    </span>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Dialog Footer -->
+            <footer class="browser-footer">
+                <span class="footer-stats">
+                    @if (_location is not null)
+                    {
+                        var folderCount = _location.Entries.Count(e => e.IsDirectory);
+                        var imageCount = _location.Entries.Count(e => !e.IsDirectory);
+                        @($"{folderCount} folder{(folderCount == 1 ? "" : "s")} · {imageCount} image{(imageCount == 1 ? "" : "s")}")
+                    }
+                </span>
+
+                <div class="footer-actions">
+                    @if (ShowSingleFileFallback && OnRequestSystemPicker.HasDelegate)
+                    {
+                        <button type="button" class="md-btn md-btn-outlined" @onclick="TriggerSystemPickerAsync">
+                            <span class="material-symbols-rounded">upload_file</span>
+                            Single file...
+                        </button>
+                    }
+                    else if (!string.IsNullOrEmpty(SingleFileInputId))
+                    {
+                        <label for="@SingleFileInputId" class="md-btn md-btn-outlined">
+                            <span class="material-symbols-rounded">upload_file</span>
+                            Single file...
+                        </label>
+                    }
+                    <button type="button" class="md-btn md-btn-tonal" @onclick="CloseAsync">
+                        Cancel
+                    </button>
+                </div>
+            </footer>
+        </div>
+    </div>
+}

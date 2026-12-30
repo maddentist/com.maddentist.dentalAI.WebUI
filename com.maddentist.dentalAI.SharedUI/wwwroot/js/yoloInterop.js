@@ -1,5 +1,25 @@
+const ORT_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.webgpu.min.js';
 const sessions = {};
-const sourceCanvases = new WeakMap();
+let ortLoadPromise = null;
+
+function ensureOrtLoaded() {
+    if (window.ort) return Promise.resolve();
+    if (ortLoadPromise) return ortLoadPromise;
+
+    ortLoadPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = ORT_SCRIPT_URL;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => {
+            ortLoadPromise = null;
+            reject(new Error(`Failed to load ONNX Runtime Web from ${ORT_SCRIPT_URL}`));
+        };
+        document.head.appendChild(script);
+    });
+
+    return ortLoadPromise;
+}
 
 window.yoloInterop = {
     /**
@@ -7,6 +27,8 @@ window.yoloInterop = {
      */
     async loadModel(modelKey, modelUrl) {
         if (sessions[modelKey]) return true;
+
+        await ensureOrtLoaded();
 
         const providers = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
         sessions[modelKey] = await ort.InferenceSession.create(modelUrl, {
@@ -19,24 +41,36 @@ window.yoloInterop = {
 
     async drawFileToCanvas(inputFileElement, canvasElement) {
         const file = inputFileElement.files?.[0];
-        if (!file) return false;
+        if (!file) return null;
 
         const bitmap = await createImageBitmap(file);
-        canvasElement.width = bitmap.width;
-        canvasElement.height = bitmap.height;
+        const width = bitmap.width;
+        const height = bitmap.height;
 
-        // Keep an unmodified copy of the radiograph so re-running inference
-        // never feeds previously drawn bounding boxes/labels back into the model.
-        const cleanCanvas = document.createElement('canvas');
-        cleanCanvas.width = bitmap.width;
-        cleanCanvas.height = bitmap.height;
-        cleanCanvas.getContext('2d').drawImage(bitmap, 0, 0);
-        sourceCanvases.set(canvasElement, cleanCanvas);
+        canvasElement.width = width;
+        canvasElement.height = height;
 
         const ctx = canvasElement.getContext('2d');
         ctx.drawImage(bitmap, 0, 0);
         bitmap.close();
-        return true;
+        return { width, height };
+    },
+
+    async drawBytesToCanvas(canvasElement, bytes, mimeType) {
+        if (!bytes || bytes.length === 0) return null;
+
+        const blob = new Blob([bytes], { type: mimeType || 'image/png' });
+        const bitmap = await createImageBitmap(blob);
+        const width = bitmap.width;
+        const height = bitmap.height;
+
+        canvasElement.width = width;
+        canvasElement.height = height;
+
+        const ctx = canvasElement.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return { width, height };
     },
 
     /**
@@ -57,9 +91,8 @@ window.yoloInterop = {
             throw new Error(`Model '${modelKey}' is not loaded. Call loadModel('${modelKey}', url) first.`);
         }
 
-        const sourceCanvas = sourceCanvases.get(canvasElement) ?? canvasElement;
-        const origW = sourceCanvas.width;
-        const origH = sourceCanvas.height;
+        const origW = canvasElement.width;
+        const origH = canvasElement.height;
         if (origW === 0 || origH === 0) return [];
 
         // 1. Letterbox-resize to inputSize x inputSize (matching Ultralytics pad value 114)
@@ -75,7 +108,7 @@ window.yoloInterop = {
         const octx = offscreen.getContext('2d');
         octx.fillStyle = 'rgb(114, 114, 114)';
         octx.fillRect(0, 0, inputSize, inputSize);
-        octx.drawImage(sourceCanvas, padX, padY, newW, newH);
+        octx.drawImage(canvasElement, padX, padY, newW, newH);
 
         // 2. Build CHW float32 tensor [1, 3, inputSize, inputSize] normalized to [0, 1]
         const { data: rgba } = octx.getImageData(0, 0, inputSize, inputSize);
@@ -223,64 +256,6 @@ window.yoloInterop = {
             tensor.dispose?.();
             output0?.dispose?.();
             output1?.dispose?.();
-        }
-    },
-
-    /**
-     * Draws merged tooth results (green for Sound, red/orange for pathologies).
-     * Expects: [{ fdi, status, isSound, x1, y1, x2, y2, polygon }]
-     */
-    drawToothResults(canvasElement, toothResults) {
-        const ctx = canvasElement.getContext('2d');
-        const cleanCanvas = sourceCanvases.get(canvasElement);
-        if (cleanCanvas) {
-            ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
-            ctx.drawImage(cleanCanvas, 0, 0);
-        }
-
-        const fontSize = Math.max(12, Math.round(canvasElement.width / 80));
-        const lineWidth = Math.max(1.5, Math.round(canvasElement.width / 450));
-
-        ctx.font = `bold ${fontSize}px sans-serif`;
-
-        for (const t of toothResults) {
-            if (!t.isPresent) continue;
-            const color = t.isSound ? '#22C55E' : '#FF3B30';
-            const label = t.isSound ? `${t.fdi}` : `${t.fdi}: ${t.status}`;
-
-            // 1. Polygon contour
-            if (t.polygon && t.polygon.length >= 3) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(t.polygon[0].x, t.polygon[0].y);
-                for (let i = 1; i < t.polygon.length; i++) {
-                    ctx.lineTo(t.polygon[i].x, t.polygon[i].y);
-                }
-                ctx.closePath();
-
-                ctx.fillStyle = color;
-                ctx.globalAlpha = t.isSound ? 0.12 : 0.28;
-                ctx.fill();
-
-                ctx.globalAlpha = 0.9;
-                ctx.strokeStyle = color;
-                ctx.lineWidth = lineWidth;
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            // 2. Bounding box
-            ctx.strokeStyle = color;
-            ctx.lineWidth = lineWidth;
-            ctx.strokeRect(t.x1, t.y1, t.x2 - t.x1, t.y2 - t.y1);
-
-            // 3. FDI / status badge
-            const textW = ctx.measureText(label).width;
-            const textY = Math.max(fontSize + 4, t.y1);
-            ctx.fillStyle = color;
-            ctx.fillRect(t.x1, textY - fontSize - 3, textW + 6, fontSize + 5);
-            ctx.fillStyle = '#000000';
-            ctx.fillText(label, t.x1 + 3, textY - 1);
         }
     }
 };

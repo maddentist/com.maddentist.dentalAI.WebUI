@@ -1,11 +1,11 @@
 {
-  "name": "com.maddentist.dentalAI.WebUI",
-  "short_name": "com.maddentist.dentalAI.WebUI",
+  "name": "DentalAI",
+  "short_name": "DentalAI",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#03173d",
+  "background_color": "#0e1414",
+  "theme_color": "#006a6a",
   "prefer_related_applications": false,
   "icons": [
     {
@@ -17,6 +17,11 @@
       "src": "icon-192.png",
       "type": "image/png",
       "sizes": "192x192"
+    },
+    {
+      "src": "icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
     }
   ]
 }

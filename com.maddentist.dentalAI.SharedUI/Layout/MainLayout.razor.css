@@ -1,0 +1,123 @@
+.md-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    transition: background-color 200ms var(--md-sys-motion-standard), color 200ms var(--md-sys-motion-standard);
+}
+
+.md-top-app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 8px 24px;
+    background-color: var(--md-sys-color-surface-container);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+}
+
+.md-app-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.md-brand-logo {
+    display: block;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    flex-shrink: 0;
+}
+
+.md-app-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.2;
+}
+
+.md-app-subtitle {
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-top: 2px;
+}
+
+.md-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.md-top-app-bar.is-draggable {
+    user-select: none;
+    cursor: grab;
+}
+
+.md-top-app-bar.is-draggable:active {
+    cursor: grabbing;
+}
+
+.md-icon-btn-close:hover {
+    background-color: #c42b1c;
+    color: #ffffff;
+}
+
+.md-main-content {
+    flex: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+/* Fullscreen Mode: Fit Entire App Within 100vh With Zero Overflow */
+.md-shell.md-fullscreen {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+}
+
+.md-shell.md-fullscreen .md-top-app-bar {
+    min-height: 48px;
+    padding: 4px 16px;
+}
+
+.md-shell.md-fullscreen .md-brand-logo {
+    width: 32px;
+    height: 32px;
+}
+
+.md-shell.md-fullscreen .md-app-title {
+    font-size: 1.0625rem;
+}
+
+.md-shell.md-fullscreen .md-app-subtitle {
+    display: none;
+}
+
+.md-shell.md-fullscreen .md-main-content {
+    flex: 1 1 0;
+    min-height: 0;
+    max-width: none;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .md-top-app-bar {
+        padding: 8px 16px;
+    }
+
+    .md-main-content {
+        padding: 16px;
+    }
+}

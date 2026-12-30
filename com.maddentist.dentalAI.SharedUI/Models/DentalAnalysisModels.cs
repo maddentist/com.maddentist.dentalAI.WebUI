@@ -1,0 +1,39 @@
+namespace com.maddentist.dentalAI.SharedUI.Models;
+
+public enum PathologyKind
+{
+    Impacted = 0,
+    Caries = 1,
+    PeriapicalLesion = 2,
+    DeepCaries = 3
+}
+
+public sealed record ToothPathology(PathologyKind Kind, string Name, float Score);
+
+public sealed record ImageDimensions(int Width, int Height);
+
+public sealed record Point2D(float X, float Y);
+
+public sealed record Detection(
+    int ClassId,
+    float Score,
+    float X1,
+    float Y1,
+    float X2,
+    float Y2,
+    List<Point2D> Polygon
+);
+
+public sealed record ToothResult(
+    string Fdi,
+    string Status,
+    bool IsPresent,
+    bool IsSound,
+    float ToothScore,
+    float X1,
+    float Y1,
+    float X2,
+    float Y2,
+    List<Point2D> Polygon,
+    IReadOnlyList<ToothPathology> Pathologies
+);

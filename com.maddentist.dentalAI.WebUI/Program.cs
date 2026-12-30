@@ -1,3 +1,4 @@
+using com.maddentist.dentalAI.SharedUI.Services;
 using com.maddentist.dentalAI.WebUI;
 
 using Microsoft.AspNetCore.Components.Web;
@@ -8,5 +9,9 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
+builder.Services.AddScoped<IFullscreenService, WebFullscreenService>();
+builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>();
+builder.Services.AddScoped<IRadiographBrowserService, WebRadiographBrowserService>();
 
 await builder.Build().RunAsync();
