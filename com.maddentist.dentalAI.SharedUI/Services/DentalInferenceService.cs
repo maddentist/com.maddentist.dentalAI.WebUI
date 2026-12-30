@@ -1,3 +1,4 @@
+using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -24,6 +25,18 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
 
     /// <summary>Relative URL of the static ONNX asset for dental pathology segmentation.</summary>
     private const string DiseaseModelUrl = "models/disease_seg.onnx";
+
+    /// <summary>Relative URL of the Kaggle sync metadata manifest written by <c>sync-kaggle-models.ps1</c>.</summary>
+    private const string ModelsMetadataUrl = "models/models_metadata.json";
+
+    /// <summary>Relative URL of the FDI model evaluation report JSON produced by <c>dental_trainer.py</c>.</summary>
+    private const string FdiEvalReportUrl = "models/fdi_eval_report.json";
+
+    /// <summary>Relative URL of the pathology model evaluation report JSON produced by <c>dental_trainer.py</c>.</summary>
+    private const string DiseaseEvalReportUrl = "models/disease_eval_report.json";
+
+    /// <summary>Cached model metadata and evaluation reports loaded once per session.</summary>
+    private ModelBundleInfo? _cachedModelInfo;
 
     /// <summary>Fixed square input size expected by <c>teeth_fdi_seg.onnx</c> (must match Kaggle export <c>imgsz=640</c>).</summary>
     private const int FdiInputSize = 640;
@@ -235,6 +248,36 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
 
         // Result is guaranteed to stay in canonical FDI order: 11..18, 21..28, 31..38, 41..48.
         return merged;
+    }
+
+    /// <inheritdoc />
+    public async Task<ModelBundleInfo> GetModelInfoAsync()
+    {
+        if (_cachedModelInfo is not null)
+        {
+            return _cachedModelInfo;
+        }
+
+        try
+        {
+            // Fetch all three optional JSON assets concurrently via JS fetch (works in both WebUI and WinUI).
+            var metaTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", ModelsMetadataUrl).AsTask();
+            var fdiTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", FdiEvalReportUrl).AsTask();
+            var diseaseTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", DiseaseEvalReportUrl).AsTask();
+
+            await Task.WhenAll(metaTask, fdiTask, diseaseTask);
+
+            var metadata = ModelEvaluationInterpreter.ParseMetadataJson(metaTask.Result);
+            var fdiReport = ModelEvaluationInterpreter.ParseEvalReportJson(fdiTask.Result);
+            var diseaseReport = ModelEvaluationInterpreter.ParseEvalReportJson(diseaseTask.Result);
+
+            _cachedModelInfo = new ModelBundleInfo(metadata, fdiReport, diseaseReport);
+            return _cachedModelInfo;
+        }
+        catch (JSException)
+        {
+            return new ModelBundleInfo(null, null, null);
+        }
     }
 
     /// <summary>

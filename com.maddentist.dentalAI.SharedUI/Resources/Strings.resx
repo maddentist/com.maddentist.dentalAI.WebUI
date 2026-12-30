@@ -504,6 +504,122 @@
     <value>Unnamed radiograph</value>
   </data>
 
+  <!-- Model Information Dialog -->
+  <data name="Home_ModelsReadyTooltip" xml:space="preserve">
+    <value>View AI model accuracy, training version, and date</value>
+  </data>
+  <data name="ModelInfo_ContourAccuracy" xml:space="preserve">
+    <value>Contour accuracy (Mask mAP50)</value>
+  </data>
+  <data name="ModelInfo_DialogTitle" xml:space="preserve">
+    <value>AI Model Information</value>
+  </data>
+  <data name="ModelInfo_DiseaseBenchmarkNote" xml:space="preserve">
+    <value>Subtle caries and periapical lesions are challenging on panoramic X-rays (even top DENTEX challenge models average ~54% AP50). Always confirm findings clinically.</value>
+  </data>
+  <data name="ModelInfo_DiseaseSectionTitle" xml:space="preserve">
+    <value>Dental Pathology Detection (4 classes)</value>
+  </data>
+  <data name="ModelInfo_FdiSectionTitle" xml:space="preserve">
+    <value>FDI Tooth Detection (32 teeth)</value>
+  </data>
+  <data name="ModelInfo_FdiSummarySentence" xml:space="preserve">
+    <value>On a typical 28-tooth panoramic X-ray, finds and correctly numbers about {0} of 28 teeth.</value>
+    <comment>{0} = estimated number of teeth found out of 28</comment>
+  </data>
+  <data name="ModelInfo_HardestTeethLabel" xml:space="preserve">
+    <value>Most challenging contours (check closely)</value>
+  </data>
+  <data name="ModelInfo_MetricDetection" xml:space="preserve">
+    <value>Detection Accuracy</value>
+  </data>
+  <data name="ModelInfo_MetricDetectionDesc" xml:space="preserve">
+    <value>Overall accuracy locating abnormal teeth (mAP50)</value>
+  </data>
+  <data name="ModelInfo_MetricIdentification" xml:space="preserve">
+    <value>Tooth Identification</value>
+  </data>
+  <data name="ModelInfo_MetricIdentificationDesc" xml:space="preserve">
+    <value>Correctly finds and numbers teeth (mAP50)</value>
+  </data>
+  <data name="ModelInfo_MetricPrecision" xml:space="preserve">
+    <value>Trustworthiness</value>
+  </data>
+  <data name="ModelInfo_MetricPrecisionDiseaseDesc" xml:space="preserve">
+    <value>About {0} of 100 flagged findings are real</value>
+    <comment>{0} = rounded count out of 100</comment>
+  </data>
+  <data name="ModelInfo_MetricPrecisionTeethDesc" xml:space="preserve">
+    <value>About {0} of 100 labeled teeth are genuinely right</value>
+    <comment>{0} = rounded count out of 100</comment>
+  </data>
+  <data name="ModelInfo_MetricRecall" xml:space="preserve">
+    <value>Completeness</value>
+  </data>
+  <data name="ModelInfo_MetricRecallDiseaseDesc" xml:space="preserve">
+    <value>Catches about {0} of 100 true pathologies</value>
+    <comment>{0} = rounded count out of 100</comment>
+  </data>
+  <data name="ModelInfo_MetricRecallTeethDesc" xml:space="preserve">
+    <value>Catches about {0} of 100 real teeth present</value>
+    <comment>{0} = rounded count out of 100</comment>
+  </data>
+  <data name="ModelInfo_NoReportsDescription" xml:space="preserve">
+    <value>Model scores will appear here automatically once a Kaggle training run exports evaluation reports and the project syncs them on build.</value>
+  </data>
+  <data name="ModelInfo_NoReportsTitle" xml:space="preserve">
+    <value>No evaluation report synced yet</value>
+  </data>
+  <data name="ModelInfo_OptimalConfidence" xml:space="preserve">
+    <value>Sweet-spot confidence</value>
+  </data>
+  <data name="ModelInfo_PathologyConfHint" xml:space="preserve">
+    <value>best cutoff ~{0}</value>
+    <comment>{0} = formatted confidence percentage</comment>
+  </data>
+  <data name="ModelInfo_PerPathologyLabel" xml:space="preserve">
+    <value>Accuracy by pathology</value>
+  </data>
+  <data name="ModelInfo_PixelTightness" xml:space="preserve">
+    <value>Pixel-tight alignment (mAP50-95)</value>
+  </data>
+  <data name="ModelInfo_PixelTightnessHelp" xml:space="preserve">
+    <value>Measures strict pixel-for-pixel root-edge overlap (even dentists vary here); lower numbers do not mean wrong tooth labels.</value>
+  </data>
+  <data name="ModelInfo_RatingExcellent" xml:space="preserve">
+    <value>Excellent</value>
+  </data>
+  <data name="ModelInfo_RatingLimited" xml:space="preserve">
+    <value>Limited</value>
+  </data>
+  <data name="ModelInfo_RatingModerate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="ModelInfo_RatingStrong" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="ModelInfo_ReportPending" xml:space="preserve">
+    <value>Evaluation report not yet available for this model.</value>
+  </data>
+  <data name="ModelInfo_ResolutionChip" xml:space="preserve">
+    <value>{0} px</value>
+    <comment>{0} = input resolution in pixels</comment>
+  </data>
+  <data name="ModelInfo_TrainedDateUnknown" xml:space="preserve">
+    <value>Training date unavailable</value>
+  </data>
+  <data name="ModelInfo_TrainedOn" xml:space="preserve">
+    <value>Trained {0}</value>
+    <comment>{0} = formatted training date</comment>
+  </data>
+  <data name="ModelInfo_VersionBadge" xml:space="preserve">
+    <value>Version v{0}</value>
+    <comment>{0} = integer Kaggle training version number</comment>
+  </data>
+  <data name="ModelInfo_VersionLocal" xml:space="preserve">
+    <value>Local build</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

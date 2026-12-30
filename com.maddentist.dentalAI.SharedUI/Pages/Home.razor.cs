@@ -132,6 +132,12 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>Controls visibility of the Material 3 <c>RadiographBrowserDialog</c>.</summary>
         private bool _browserOpen;
 
+        /// <summary>Controls visibility of the Material 3 <c>ModelInfoDialog</c>.</summary>
+        private bool _modelInfoOpen;
+
+        /// <summary>Cached model training metadata and validation evaluation reports loaded from <c>wwwroot/models/</c>.</summary>
+        private ModelBundleInfo? _modelInfo;
+
         /// <summary>Baseline unmodified 32-tooth AI inference results used for diffing and Reset operations.</summary>
         private IReadOnlyList<ToothResult> _originalResults = [];
 
@@ -456,6 +462,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 if (InferenceService.IsLoaded)
                 {
                     _busyMessage = null;
+                    _modelInfo = await InferenceService.GetModelInfoAsync();
                     if (!_disposed) StateHasChanged();
                 }
                 else
@@ -464,6 +471,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     try
                     {
                         await InferenceService.EnsureModelsLoadedAsync(UpdateProgressAsync);
+                        _modelInfo = await InferenceService.GetModelInfoAsync();
                     }
                     catch (Exception ex)
                     {
@@ -492,6 +500,19 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>Opens the custom in-app Material 3 radiograph folder browser dialog.</summary>
         private void OpenBrowserDialog() => _browserOpen = true;
+
+        /// <summary>Opens the AI Model Information modal dialog, loading model metadata on demand if needed.</summary>
+        private async Task OpenModelInfoDialogAsync()
+        {
+            _modelInfo ??= await InferenceService.GetModelInfoAsync();
+            if (!_disposed)
+            {
+                _modelInfoOpen = true;
+            }
+        }
+
+        /// <summary>Closes the AI Model Information modal dialog.</summary>
+        private void CloseModelInfoDialog() => _modelInfoOpen = false;
 
         /// <summary>
         /// Loads a radiograph selected from the folder browser, native WinUI picker, or pending list:

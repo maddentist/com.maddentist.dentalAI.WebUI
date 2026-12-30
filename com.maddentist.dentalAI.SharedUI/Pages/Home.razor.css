@@ -146,6 +146,29 @@
     color: var(--md-clinical-on-sound-container);
 }
 
+.status-pill-interactive {
+    border: 1px solid transparent;
+    font-family: inherit;
+    cursor: pointer;
+    transition: filter 140ms var(--md-sys-motion-standard), border-color 140ms var(--md-sys-motion-standard);
+}
+
+.status-pill-interactive:hover {
+    border-color: currentColor;
+    filter: brightness(1.06);
+}
+
+.status-pill-version {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.88;
+}
+
+.status-pill-info-icon {
+    opacity: 0.8;
+    margin-left: 1px;
+}
+
 .status-pill-modified {
     background-color: var(--md-sys-color-tertiary-container);
     color: var(--md-sys-color-on-tertiary-container);

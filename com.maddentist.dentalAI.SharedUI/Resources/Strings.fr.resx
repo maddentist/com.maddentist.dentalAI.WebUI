@@ -490,6 +490,122 @@
     <value>Radiographie sans nom</value>
   </data>
 
+  <!-- Model Information Dialog -->
+  <data name="Home_ModelsReadyTooltip" xml:space="preserve">
+    <value>Voir la précision des modèles IA, la version et la date d'entraînement</value>
+  </data>
+  <data name="ModelInfo_ContourAccuracy" xml:space="preserve">
+    <value>Précision des contours (Mask mAP50)</value>
+  </data>
+  <data name="ModelInfo_DialogTitle" xml:space="preserve">
+    <value>Informations sur les modèles IA</value>
+  </data>
+  <data name="ModelInfo_DiseaseBenchmarkNote" xml:space="preserve">
+    <value>Les caries discrètes et lésions périapicales restent difficiles sur panoramique (même les meilleurs modèles du challenge DENTEX plafonnent à ~54 % d'AP50). Confirmez toujours cliniquement.</value>
+  </data>
+  <data name="ModelInfo_DiseaseSectionTitle" xml:space="preserve">
+    <value>Détection des pathologies (4 classes)</value>
+  </data>
+  <data name="ModelInfo_FdiSectionTitle" xml:space="preserve">
+    <value>Détection dentaire FDI (32 dents)</value>
+  </data>
+  <data name="ModelInfo_FdiSummarySentence" xml:space="preserve">
+    <value>Sur une panoramique type de 28 dents, détecte et numérote correctement environ {0} dents sur 28.</value>
+    <comment>{0} = nombre estimé de dents détectées sur 28</comment>
+  </data>
+  <data name="ModelInfo_HardestTeethLabel" xml:space="preserve">
+    <value>Contours les plus délicats (à vérifier)</value>
+  </data>
+  <data name="ModelInfo_MetricDetection" xml:space="preserve">
+    <value>Précision de détection</value>
+  </data>
+  <data name="ModelInfo_MetricDetectionDesc" xml:space="preserve">
+    <value>Précision globale pour localiser les dents atteintes (mAP50)</value>
+  </data>
+  <data name="ModelInfo_MetricIdentification" xml:space="preserve">
+    <value>Identification dentaire</value>
+  </data>
+  <data name="ModelInfo_MetricIdentificationDesc" xml:space="preserve">
+    <value>Localise et numérote correctement les dents (mAP50)</value>
+  </data>
+  <data name="ModelInfo_MetricPrecision" xml:space="preserve">
+    <value>Fiabilité</value>
+  </data>
+  <data name="ModelInfo_MetricPrecisionDiseaseDesc" xml:space="preserve">
+    <value>Environ {0} anomalies signalées sur 100 sont réelles</value>
+    <comment>{0} = nombre arrondi sur 100</comment>
+  </data>
+  <data name="ModelInfo_MetricPrecisionTeethDesc" xml:space="preserve">
+    <value>Environ {0} dents étiquetées sur 100 sont exactes</value>
+    <comment>{0} = nombre arrondi sur 100</comment>
+  </data>
+  <data name="ModelInfo_MetricRecall" xml:space="preserve">
+    <value>Exhaustivité</value>
+  </data>
+  <data name="ModelInfo_MetricRecallDiseaseDesc" xml:space="preserve">
+    <value>Repère environ {0} pathologies réelles sur 100</value>
+    <comment>{0} = nombre arrondi sur 100</comment>
+  </data>
+  <data name="ModelInfo_MetricRecallTeethDesc" xml:space="preserve">
+    <value>Repère environ {0} dents réelles sur 100</value>
+    <comment>{0} = nombre arrondi sur 100</comment>
+  </data>
+  <data name="ModelInfo_NoReportsDescription" xml:space="preserve">
+    <value>Les scores des modèles apparaîtront ici automatiquement dès qu'un entraînement Kaggle exportera ses rapports d'évaluation et qu'ils seront synchronisés lors de la compilation.</value>
+  </data>
+  <data name="ModelInfo_NoReportsTitle" xml:space="preserve">
+    <value>Aucun rapport d'évaluation synchronisé</value>
+  </data>
+  <data name="ModelInfo_OptimalConfidence" xml:space="preserve">
+    <value>Seuil de confiance optimal</value>
+  </data>
+  <data name="ModelInfo_PathologyConfHint" xml:space="preserve">
+    <value>seuil optimal ~{0}</value>
+    <comment>{0} = pourcentage de confiance formaté</comment>
+  </data>
+  <data name="ModelInfo_PerPathologyLabel" xml:space="preserve">
+    <value>Précision par pathologie</value>
+  </data>
+  <data name="ModelInfo_PixelTightness" xml:space="preserve">
+    <value>Alignement au pixel près (mAP50-95)</value>
+  </data>
+  <data name="ModelInfo_PixelTightnessHelp" xml:space="preserve">
+    <value>Mesure le chevauchement strict au pixel près sur les apex radiculaires (variable même entre praticiens) ; un score plus bas n'indique pas une erreur de numérotation.</value>
+  </data>
+  <data name="ModelInfo_RatingExcellent" xml:space="preserve">
+    <value>Excellent</value>
+  </data>
+  <data name="ModelInfo_RatingLimited" xml:space="preserve">
+    <value>Limité</value>
+  </data>
+  <data name="ModelInfo_RatingModerate" xml:space="preserve">
+    <value>Modéré</value>
+  </data>
+  <data name="ModelInfo_RatingStrong" xml:space="preserve">
+    <value>Solide</value>
+  </data>
+  <data name="ModelInfo_ReportPending" xml:space="preserve">
+    <value>Rapport d'évaluation non encore disponible pour ce modèle.</value>
+  </data>
+  <data name="ModelInfo_ResolutionChip" xml:space="preserve">
+    <value>{0} px</value>
+    <comment>{0} = résolution d'entrée en pixels</comment>
+  </data>
+  <data name="ModelInfo_TrainedDateUnknown" xml:space="preserve">
+    <value>Date d'entraînement indisponible</value>
+  </data>
+  <data name="ModelInfo_TrainedOn" xml:space="preserve">
+    <value>Entraîné le {0}</value>
+    <comment>{0} = date d'entraînement formatée</comment>
+  </data>
+  <data name="ModelInfo_VersionBadge" xml:space="preserve">
+    <value>Version v{0}</value>
+    <comment>{0} = numéro de version d'entraînement Kaggle</comment>
+  </data>
+  <data name="ModelInfo_VersionLocal" xml:space="preserve">
+    <value>Version locale</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>

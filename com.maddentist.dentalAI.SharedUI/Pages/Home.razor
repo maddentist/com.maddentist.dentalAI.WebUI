@@ -26,10 +26,19 @@
             <h2 class="section-title">@L["Home_PanoramicAnalysis"]</h2>
             @if (_modelsLoaded)
             {
-                <span class="status-pill status-pill-ready">
-                    <span class="material-symbols-rounded">check_circle</span>
-                    @L["Home_ModelsReady"]
-                </span>
+                <button type="button"
+                        class="status-pill status-pill-ready status-pill-interactive"
+                        title="@L["Home_ModelsReadyTooltip"]"
+                        aria-label="@L["Home_ModelsReadyTooltip"]"
+                        @onclick="OpenModelInfoDialogAsync">
+                    <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                    <span>@L["Home_ModelsReady"]</span>
+                    @if (_modelInfo?.Metadata?.Version is int modelVer)
+                    {
+                        <span class="status-pill-version">v@(modelVer)</span>
+                    }
+                    <span class="material-symbols-rounded status-pill-info-icon" aria-hidden="true">info</span>
+                </button>
             }
             @if (HasModifications)
             {
@@ -656,6 +665,10 @@
                          ShowSingleFileFallback="@PickerService.UsesNativePicker"
                          OnRequestSystemPicker="PickNativeRadiographAsync"
                          SingleFileInputId="@(PickerService.UsesNativePicker ? null : "radiograph-upload")" />
+
+<ModelInfoDialog IsOpen="_modelInfoOpen"
+                 ModelInfo="_modelInfo"
+                 OnClose="CloseModelInfoDialog" />
 
 @code {
     /// <summary>

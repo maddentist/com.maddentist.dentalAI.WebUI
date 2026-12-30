@@ -45,6 +45,24 @@ function ensureOrtLoaded() {
 
 window.yoloInterop = {
     /**
+     * Fetches a static UTF-8 text asset (such as synced model metadata or evaluation report JSON)
+     * from the app's `wwwroot` origin, returning `null` cleanly if the optional file is not present.
+     * Works identically in both Blazor WebAssembly and MAUI/WinUI BlazorWebView hosts.
+     *
+     * @param {string} url Relative URL of the static asset (e.g., `"models/fdi_eval_report.json"`).
+     * @returns {Promise<string|null>}
+     */
+    async fetchTextOrNull(url) {
+        try {
+            const response = await fetch(url, { cache: 'no-cache' });
+            if (!response.ok) return null;
+            return await response.text();
+        } catch {
+            return null;
+        }
+    },
+
+    /**
      * Loads and caches a named ONNX Runtime Web session (e.g. `"fdi"` or `"disease"`).
      * Automatically selects WebGPU when `navigator.gpu` is available, falling back seamlessly to WASM.
      * @param {string} modelKey Cache identifier (`"fdi"` or `"disease"`).
