@@ -43,6 +43,19 @@ window.yoloInterop = {
         const file = inputFileElement.files?.[0];
         if (!file) return null;
 
+        let contentHash = null;
+        try {
+            const buffer = await file.arrayBuffer();
+            if (crypto?.subtle) {
+                const digest = await crypto.subtle.digest('SHA-256', buffer);
+                contentHash = Array.from(new Uint8Array(digest))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('');
+            }
+        } catch {
+            // Best-effort content hash
+        }
+
         const bitmap = await createImageBitmap(file);
         const width = bitmap.width;
         const height = bitmap.height;
@@ -53,7 +66,7 @@ window.yoloInterop = {
         const ctx = canvasElement.getContext('2d');
         ctx.drawImage(bitmap, 0, 0);
         bitmap.close();
-        return { width, height };
+        return { width, height, contentHash, fileName: file.name || null };
     },
 
     async drawBytesToCanvas(canvasElement, bytes, mimeType) {

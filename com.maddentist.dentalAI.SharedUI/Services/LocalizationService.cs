@@ -56,7 +56,10 @@ public sealed class LocalizationService : ILocalizationService
     {
         if (!tooth.IsPresent) return this["Status_Absent"];
         if (tooth.IsSound || tooth.Pathologies.Count == 0) return this["Status_Sound"];
-        return string.Join(", ", tooth.Pathologies.Select(p => $"{GetPathologyName(p.Kind)} ({p.Score.ToString("P0", _currentCulture)})"));
+        return string.Join(", ", tooth.Pathologies.Select(p =>
+            p.IsManual
+                ? $"{GetPathologyName(p.Kind)} ({this["Editor_ManualShort"]})"
+                : $"{GetPathologyName(p.Kind)} ({p.Score.ToString("P0", _currentCulture)})"));
     }
 
     public string GetQuadrantLabel(string fdi) => fdi.Length > 0 ? fdi[0] switch

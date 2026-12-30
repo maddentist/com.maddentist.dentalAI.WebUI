@@ -336,6 +336,72 @@
     <value>Images</value>
   </data>
 
+  <!-- Fullscreen Editor Mode -->
+  <data name="Editor_DoneEditing" xml:space="preserve">
+    <value>Terminer</value>
+  </data>
+  <data name="Editor_EditResults" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Editor_FdiNumber" xml:space="preserve">
+    <value>FDI</value>
+  </data>
+  <data name="Editor_FdiSelectAria" xml:space="preserve">
+    <value>Réattribuer le numéro FDI de la dent</value>
+  </data>
+  <data name="Editor_ManualEntry" xml:space="preserve">
+    <value>Saisie manuelle</value>
+  </data>
+  <data name="Editor_ManualShort" xml:space="preserve">
+    <value>Manuel</value>
+  </data>
+  <data name="Editor_MarkAbsent" xml:space="preserve">
+    <value>Absente</value>
+  </data>
+  <data name="Editor_MarkPresent" xml:space="preserve">
+    <value>Présente</value>
+  </data>
+  <data name="Editor_ModifiedBadge" xml:space="preserve">
+    <value>Modifié</value>
+  </data>
+  <data name="Editor_ModifiedCount" xml:space="preserve">
+    <value>Modifié ({0})</value>
+    <comment>{0} = nombre de dents modifiées</comment>
+  </data>
+  <data name="Editor_PathologiesAria" xml:space="preserve">
+    <value>Modifier les pathologies de la dent</value>
+  </data>
+  <data name="Editor_ResetAll" xml:space="preserve">
+    <value>Tout réinitialiser</value>
+  </data>
+  <data name="Editor_ResetAllTooltip" xml:space="preserve">
+    <value>Rétablir toutes les modifications aux résultats IA d'origine</value>
+  </data>
+  <data name="Editor_ResetTooth" xml:space="preserve">
+    <value>Réinitialiser</value>
+  </data>
+  <data name="Editor_ResetToothTooltip" xml:space="preserve">
+    <value>Rétablir cette dent aux résultats IA d'origine</value>
+  </data>
+  <data name="Editor_SavedForRadiograph" xml:space="preserve">
+    <value>Modifications enregistrées automatiquement pour cette radiographie</value>
+  </data>
+  <data name="Editor_SelectToothToEdit" xml:space="preserve">
+    <value>Mode édition — sélectionnez une dent ou son contour pour modifier son numéro FDI, son statut ou ses pathologies</value>
+  </data>
+  <data name="Editor_ZoomInTooth" xml:space="preserve">
+    <value>Zoomer sur la dent</value>
+  </data>
+  <data name="Editor_ZoomOutFull" xml:space="preserve">
+    <value>Vue complète</value>
+  </data>
+  <data name="Editor_ZoomToggleTooltip" xml:space="preserve">
+    <value>Activer ou désactiver le zoom sur la dent sélectionnée</value>
+  </data>
+  <data name="Tooth_TooltipModifiedSuffix" xml:space="preserve">
+    <value>Modifié</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>

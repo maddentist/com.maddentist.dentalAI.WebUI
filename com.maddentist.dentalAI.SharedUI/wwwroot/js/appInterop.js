@@ -1,4 +1,54 @@
+const ANNOTATIONS_DB_NAME = 'dentalai-annotations-db';
+const ANNOTATIONS_STORE_NAME = 'records';
+
+function openAnnotationsDb() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(ANNOTATIONS_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(ANNOTATIONS_STORE_NAME)) {
+                req.result.createObjectStore(ANNOTATIONS_STORE_NAME);
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
 window.appInterop = {
+    async getAnnotationRecord(imageHash) {
+        try {
+            const db = await openAnnotationsDb();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(ANNOTATIONS_STORE_NAME, 'readonly');
+                const req = tx.objectStore(ANNOTATIONS_STORE_NAME).get(imageHash);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+        } catch {
+            return null;
+        }
+    },
+
+    async saveAnnotationRecord(imageHash, json) {
+        const db = await openAnnotationsDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(ANNOTATIONS_STORE_NAME, 'readwrite');
+            tx.objectStore(ANNOTATIONS_STORE_NAME).put(json, imageHash);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
+
+    async deleteAnnotationRecord(imageHash) {
+        const db = await openAnnotationsDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(ANNOTATIONS_STORE_NAME, 'readwrite');
+            tx.objectStore(ANNOTATIONS_STORE_NAME).delete(imageHash);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
+
     getSetting(key) {
         try {
             return localStorage.getItem(key);

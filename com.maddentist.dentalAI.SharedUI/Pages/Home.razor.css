@@ -146,6 +146,25 @@
     color: var(--md-clinical-on-sound-container);
 }
 
+.status-pill-modified {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.md-btn-compact {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 0.8125rem;
+}
+
+.md-btn-compact .material-symbols-rounded {
+    font-size: 18px;
+}
+
+.workspace-card.is-edit-mode {
+    border-color: var(--md-sys-color-primary);
+}
+
 .header-metrics {
     display: flex;
     flex-wrap: wrap;
@@ -386,6 +405,19 @@
     color: var(--md-sys-color-on-surface-variant);
 }
 
+.tooth-modified-dot {
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-tertiary);
+    border: 2px solid var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-1);
+    pointer-events: none;
+}
+
 .tooth-multi-badge {
     position: absolute;
     top: -5px;
@@ -433,12 +465,59 @@
     display: none;
 }
 
+.radiograph-media {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    max-height: 58vh;
+    line-height: 0;
+    transform-origin: center center;
+    transition: transform 320ms var(--md-sys-motion-standard);
+    will-change: transform;
+}
+
 .radiograph-canvas {
     display: block;
     max-width: 100%;
     max-height: 58vh;
     width: auto;
     height: auto;
+}
+
+.stage-zoom-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 88%, transparent);
+    color: var(--md-sys-color-on-surface);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--md-sys-elevation-1);
+    cursor: pointer;
+    transition:
+        background-color 150ms var(--md-sys-motion-standard),
+        border-color 150ms var(--md-sys-motion-standard);
+}
+
+.stage-zoom-btn:hover {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-surface-container-highest);
+}
+
+.stage-zoom-btn .material-symbols-rounded {
+    font-size: 17px;
 }
 
 .radiograph-overlay {
@@ -570,6 +649,202 @@
 .inspector-quadrant {
     font-size: 0.75rem;
     color: var(--md-sys-color-on-surface-variant);
+}
+
+.modified-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.modified-chip .material-symbols-rounded {
+    font-size: 13px;
+}
+
+/* Fullscreen Inline Editor Strip */
+.tooth-inspector.is-editing {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-surface-container-high);
+}
+
+.editor-prompt {
+    color: var(--md-sys-color-primary);
+    opacity: 1;
+    font-weight: 500;
+}
+
+.editor-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.editor-fdi-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.editor-field-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.editor-fdi-select {
+    height: 32px;
+    padding: 0 8px;
+    border-radius: var(--md-sys-shape-corner-small);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.editor-fdi-select:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+}
+
+.editor-fdi-select:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.editor-presence-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.editor-seg-btn {
+    height: 26px;
+    padding: 0 11px;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms var(--md-sys-motion-standard), color 140ms var(--md-sys-motion-standard);
+}
+
+.editor-seg-btn:hover:not(.is-active) {
+    color: var(--md-sys-color-on-surface);
+}
+
+.editor-seg-btn.is-active {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.editor-pathologies {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.editor-path-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 140ms var(--md-sys-motion-standard),
+        border-color 140ms var(--md-sys-motion-standard),
+        color 140ms var(--md-sys-motion-standard),
+        opacity 140ms var(--md-sys-motion-standard);
+}
+
+.editor-path-chip .material-symbols-rounded {
+    font-size: 15px;
+}
+
+.editor-path-chip:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.editor-path-chip:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.editor-path-chip.tone-caries.is-active {
+    background-color: #f59e0b;
+    border-color: #d97706;
+    color: #451a03;
+}
+
+.editor-path-chip.tone-deep-caries.is-active {
+    background-color: #ef4444;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.editor-path-chip.tone-periapical.is-active {
+    background-color: #ec4899;
+    border-color: #db2777;
+    color: #ffffff;
+}
+
+.editor-path-chip.tone-impacted.is-active {
+    background-color: #a855f7;
+    border-color: #9333ea;
+    color: #ffffff;
+}
+
+.editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.editor-reset-btn {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 0.75rem;
+}
+
+.editor-reset-btn .material-symbols-rounded {
+    font-size: 16px;
+}
+
+.editor-clear-btn {
+    width: 32px;
+    height: 32px;
 }
 
 .inspector-badges {
@@ -732,22 +1007,31 @@
 .workspace-card.is-fullscreen .radiograph-frame {
     width: 100%;
     height: 100%;
-    max-width: 100%;
-    max-height: 100%;
+    max-width: none;
+    max-height: none;
+    container-type: size;
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
 }
 
 .workspace-card.is-fullscreen .radiograph-frame.is-hidden {
     display: none;
 }
 
+.workspace-card.is-fullscreen .radiograph-media {
+    width: min(100cqw, calc(100cqh * var(--img-w, 2) / var(--img-h, 1)));
+    height: min(100cqh, calc(100cqw * var(--img-h, 1) / var(--img-w, 2)));
+    max-width: none;
+    max-height: none;
+}
+
 .workspace-card.is-fullscreen .radiograph-canvas {
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
 }
 
 .workspace-card.is-fullscreen .empty-stage {
@@ -770,6 +1054,17 @@
     padding: 0 14px;
     gap: 10px;
     flex-shrink: 0;
+}
+
+.workspace-card.is-fullscreen .tooth-inspector.is-editing {
+    height: 54px;
+}
+
+.workspace-card.is-fullscreen .tooth-modified-dot {
+    width: 8px;
+    height: 8px;
+    top: -2px;
+    left: -2px;
 }
 
 .workspace-card.is-fullscreen .inspector-details {

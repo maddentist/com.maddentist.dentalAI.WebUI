@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IDentalInferenceService InferenceService
 @inject IRadiographPickerService PickerService
+@inject IRadiographAnnotationStore AnnotationStore
 @inject ILocalizationService L
 
 @if (IsPageBusy)
@@ -17,7 +18,7 @@
     </div>
 }
 
-<section class="md-card workspace-card @(IsFullscreen ? "is-fullscreen" : "")">
+<section class="md-card workspace-card @(IsFullscreen ? "is-fullscreen" : "") @(IsEditorActive ? "is-edit-mode" : "")">
     <!-- Top Action Toolbar -->
     <div class="card-toolbar">
         <div class="toolbar-title-group">
@@ -27,6 +28,13 @@
                 <span class="status-pill status-pill-ready">
                     <span class="material-symbols-rounded">check_circle</span>
                     @L["Home_ModelsReady"]
+                </span>
+            }
+            @if (HasModifications)
+            {
+                <span class="status-pill status-pill-modified" title="@L["Editor_SavedForRadiograph"]">
+                    <span class="material-symbols-rounded">edit</span>
+                    @L.Format("Editor_ModifiedCount", ModifiedCount)
                 </span>
             }
             @if (_results.Count > 0)
@@ -49,6 +57,30 @@
                        accept="image/*"
                        class="sr-only"
                        @onchange="OnFileSelected" />
+            }
+
+            @if (IsFullscreen)
+            {
+                @if (IsEditorActive && HasModifications)
+                {
+                    <button type="button"
+                            class="md-btn md-btn-outlined md-btn-compact"
+                            title="@L["Editor_ResetAllTooltip"]"
+                            @onclick="ResetAllEditsAsync"
+                            disabled="@_busy">
+                        <span class="material-symbols-rounded">restart_alt</span>
+                        <span>@L["Editor_ResetAll"]</span>
+                    </button>
+                }
+
+                <button type="button"
+                        class="md-btn @(IsEditorActive ? "md-btn-filled edit-active-btn" : "md-btn-outlined") md-btn-compact"
+                        @onclick="ToggleEditMode"
+                        aria-pressed="@IsEditorActive"
+                        disabled="@(_results.Count == 0 || _busy)">
+                    <span class="material-symbols-rounded">@(IsEditorActive ? "check" : "edit")</span>
+                    <span>@(IsEditorActive ? L["Editor_DoneEditing"] : L["Editor_EditResults"])</span>
+                </button>
             }
 
             <button type="button"
@@ -181,67 +213,104 @@
     <!-- Panoramic Radiograph Viewport -->
     <div class="radiograph-stage">
         <div class="radiograph-frame @(_imageLoaded ? "" : "is-hidden")">
-            <canvas @ref="_canvas" class="radiograph-canvas"></canvas>
+            <div class="radiograph-media @(IsZoomedOnTooth ? "is-zoomed" : "")"
+                 style="@RadiographMediaStyle">
+                <canvas @ref="_canvas" class="radiograph-canvas"></canvas>
 
-            @if (_results.Count > 0 && _imageWidth > 0 && _imageHeight > 0)
-            {
-                <svg class="radiograph-overlay"
-                     viewBox="0 0 @_imageWidth @_imageHeight"
-                     preserveAspectRatio="xMidYMid meet"
-                     aria-label="@L["Home_PanoramicAnalysis"]">
-                    @foreach (var t in OverlayTeeth)
-                    {
-                        var color = GetToothColor(t);
-                        var textColor = GetToothTextColor(t);
-                        var label = GetToothLabel(t);
-                        var isSelected = _selectedFdi == t.Fdi;
-                        var isDimmed = _selectedFdi is not null && !isSelected;
-                        var strokeW = isSelected ? OverlayStrokeWidth * 1.75f : OverlayStrokeWidth;
-                        var badgeH = OverlayFontSize * 1.45f;
-                        var badgeW = EstimateBadgeWidth(label);
-                        var badgeX = MathF.Min(t.X1, MathF.Max(0f, _imageWidth - badgeW));
-                        var badgeY = MathF.Max(0f, t.Y1 - badgeH - strokeW);
+                @if (_results.Count > 0 && _imageWidth > 0 && _imageHeight > 0)
+                {
+                    <svg class="radiograph-overlay"
+                         viewBox="0 0 @_imageWidth @_imageHeight"
+                         preserveAspectRatio="xMidYMid meet"
+                         aria-label="@L["Home_PanoramicAnalysis"]">
+                        @foreach (var t in OverlayTeeth)
+                        {
+                            var color = GetToothColor(t);
+                            var textColor = GetToothTextColor(t);
+                            var label = GetToothLabel(t);
+                            var isSelected = _selectedFdi == t.Fdi;
+                            var isDimmed = _selectedFdi is not null && !isSelected;
+                            var zoomed = IsZoomedOnTooth;
+                            var zoomScale = zoomed ? CurrentZoomScale : 1f;
+                            var fontSize = zoomed ? OverlayFontSize / MathF.Sqrt(zoomScale) : OverlayFontSize;
+                            var strokeW = zoomed
+                                ? MathF.Max(0.8f, (OverlayStrokeWidth * 0.65f) / zoomScale)
+                                : (isSelected ? OverlayStrokeWidth * 1.75f : OverlayStrokeWidth);
+                            var strokeDash = zoomed ? $"{F(strokeW * 0.35f)} {F(strokeW * 2.4f)}" : null;
+                            var strokeCap = zoomed ? "round" : null;
+                            var strokeOpacity = zoomed ? "0.78" : "0.92";
+                            var showContourForTooth = _showContours && t.Polygon.Count >= 3 && (!zoomed || isSelected);
+                            var showBoxForTooth = _showBoxes && (!zoomed || isSelected);
+                            var badgeH = fontSize * 1.45f;
+                            var badgeW = EstimateBadgeWidth(label, t.IsModified, fontSize);
+                            var badgeX = MathF.Min(t.X1, MathF.Max(0f, _imageWidth - badgeW));
+                            var badgeY = MathF.Max(0f, t.Y1 - badgeH - strokeW);
 
-                        <g class="tooth-overlay-group @(isDimmed ? "is-dimmed" : "")"
-                           @onclick="() => ToggleSelectTooth(t.Fdi)">
-                            @if (_showContours && t.Polygon.Count >= 3)
-                            {
-                                <polygon points="@FormatPolygonPoints(t.Polygon)"
-                                         fill="@color"
-                                         fill-opacity="@(t.IsSound ? "0.14" : "0.28")"
-                                         stroke="@color"
-                                         stroke-width="@F(strokeW)"
-                                         stroke-opacity="0.92"
-                                         stroke-linejoin="round" />
-                            }
+                            <g class="tooth-overlay-group @(isDimmed ? "is-dimmed" : "")"
+                               @onclick="() => ToggleSelectTooth(t.Fdi)">
+                                @if (showContourForTooth)
+                                {
+                                    <polygon points="@FormatPolygonPoints(t.Polygon)"
+                                             fill="@(zoomed ? "none" : color)"
+                                             fill-opacity="@(zoomed ? "0" : (t.IsSound ? "0.14" : "0.28"))"
+                                             stroke="@color"
+                                             stroke-width="@F(strokeW)"
+                                             stroke-opacity="@strokeOpacity"
+                                             stroke-dasharray="@strokeDash"
+                                             stroke-linecap="@strokeCap"
+                                             stroke-linejoin="round" />
+                                }
 
-                            @if (_showBoxes)
-                            {
-                                <rect x="@F(t.X1)"
-                                      y="@F(t.Y1)"
-                                      width="@F(t.X2 - t.X1)"
-                                      height="@F(t.Y2 - t.Y1)"
-                                      rx="@F(strokeW * 1.5f)"
-                                      fill="none"
-                                      stroke="@color"
-                                      stroke-width="@F(strokeW)" />
-                            }
+                                @if (showBoxForTooth)
+                                {
+                                    <rect x="@F(t.X1)"
+                                          y="@F(t.Y1)"
+                                          width="@F(t.X2 - t.X1)"
+                                          height="@F(t.Y2 - t.Y1)"
+                                          rx="@F(strokeW * 1.5f)"
+                                          fill="none"
+                                          stroke="@color"
+                                          stroke-width="@F(strokeW)"
+                                          stroke-opacity="@strokeOpacity"
+                                          stroke-dasharray="@strokeDash"
+                                          stroke-linecap="@strokeCap" />
+                                }
 
-                            @if (_showLabels)
-                            {
-                                <rect x="@F(badgeX)"
-                                      y="@F(badgeY)"
-                                      width="@F(badgeW)"
-                                      height="@F(badgeH)"
-                                      rx="@F(OverlayFontSize * 0.28f)"
-                                      fill="@color" />
-                                @RenderSvgText(badgeX + OverlayFontSize * 0.35f, badgeY + badgeH * 0.74f, textColor, OverlayFontSize, label)
-                            }
-                        </g>
-                    }
-                </svg>
-            }
+                                @if (_showLabels)
+                                {
+                                    <rect x="@F(badgeX)"
+                                          y="@F(badgeY)"
+                                          width="@F(badgeW)"
+                                          height="@F(badgeH)"
+                                          rx="@F(fontSize * 0.28f)"
+                                          fill="@color" />
+                                    @RenderSvgText(badgeX + fontSize * 0.35f, badgeY + badgeH * 0.74f, textColor, fontSize, label)
+                                    @if (t.IsModified)
+                                    {
+                                        <circle cx="@F(badgeX + badgeW - fontSize * 0.38f)"
+                                                cy="@F(badgeY + badgeH * 0.50f)"
+                                                r="@F(fontSize * 0.18f)"
+                                                fill="@textColor" />
+                                    }
+                                }
+                            </g>
+                        }
+                    </svg>
+                }
+            </div>
         </div>
+
+        @if (CanZoomSelectedTooth)
+        {
+            <button type="button"
+                    class="stage-zoom-btn"
+                    title="@L["Editor_ZoomToggleTooltip"]"
+                    aria-pressed="@IsZoomedOnTooth"
+                    @onclick="ToggleEditorZoom">
+                <span class="material-symbols-rounded">@(IsZoomedOnTooth ? "zoom_out" : "zoom_in")</span>
+                <span>@(IsZoomedOnTooth ? $"{L["Editor_ZoomOutFull"]} ({CurrentZoomScale:0.0}×)" : L["Editor_ZoomInTooth"])</span>
+            </button>
+        }
 
         @if (!_imageLoaded)
         {
@@ -289,16 +358,123 @@
         </div>
     </div>
 
-    <!-- Selected Tooth Inspector Strip -->
-    <div class="tooth-inspector @(SelectedTooth is null ? "is-empty" : "")">
-        @if (SelectedTooth is { } selected)
+    <!-- Selected Tooth Inspector / Fullscreen Inline Editor Strip -->
+    <div class="tooth-inspector @(SelectedTooth is null ? "is-empty" : "") @(IsEditorActive ? "is-editing" : "")">
+        @if (IsEditorActive && SelectedTooth is { } editTooth)
+        {
+            <div class="editor-left">
+                <span class="inspector-circle @GetToothToneClass(editTooth) @(editTooth.IsModified ? "is-modified" : "")">
+                    @editTooth.Fdi
+                </span>
+
+                <label class="editor-fdi-field" title="@L["Editor_FdiSelectAria"]">
+                    <span class="editor-field-label">@L["Editor_FdiNumber"]</span>
+                    <select class="editor-fdi-select"
+                            aria-label="@L["Editor_FdiSelectAria"]"
+                            value="@editTooth.Fdi"
+                            disabled="@(!editTooth.IsPresent)"
+                            @onchange="OnReassignFdiChangedAsync">
+                        <optgroup label="@L["Quadrant_Q1UpperRight"]">
+                            @foreach (var fdi in Q1FdiOrder)
+                            {
+                                <option value="@fdi">@fdi</option>
+                            }
+                        </optgroup>
+                        <optgroup label="@L["Quadrant_Q2UpperLeft"]">
+                            @foreach (var fdi in Q2FdiOrder)
+                            {
+                                <option value="@fdi">@fdi</option>
+                            }
+                        </optgroup>
+                        <optgroup label="@L["Quadrant_Q4LowerRight"]">
+                            @foreach (var fdi in Q4FdiOrder)
+                            {
+                                <option value="@fdi">@fdi</option>
+                            }
+                        </optgroup>
+                        <optgroup label="@L["Quadrant_Q3LowerLeft"]">
+                            @foreach (var fdi in Q3FdiOrder)
+                            {
+                                <option value="@fdi">@fdi</option>
+                            }
+                        </optgroup>
+                    </select>
+                </label>
+
+                <div class="editor-presence-toggle" role="group">
+                    <button type="button"
+                            class="editor-seg-btn @(editTooth.IsPresent ? "is-active" : "")"
+                            aria-pressed="@editTooth.IsPresent"
+                            @onclick="() => ToggleSelectedPresentAsync(true)">
+                        @L["Editor_MarkPresent"]
+                    </button>
+                    <button type="button"
+                            class="editor-seg-btn @(!editTooth.IsPresent ? "is-active" : "")"
+                            aria-pressed="@(!editTooth.IsPresent)"
+                            @onclick="() => ToggleSelectedPresentAsync(false)">
+                        @L["Editor_MarkAbsent"]
+                    </button>
+                </div>
+            </div>
+
+            <div class="editor-pathologies" role="group" aria-label="@L["Editor_PathologiesAria"]">
+                @foreach (var kind in AllPathologies)
+                {
+                    var isActive = editTooth.IsPresent && editTooth.Pathologies.Any(p => p.Kind == kind);
+                    <button type="button"
+                            class="editor-path-chip @GetPathologyToneClass(kind) @(isActive ? "is-active" : "")"
+                            aria-pressed="@isActive"
+                            disabled="@(!editTooth.IsPresent)"
+                            @onclick="() => ToggleSelectedPathologyAsync(kind)">
+                        @if (isActive)
+                        {
+                            <span class="material-symbols-rounded">check</span>
+                        }
+                        @L.GetPathologyName(kind)
+                    </button>
+                }
+            </div>
+
+            <div class="editor-actions">
+                <button type="button"
+                        class="md-btn md-btn-outlined editor-reset-btn"
+                        title="@L["Editor_ResetToothTooltip"]"
+                        disabled="@(!editTooth.IsModified)"
+                        @onclick="ResetSelectedToothAsync">
+                    <span class="material-symbols-rounded">undo</span>
+                    <span>@L["Editor_ResetTooth"]</span>
+                </button>
+                <button type="button"
+                        class="md-icon-btn editor-clear-btn"
+                        title="@L["Home_Clear"]"
+                        aria-label="@L["Home_Clear"]"
+                        @onclick="ClearSelection">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </div>
+        }
+        else if (IsEditorActive)
+        {
+            <div class="inspector-placeholder editor-prompt">
+                <span class="material-symbols-rounded" aria-hidden="true">edit</span>
+                <span>@L["Editor_SelectToothToEdit"]</span>
+            </div>
+        }
+        else if (SelectedTooth is { } selected)
         {
             <div class="inspector-main">
-                <span class="inspector-circle @GetToothToneClass(selected)">@selected.Fdi</span>
+                <span class="inspector-circle @GetToothToneClass(selected) @(selected.IsModified ? "is-modified" : "")">@selected.Fdi</span>
                 <div class="inspector-details">
                     <div class="inspector-title-row">
                         <strong class="inspector-title">@L.Format("Tooth_ToothNumber", selected.Fdi)</strong>
                         <span class="inspector-quadrant">@L.GetQuadrantLabel(selected.Fdi)</span>
+                        @if (selected.IsModified)
+                        {
+                            <span class="modified-chip">
+                                <span class="material-symbols-rounded">edit</span>
+                                @L["Editor_ModifiedBadge"]
+                            </span>
+                        }
                     </div>
                     <div class="inspector-badges">
                         @if (!selected.IsPresent)
@@ -314,7 +490,7 @@
                             @foreach (var p in selected.Pathologies)
                             {
                                 <span class="finding-badge @GetPathologyToneClass(p.Kind)">
-                                    @L.GetPathologyName(p.Kind) (@p.Score.ToString("P0"))
+                                    @L.GetPathologyName(p.Kind) (@(p.IsManual ? L["Editor_ManualShort"] : p.Score.ToString("P0")))
                                 </span>
                             }
                         }
@@ -325,8 +501,15 @@
             <div class="inspector-meta">
                 @if (selected.IsPresent)
                 {
-                    <span>@L["Tooth_ToothConfidence"] <strong>@selected.ToothScore.ToString("P0")</strong></span>
-                    <span>@L["Tooth_ContourPoints"] <strong>@selected.Polygon.Count</strong></span>
+                    @if (selected.HasGeometry)
+                    {
+                        <span>@L["Tooth_ToothConfidence"] <strong>@selected.ToothScore.ToString("P0")</strong></span>
+                        <span>@L["Tooth_ContourPoints"] <strong>@selected.Polygon.Count</strong></span>
+                    }
+                    else
+                    {
+                        <span>@L["Editor_ManualEntry"]</span>
+                    }
                 }
                 <button type="button" class="md-btn md-btn-outlined inspector-close" @onclick="ClearSelection">
                     @L["Home_Clear"]
@@ -404,17 +587,24 @@
         var toneClass = GetToothToneClass(tooth);
         var isSelected = _selectedFdi == tooth.Fdi;
         var isDimmed = !MatchesFilter(tooth);
-        var tooltip = tooth.IsPresent
-            ? L.Format("Tooth_TooltipPresent", tooth.Fdi, L.GetToothStatusText(tooth), tooth.ToothScore.ToString("P0"))
+        var baseTooltip = tooth.IsPresent
+            ? L.Format("Tooth_TooltipPresent", tooth.Fdi, L.GetToothStatusText(tooth), tooth.HasGeometry ? tooth.ToothScore.ToString("P0") : L["Editor_ManualShort"])
             : L.Format("Tooth_TooltipAbsent", tooth.Fdi);
+        var tooltip = tooth.IsModified
+            ? $"{baseTooltip} · {L["Tooth_TooltipModifiedSuffix"]}"
+            : baseTooltip;
 
         <button type="button"
-                class="tooth-circle @toneClass @(isSelected ? "is-selected" : "") @(isDimmed ? "is-dimmed" : "")"
+                class="tooth-circle @toneClass @(isSelected ? "is-selected" : "") @(isDimmed ? "is-dimmed" : "") @(tooth.IsModified ? "is-modified" : "")"
                 title="@tooltip"
                 aria-label="@tooltip"
                 aria-pressed="@isSelected"
                 @onclick="() => ToggleSelectTooth(tooth.Fdi)">
             <span class="tooth-circle-fdi">@tooth.Fdi</span>
+            @if (tooth.IsModified)
+            {
+                <span class="tooth-modified-dot" aria-hidden="true"></span>
+            }
             @if (tooth.Pathologies.Count > 1)
             {
                 <span class="tooth-multi-badge" title="@L.Format("Tooth_PathologiesDetectedCount", tooth.Pathologies.Count)">

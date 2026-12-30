@@ -346,6 +346,72 @@
     <value>Pictures</value>
   </data>
 
+  <!-- Fullscreen Editor Mode -->
+  <data name="Editor_DoneEditing" xml:space="preserve">
+    <value>Done editing</value>
+  </data>
+  <data name="Editor_EditResults" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Editor_FdiNumber" xml:space="preserve">
+    <value>FDI</value>
+  </data>
+  <data name="Editor_FdiSelectAria" xml:space="preserve">
+    <value>Reassign FDI tooth number</value>
+  </data>
+  <data name="Editor_ManualEntry" xml:space="preserve">
+    <value>Manual entry</value>
+  </data>
+  <data name="Editor_ManualShort" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Editor_MarkAbsent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="Editor_MarkPresent" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="Editor_ModifiedBadge" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="Editor_ModifiedCount" xml:space="preserve">
+    <value>Modified ({0})</value>
+    <comment>{0} = number of modified teeth</comment>
+  </data>
+  <data name="Editor_PathologiesAria" xml:space="preserve">
+    <value>Toggle tooth pathologies</value>
+  </data>
+  <data name="Editor_ResetAll" xml:space="preserve">
+    <value>Reset all</value>
+  </data>
+  <data name="Editor_ResetAllTooltip" xml:space="preserve">
+    <value>Revert all edits back to original AI inference</value>
+  </data>
+  <data name="Editor_ResetTooth" xml:space="preserve">
+    <value>Reset tooth</value>
+  </data>
+  <data name="Editor_ResetToothTooltip" xml:space="preserve">
+    <value>Revert this tooth to original AI inference</value>
+  </data>
+  <data name="Editor_SavedForRadiograph" xml:space="preserve">
+    <value>Modifications saved automatically for this radiograph</value>
+  </data>
+  <data name="Editor_SelectToothToEdit" xml:space="preserve">
+    <value>Editor mode — select a tooth circle or radiograph overlay to edit FDI number, status, or pathologies</value>
+  </data>
+  <data name="Editor_ZoomInTooth" xml:space="preserve">
+    <value>Zoom to tooth</value>
+  </data>
+  <data name="Editor_ZoomOutFull" xml:space="preserve">
+    <value>Full view</value>
+  </data>
+  <data name="Editor_ZoomToggleTooltip" xml:space="preserve">
+    <value>Toggle zoom on selected tooth</value>
+  </data>
+  <data name="Tooth_TooltipModifiedSuffix" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>
