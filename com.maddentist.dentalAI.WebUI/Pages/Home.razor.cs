@@ -120,8 +120,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             return tooth.Pathologies[0].Kind == PathologyKind.Caries ? "#451A03" : "#FFFFFF";
         }
 
-        private static string GetToothLabel(ToothResult tooth) =>
-            tooth.IsSound ? tooth.Fdi : $"{tooth.Fdi}: {tooth.Status}";
+        private static string GetToothLabel(ToothResult tooth) => tooth.Fdi;
 
         private float EstimateBadgeWidth(string label) =>
             label.Length * OverlayFontSize * 0.60f + OverlayFontSize * 0.75f;

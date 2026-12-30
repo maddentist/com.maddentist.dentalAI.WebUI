@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#006A6A" />
+      <stop offset="100%" stop-color="#00363A" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#9CF1F0" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#9CF1F0" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tooth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#D9FAFA" />
+      <stop offset="100%" stop-color="#9CF1F0" />
+    </linearGradient>
+    <linearGradient id="sparkle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#80D5D4" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed Material 3 clinical teal background (maskable-safe) -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect width="512" height="512" rx="112" fill="url(#glow)" />
+
+  <!-- Subtle AI detection frame corner brackets -->
+  <g fill="none" stroke="#80D5D4" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.52">
+    <path d="M 96 154 L 96 116 Q 96 96 116 96 L 154 96" />
+    <path d="M 96 358 L 96 396 Q 96 416 116 416 L 154 416" />
+    <path d="M 416 358 L 416 396 Q 416 416 396 416 L 358 416" />
+  </g>
+
+  <!-- Stylized anatomical molar tooth -->
+  <path d="M 256 158
+           C 234 140, 198 130, 174 144
+           C 142 162, 134 206, 150 250
+           C 162 284, 168 334, 182 368
+           C 190 388, 212 390, 222 368
+           C 234 342, 240 306, 256 306
+           C 272 306, 278 342, 290 368
+           C 300 390, 322 388, 330 368
+           C 344 334, 350 284, 362 250
+           C 378 206, 370 162, 338 144
+           C 314 130, 278 140, 256 158 Z"
+        fill="url(#tooth)" />
+
+  <!-- AI 4-point sparkles (upper-right corner) -->
+  <path d="M 380 90 Q 380 128 418 128 Q 380 128 380 166 Q 380 128 342 128 Q 380 128 380 90 Z"
+        fill="url(#sparkle)" />
+  <path d="M 418 164 Q 418 178 432 178 Q 418 178 418 192 Q 418 178 404 178 Q 418 178 418 164 Z"
+        fill="#9CF1F0" opacity="0.9" />
+</svg>
