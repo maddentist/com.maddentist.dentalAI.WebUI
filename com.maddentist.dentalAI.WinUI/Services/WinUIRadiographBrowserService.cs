@@ -178,7 +178,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
             _ => "image/png"
         };
 
-        return new PickedRadiograph(Path.GetFileName(path), mime, bytes);
+        return new PickedRadiograph(Path.GetFileName(path), mime, bytes, path);
     }
 
     private static List<BrowserBreadcrumb> BuildBreadcrumbs(DirectoryInfo dir)

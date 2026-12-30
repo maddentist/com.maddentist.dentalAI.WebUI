@@ -273,7 +273,8 @@ window.fileBrowserInterop = {
         return {
             fileName: file.name,
             contentType: file.type || 'image/png',
-            bytes
+            bytes,
+            sourcePath: relativePath
         };
     },
 

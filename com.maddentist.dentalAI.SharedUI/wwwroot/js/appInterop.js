@@ -1,4 +1,122 @@
+const ANNOTATIONS_DB_NAME = 'dentalai-annotations-db';
+const ANNOTATIONS_STORE_NAME = 'records';
+const ANNOTATIONS_IMAGE_STORE_NAME = 'images';
+
+function openAnnotationsDb() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(ANNOTATIONS_DB_NAME, 2);
+        req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(ANNOTATIONS_STORE_NAME)) {
+                req.result.createObjectStore(ANNOTATIONS_STORE_NAME);
+            }
+            if (!req.result.objectStoreNames.contains(ANNOTATIONS_IMAGE_STORE_NAME)) {
+                req.result.createObjectStore(ANNOTATIONS_IMAGE_STORE_NAME);
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
 window.appInterop = {
+    async getAnnotationRecord(imageHash) {
+        try {
+            const db = await openAnnotationsDb();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(ANNOTATIONS_STORE_NAME, 'readonly');
+                const req = tx.objectStore(ANNOTATIONS_STORE_NAME).get(imageHash);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+        } catch {
+            return null;
+        }
+    },
+
+    async saveAnnotationRecord(imageHash, json, fileName) {
+        const db = await openAnnotationsDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction([ANNOTATIONS_STORE_NAME, ANNOTATIONS_IMAGE_STORE_NAME], 'readwrite');
+            tx.objectStore(ANNOTATIONS_STORE_NAME).put(json, imageHash);
+
+            const imgStore = tx.objectStore(ANNOTATIONS_IMAGE_STORE_NAME);
+            const lastImg = window.__dentalAiLastImage;
+            if (lastImg && lastImg.blob) {
+                const checkReq = imgStore.getKey(imageHash);
+                checkReq.onsuccess = () => {
+                    if (checkReq.result === undefined) {
+                        imgStore.put({
+                            blob: lastImg.blob,
+                            contentType: lastImg.contentType || 'image/png',
+                            fileName: fileName || lastImg.fileName || 'radiograph.png'
+                        }, imageHash);
+                    }
+                };
+            }
+
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
+
+    async getAnnotationImage(imageHash) {
+        try {
+            const db = await openAnnotationsDb();
+            const entry = await new Promise((resolve, reject) => {
+                const tx = db.transaction(ANNOTATIONS_IMAGE_STORE_NAME, 'readonly');
+                const req = tx.objectStore(ANNOTATIONS_IMAGE_STORE_NAME).get(imageHash);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+            if (!entry || !entry.blob) return null;
+            const bytes = new Uint8Array(await entry.blob.arrayBuffer());
+            return {
+                fileName: entry.fileName || 'radiograph.png',
+                contentType: entry.contentType || 'image/png',
+                bytes,
+                sourcePath: null
+            };
+        } catch {
+            return null;
+        }
+    },
+
+    async deleteAnnotationRecord(imageHash) {
+        const db = await openAnnotationsDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction([ANNOTATIONS_STORE_NAME, ANNOTATIONS_IMAGE_STORE_NAME], 'readwrite');
+            tx.objectStore(ANNOTATIONS_STORE_NAME).delete(imageHash);
+            tx.objectStore(ANNOTATIONS_IMAGE_STORE_NAME).delete(imageHash);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
+
+    async listAnnotationRecords() {
+        try {
+            const db = await openAnnotationsDb();
+            return await new Promise((resolve, reject) => {
+                const tx = db.transaction(ANNOTATIONS_STORE_NAME, 'readonly');
+                const req = tx.objectStore(ANNOTATIONS_STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        } catch {
+            return [];
+        }
+    },
+
+    async clearAnnotationRecords() {
+        const db = await openAnnotationsDb();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction([ANNOTATIONS_STORE_NAME, ANNOTATIONS_IMAGE_STORE_NAME], 'readwrite');
+            tx.objectStore(ANNOTATIONS_STORE_NAME).clear();
+            tx.objectStore(ANNOTATIONS_IMAGE_STORE_NAME).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    },
+
     getSetting(key) {
         try {
             return localStorage.getItem(key);

@@ -1,7 +1,11 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Models
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject IFullscreenService FullscreenService
+@inject IRadiographAnnotationStore AnnotationStore
 @inject ILocalizationService L
+@inject NavigationManager Navigation
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -15,6 +19,19 @@
         </div>
 
         <div class="md-top-actions" @onmousedown:stopPropagation="true">
+            @if (_pendingRecords.Count > 0)
+            {
+                <button type="button"
+                        class="pending-changes-pill"
+                        title="@L.Format("Pending_CountTooltip", _pendingRecords.Count)"
+                        aria-label="@L.Format("Pending_CountTooltip", _pendingRecords.Count)"
+                        @onclick="OpenPendingDialog">
+                    <span class="pending-dot" aria-hidden="true"></span>
+                    <span class="material-symbols-rounded" aria-hidden="true">edit_note</span>
+                    <span>@L.Format("Pending_CountBadge", _pendingRecords.Count)</span>
+                </button>
+            }
+
             <div class="lang-segmented" role="group" aria-label="@L["Language_ApplicationLanguage"]">
                 @foreach (var lang in L.SupportedLanguages)
                 {
@@ -75,11 +92,96 @@
             @Body
         </CascadingValue>
     </main>
+
+    @if (_pendingDialogOpen && _pendingRecords.Count > 0)
+    {
+        var totalModifiedTeeth = _pendingRecords.Sum(r => r.ModifiedToothCount);
+        <div class="pending-scrim"
+             role="dialog"
+             aria-modal="true"
+             aria-label="@L["Pending_DialogTitle"]"
+             tabindex="-1"
+             @onkeydown="OnPendingDialogKeyDown"
+             @onclick="ClosePendingDialog">
+            <div class="pending-dialog" @onclick:stopPropagation="true">
+                <header class="pending-dialog-header">
+                    <div class="pending-title-group">
+                        <span class="pending-title-icon" aria-hidden="true">
+                            <span class="material-symbols-rounded">edit_note</span>
+                        </span>
+                        <div>
+                            <h2 class="pending-dialog-title">@L["Pending_DialogTitle"]</h2>
+                            <p class="pending-dialog-subtitle">
+                                @L.Format("Pending_DialogSubtitle", _pendingRecords.Count, totalModifiedTeeth)
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="@L["Window_Close"]"
+                            aria-label="@L["Window_Close"]"
+                            @onclick="ClosePendingDialog">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </header>
+
+                <div class="pending-dialog-body">
+                    @foreach (var item in _pendingRecords)
+                    {
+                        var displayName = !string.IsNullOrWhiteSpace(item.FileName)
+                            ? item.FileName
+                            : $"{L["Pending_UnnamedRadiograph"]} ({item.ImageHash[..Math.Min(8, item.ImageHash.Length)]})";
+                        <div class="pending-item">
+                            <button type="button"
+                                    class="pending-item-open"
+                                    title="@L["Pending_OpenStudy"]"
+                                    @onclick="() => OpenPendingStudyAsync(item.ImageHash)">
+                                <span class="pending-item-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">radiology</span>
+                                </span>
+                                <span class="pending-item-meta">
+                                    <span class="pending-item-name" title="@displayName">@displayName</span>
+                                    <span class="pending-item-sub">
+                                        <span class="pending-item-badge">@L.Format("Pending_ModifiedTeethCount", item.ModifiedToothCount)</span>
+                                        <span>@item.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</span>
+                                    </span>
+                                </span>
+                                <span class="material-symbols-rounded pending-item-open-icon" aria-hidden="true">folder_open</span>
+                            </button>
+                            <button type="button"
+                                    class="md-icon-btn pending-item-delete"
+                                    title="@L["Pending_DiscardRadiograph"]"
+                                    aria-label="@L["Pending_DiscardRadiograph"]"
+                                    @onclick="() => DiscardPendingAsync(item.ImageHash)">
+                                <span class="material-symbols-rounded">delete</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <footer class="pending-dialog-footer">
+                    <button type="button"
+                            class="md-btn md-btn-outlined"
+                            @onclick="DiscardAllPendingAsync">
+                        <span class="material-symbols-rounded">delete</span>
+                        <span>@L["Pending_DiscardAll"]</span>
+                    </button>
+                    <button type="button"
+                            class="md-btn md-btn-tonal"
+                            @onclick="ClosePendingDialog">
+                        @L["Window_Close"]
+                    </button>
+                </footer>
+            </div>
+        </div>
+    }
 </div>
 
 @code {
     private bool _isDarkTheme = true;
     private bool _isFullscreen;
+    private bool _pendingDialogOpen;
+    private IReadOnlyList<RadiographRecordSummary> _pendingRecords = [];
 
     private void ToggleTheme() => _isDarkTheme = !_isDarkTheme;
 
@@ -88,6 +190,7 @@
         _isFullscreen = FullscreenService.IsFullscreen;
         FullscreenService.FullscreenChanged += OnFullscreenChanged;
         L.LanguageChanged += OnLanguageChanged;
+        AnnotationStore.StoreChanged += OnAnnotationStoreChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -96,10 +199,58 @@
         {
             await L.InitializeAsync();
             await FullscreenService.InitializeAsync();
+            await RefreshPendingRecordsAsync();
         }
     }
 
     private Task ToggleFullscreenAsync() => FullscreenService.ToggleAsync();
+
+    private void OpenPendingDialog() => _pendingDialogOpen = true;
+
+    private void ClosePendingDialog() => _pendingDialogOpen = false;
+
+    private void OnPendingDialogKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _pendingDialogOpen = false;
+        }
+    }
+
+    private async Task OpenPendingStudyAsync(string imageHash)
+    {
+        _pendingDialogOpen = false;
+        if (!string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri)))
+        {
+            Navigation.NavigateTo("");
+        }
+        await AnnotationStore.RequestOpenStudyAsync(imageHash);
+    }
+
+    private async Task DiscardPendingAsync(string imageHash)
+    {
+        await AnnotationStore.DeleteAsync(imageHash);
+        await RefreshPendingRecordsAsync();
+    }
+
+    private async Task DiscardAllPendingAsync()
+    {
+        await AnnotationStore.ClearAllAsync();
+        _pendingDialogOpen = false;
+        await RefreshPendingRecordsAsync();
+    }
+
+    private async Task RefreshPendingRecordsAsync()
+    {
+        _pendingRecords = await AnnotationStore.ListSummariesAsync();
+        if (_pendingRecords.Count == 0)
+        {
+            _pendingDialogOpen = false;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnAnnotationStoreChanged() => _ = InvokeAsync(RefreshPendingRecordsAsync);
 
     private void OnTopBarMouseDown(MouseEventArgs e)
     {
@@ -124,5 +275,6 @@
     {
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;
         L.LanguageChanged -= OnLanguageChanged;
+        AnnotationStore.StoreChanged -= OnAnnotationStoreChanged;
     }
 }

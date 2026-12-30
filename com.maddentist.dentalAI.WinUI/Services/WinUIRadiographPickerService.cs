@@ -49,7 +49,7 @@ public sealed class WinUIRadiographPickerService : IRadiographPickerService
             ? GuessContentType(pickedFile.FileType)
             : pickedFile.ContentType;
 
-        return new PickedRadiograph(pickedFile.Name, contentType, bytes);
+        return new PickedRadiograph(pickedFile.Name, contentType, bytes, pickedFile.Path);
     }
 
     private static string GuessContentType(string ext) => ext.ToLowerInvariant() switch
