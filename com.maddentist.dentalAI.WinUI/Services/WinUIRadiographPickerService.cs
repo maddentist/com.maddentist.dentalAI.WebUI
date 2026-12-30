@@ -20,7 +20,8 @@ public sealed class WinUIRadiographPickerService : IRadiographPickerService
         // WinRT FileOpenPicker must be initialized with the native window HWND on the UI thread.
         var pickedFile = await MainThread.InvokeOnMainThreadAsync(async () =>
         {
-            var mauiWindow = Application.Current?.Windows.FirstOrDefault();
+            var windows = Application.Current?.Windows;
+            var mauiWindow = windows is { Count: > 0 } ? windows[0] : null;
             if (mauiWindow?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow)
             {
                 return null;

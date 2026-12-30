@@ -83,21 +83,42 @@ function putThumbnailBlob(path, url) {
     }
 }
 
+/** Cached open IndexedDB connection promise for File System Access directory handles. */
+let fsDbPromise = null;
+
 /**
- * Opens the IndexedDB database storing File System Access API directory handles.
+ * Opens (and caches) the IndexedDB database storing File System Access API directory handles.
+ * Resets automatically on close or cross-tab versionchange to avoid leaking handles.
  * @returns {Promise<IDBDatabase>}
  */
 function openFsDb() {
-    return new Promise((resolve, reject) => {
+    if (fsDbPromise) return fsDbPromise;
+
+    fsDbPromise = new Promise((resolve, reject) => {
         const req = indexedDB.open(FS_DB_NAME, 1);
         req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains(FS_STORE_NAME)) {
                 req.result.createObjectStore(FS_STORE_NAME);
             }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => {
+                db.close();
+                fsDbPromise = null;
+            };
+            db.onclose = () => {
+                fsDbPromise = null;
+            };
+            resolve(db);
+        };
+        req.onerror = () => {
+            fsDbPromise = null;
+            reject(req.error);
+        };
     });
+
+    return fsDbPromise;
 }
 
 /**

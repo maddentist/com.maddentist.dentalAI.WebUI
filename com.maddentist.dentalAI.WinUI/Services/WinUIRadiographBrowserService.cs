@@ -80,8 +80,9 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         }
 
         var quick = await GetQuickLocationsAsync();
-        var startPath = quick.FirstOrDefault()?.Path
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var startPath = quick.Count > 0
+            ? quick[0].Path
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         return await NavigateAsync(startPath);
     }
@@ -98,7 +99,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
             var dirInfo = new DirectoryInfo(path);
             if (!dirInfo.Exists)
             {
-                throw new DirectoryNotFoundException($"Folder not found: {path}");
+                throw new DirectoryNotFoundException(loc.Format("Error_FolderNotFound", path));
             }
 
             // Persist the new location so reopening the browser resumes right here.

@@ -258,6 +258,18 @@
   <data name="Progress_LoadingRadiograph" xml:space="preserve">
     <value>Loading radiograph...</value>
   </data>
+  <data name="Error_CouldNotOpenFolder" xml:space="preserve">
+    <value>Could not open folder: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_CouldNotReadFolder" xml:space="preserve">
+    <value>Could not read folder: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_CouldNotReadImage" xml:space="preserve">
+    <value>Could not read image: {0}</value>
+    <comment>{0} = error details</comment>
+  </data>
   <data name="Error_ErrorLoadingModels" xml:space="preserve">
     <value>Error loading models: {0}</value>
     <comment>{0} = error details</comment>
@@ -269,6 +281,10 @@
   <data name="Error_ErrorRunningAnalysis" xml:space="preserve">
     <value>Error running analysis: {0}</value>
     <comment>{0} = error details</comment>
+  </data>
+  <data name="Error_FolderNotFound" xml:space="preserve">
+    <value>Folder not found: {0}</value>
+    <comment>{0} = folder path</comment>
   </data>
 
   <!-- Radiograph Browser Dialog -->

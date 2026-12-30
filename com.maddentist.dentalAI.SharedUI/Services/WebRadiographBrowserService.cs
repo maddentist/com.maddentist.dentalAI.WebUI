@@ -9,7 +9,8 @@ namespace com.maddentist.dentalAI.SharedUI.Services;
 /// persistence in <c>fileBrowserInterop.js</c>.
 /// </summary>
 /// <param name="js">Blazor JavaScript runtime used to call <c>window.fileBrowserInterop</c>.</param>
-public sealed class WebRadiographBrowserService(IJSRuntime js) : IRadiographBrowserService
+/// <param name="loc">Localization service used for user-facing filesystem error messages.</param>
+public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationService loc) : IRadiographBrowserService
 {
     /// <inheritdoc />
     /// <remarks>Web browsers restrict directory access to an explicitly chosen root folder, so users can switch it.</remarks>
@@ -56,7 +57,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js) : IRadiographBrow
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Could not open folder: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_CouldNotOpenFolder", ex.Message), ex);
         }
     }
 
@@ -69,7 +70,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js) : IRadiographBrow
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Could not read folder: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_CouldNotReadFolder", ex.Message), ex);
         }
     }
 
@@ -96,7 +97,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js) : IRadiographBrow
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Could not read image: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_CouldNotReadImage", ex.Message), ex);
         }
     }
 }

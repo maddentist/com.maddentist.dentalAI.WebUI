@@ -178,7 +178,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// <param name="teeth">Raw detections from <c>teeth_fdi_seg.onnx</c>.</param>
     /// <param name="diseases">Raw detections from <c>disease_seg.onnx</c>.</param>
     /// <param name="minIoU">Minimum bounding-box IoU required to associate a pathology with a tooth.</param>
-    private static List<ToothResult> MergeTeethAndDiseases(
+    internal static List<ToothResult> MergeTeethAndDiseases(
         List<Detection> teeth,
         List<Detection> diseases,
         float minIoU)
@@ -241,7 +241,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// Computes the axis-aligned bounding-box Intersection-over-Union (IoU) ratio in <c>[0..1]</c>
     /// between two detections.
     /// </summary>
-    private static float ComputeIoU(Detection a, Detection b)
+    internal static float ComputeIoU(Detection a, Detection b)
     {
         float ix1 = Math.Max(a.X1, b.X1);
         float iy1 = Math.Max(a.Y1, b.Y1);

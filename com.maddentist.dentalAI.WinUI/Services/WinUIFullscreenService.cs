@@ -153,7 +153,8 @@ public sealed class WinUIFullscreenService : IFullscreenService
     {
         if (_appWindow is not null) return _appWindow;
 
-        var mauiWindow = Application.Current?.Windows.FirstOrDefault();
+        var windows = Application.Current?.Windows;
+        var mauiWindow = windows is { Count: > 0 } ? windows[0] : null;
         if (mauiWindow?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow)
         {
             return null;

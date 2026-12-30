@@ -11,7 +11,7 @@ namespace com.maddentist.dentalAI.WinUI.Services;
 /// filesystem <see cref="RadiographRecord.SourcePath"/> so large PNGs are reopened directly
 /// from disk without duplicating tens of megabytes per study.
 /// </summary>
-public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
+public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore, IDisposable
 {
     /// <summary>Shared camelCase JSON serializer options matching the WebAssembly IndexedDB schema.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -19,6 +19,9 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
     /// <summary>Local application data subfolder holding per-study JSON annotation files.</summary>
     private readonly string _annotationsDir =
         Path.Combine(FileSystem.AppDataDirectory, "annotations");
+
+    /// <summary>Serializes concurrent file writes/deletes so rapid Editor Mode clicks never race on disk.</summary>
+    private readonly SemaphoreSlim _ioLock = new(1, 1);
 
     /// <inheritdoc />
     public event Action? StoreChanged;
@@ -129,48 +132,66 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
         var path = GetRecordPath(record.ImageHash);
         if (path is null) return;
 
+        await _ioLock.WaitAsync();
+        string? tempPath = null;
         try
         {
             Directory.CreateDirectory(_annotationsDir);
             var json = JsonSerializer.Serialize(record, JsonOptions);
 
-            // Atomic write: write to a temporary file first, then replace the target JSON cleanly.
-            var tempPath = $"{path}.tmp";
+            // Atomic write using a unique temporary filename so concurrent calls cannot collide.
+            tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
             await File.WriteAllTextAsync(tempPath, json);
             File.Move(tempPath, path, overwrite: true);
+            tempPath = null;
             StoreChanged?.Invoke();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Local file persistence is best-effort.
         }
+        finally
+        {
+            if (tempPath is not null && File.Exists(tempPath))
+            {
+                try { File.Delete(tempPath); } catch { /* Ignore temp cleanup errors */ }
+            }
+            _ioLock.Release();
+        }
     }
 
     /// <inheritdoc />
-    public Task DeleteAsync(string imageHash)
+    public async Task DeleteAsync(string imageHash)
     {
         var path = GetRecordPath(imageHash);
-        if (path is not null && File.Exists(path))
+        if (path is null) return;
+
+        await _ioLock.WaitAsync();
+        try
         {
-            try
+            if (File.Exists(path))
             {
                 File.Delete(path);
                 StoreChanged?.Invoke();
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Ignore delete errors.
-            }
         }
-        return Task.CompletedTask;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Ignore delete errors.
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
     }
 
     /// <inheritdoc />
-    public Task ClearAllAsync()
+    public async Task ClearAllAsync()
     {
-        if (Directory.Exists(_annotationsDir))
+        await _ioLock.WaitAsync();
+        try
         {
-            try
+            if (Directory.Exists(_annotationsDir))
             {
                 foreach (var file in Directory.EnumerateFiles(_annotationsDir, "*.json"))
                 {
@@ -178,17 +199,23 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
                 }
                 StoreChanged?.Invoke();
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Ignore clear errors.
-            }
         }
-        return Task.CompletedTask;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Ignore clear errors.
+        }
+        finally
+        {
+            _ioLock.Release();
+        }
     }
 
     /// <inheritdoc />
     public Task RequestOpenStudyAsync(string imageHash) =>
         OpenStudyRequested is not null ? OpenStudyRequested.Invoke(imageHash) : Task.CompletedTask;
+
+    /// <inheritdoc />
+    public void Dispose() => _ioLock.Dispose();
 
     /// <summary>
     /// Sanitizes an image hash to alphanumeric characters only (preventing path traversal) and

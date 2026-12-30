@@ -15,13 +15,19 @@ const ANNOTATIONS_STORE_NAME = 'records';
 /** Object store holding binary radiograph Blob payloads keyed by image SHA-256 hash for reopening studies. */
 const ANNOTATIONS_IMAGE_STORE_NAME = 'images';
 
+/** Cached open IndexedDB connection promise to avoid leaking handles across repeated edits. */
+let annotationsDbPromise = null;
+
 /**
- * Opens (and upgrades if needed) the IndexedDB database storing edited study records and images.
+ * Opens (and caches) the IndexedDB database storing edited study records and images.
  * Version 2 introduces the separate `images` store so listing summaries never touches large image Blobs.
+ * Resets the cached handle automatically on close or cross-tab versionchange.
  * @returns {Promise<IDBDatabase>}
  */
 function openAnnotationsDb() {
-    return new Promise((resolve, reject) => {
+    if (annotationsDbPromise) return annotationsDbPromise;
+
+    annotationsDbPromise = new Promise((resolve, reject) => {
         const req = indexedDB.open(ANNOTATIONS_DB_NAME, 2);
         req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains(ANNOTATIONS_STORE_NAME)) {
@@ -31,9 +37,24 @@ function openAnnotationsDb() {
                 req.result.createObjectStore(ANNOTATIONS_IMAGE_STORE_NAME);
             }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => {
+                db.close();
+                annotationsDbPromise = null;
+            };
+            db.onclose = () => {
+                annotationsDbPromise = null;
+            };
+            resolve(db);
+        };
+        req.onerror = () => {
+            annotationsDbPromise = null;
+            reject(req.error);
+        };
     });
+
+    return annotationsDbPromise;
 }
 
 window.appInterop = {

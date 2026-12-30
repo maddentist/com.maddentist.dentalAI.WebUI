@@ -113,6 +113,9 @@ public partial class RadiographBrowserDialog
     /// <summary>Cancellation source tripped whenever navigating folders, switching view mode, or closing the dialog.</summary>
     private CancellationTokenSource? _thumbCts;
 
+    /// <summary>Set to true on disposal so late async callbacks do not touch disposed component state.</summary>
+    private bool _disposed;
+
     /// <summary>Entries in <see cref="_location"/> filtered by <see cref="_searchQuery"/>.</summary>
     private IEnumerable<BrowserEntry> FilteredEntries
     {
@@ -129,13 +132,27 @@ public partial class RadiographBrowserDialog
     protected override void OnInitialized() => L.LanguageChanged += OnLanguageChanged;
 
     /// <summary>Refreshes localized quick-access folder labels (Pictures, Downloads, etc.) when language changes.</summary>
-    private async void OnLanguageChanged()
+    private void OnLanguageChanged() => _ = InvokeAsync(RefreshQuickLocationsAsync);
+
+    /// <summary>Reloads localized quick-access locations safely on the Blazor synchronization context.</summary>
+    private async Task RefreshQuickLocationsAsync()
     {
-        if (IsOpen)
+        if (_disposed) return;
+        try
         {
-            _quickLocations = await BrowserService.GetQuickLocationsAsync();
+            if (IsOpen)
+            {
+                _quickLocations = await BrowserService.GetQuickLocationsAsync();
+            }
+            if (!_disposed)
+            {
+                StateHasChanged();
+            }
         }
-        await InvokeAsync(StateHasChanged);
+        catch
+        {
+            // Ignore transient refresh failures on language switch.
+        }
     }
 
     /// <summary>
@@ -544,9 +561,11 @@ public partial class RadiographBrowserDialog
     /// <summary>Unsubscribes events and releases the JS observer and managed callback handle.</summary>
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         L.LanguageChanged -= OnLanguageChanged;
         await TeardownThumbnailObserverAsync();
         ResetVisibilityAndQueue();
         _dotNetRef?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }
