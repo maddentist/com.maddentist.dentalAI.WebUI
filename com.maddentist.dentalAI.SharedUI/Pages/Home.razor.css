@@ -409,7 +409,7 @@
     position: relative;
     margin: 0 20px;
     min-height: 360px;
-    background-color: #070b0d;
+    background-color: var(--md-media-surface);
     border-left: 1px solid var(--md-sys-color-outline-variant);
     border-right: 1px solid var(--md-sys-color-outline-variant);
     border-top: 1px solid var(--md-sys-color-outline-variant);
@@ -418,6 +418,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    transition: background-color 200ms var(--md-sys-motion-standard);
 }
 
 .radiograph-frame {
@@ -463,15 +464,15 @@
     text-align: center;
     padding: 40px 24px;
     max-width: 420px;
-    color: #dbe4e4;
+    color: var(--md-sys-color-on-surface);
 }
 
 .empty-icon-badge {
     width: 64px;
     height: 64px;
     border-radius: var(--md-sys-shape-corner-large);
-    background-color: rgba(128, 213, 212, 0.14);
-    color: #80d5d4;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -491,13 +492,8 @@
 .empty-subtitle {
     font-size: 0.875rem;
     line-height: 1.5;
-    color: #a6b4b4;
+    color: var(--md-sys-color-on-surface-variant);
     margin-bottom: 20px;
-}
-
-.empty-stage .md-btn-outlined {
-    color: #9cf1f0;
-    border-color: rgba(156, 241, 240, 0.45);
 }
 
 /* Selected Tooth Inspector Strip (fixed reserved height to prevent layout shifts) */

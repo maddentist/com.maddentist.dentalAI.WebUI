@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Services;
 
-public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceService
+public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService loc) : IDentalInferenceService
 {
     private const string FdiModelKey = "fdi";
     private const string DiseaseModelKey = "disease";
@@ -37,17 +37,17 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
 
         try
         {
-            await ReportAsync(onProgress, "Loading FDI teeth model (1/2)...");
+            await ReportAsync(onProgress, loc["Progress_LoadingFdiTeethModel"]);
             await js.InvokeAsync<bool>("yoloInterop.loadModel", FdiModelKey, FdiModelUrl);
 
-            await ReportAsync(onProgress, "Loading pathology model (2/2)...");
+            await ReportAsync(onProgress, loc["Progress_LoadingPathologyModel"]);
             await js.InvokeAsync<bool>("yoloInterop.loadModel", DiseaseModelKey, DiseaseModelUrl);
 
             IsLoaded = true;
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Error loading models: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_ErrorLoadingModels", ex.Message), ex);
         }
     }
 
@@ -62,7 +62,7 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Error loading radiograph image: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_ErrorLoadingRadiograph", ex.Message), ex);
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Error loading radiograph image: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_ErrorLoadingRadiograph", ex.Message), ex);
         }
     }
 
@@ -96,7 +96,7 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
         try
         {
             // 1. Detect all teeth with FDI numbers + polygon contours
-            await ReportAsync(onProgress, "Detecting FDI teeth (1/2)...");
+            await ReportAsync(onProgress, loc["Progress_DetectingFdiTeeth"]);
             teeth = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
                 FdiModelKey, canvas, FdiInputSize, FdiClasses.Length,
@@ -104,7 +104,7 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
             );
 
             // 2. Detect pathologies + lesion contours
-            await ReportAsync(onProgress, "Detecting pathologies (2/2)...");
+            await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
             diseases = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
                 DiseaseModelKey, canvas, DiseaseInputSize, DiseaseClasses.Length,
@@ -113,11 +113,11 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
         }
         catch (JSException ex)
         {
-            throw new InvalidOperationException($"Error running analysis: {ex.Message}", ex);
+            throw new InvalidOperationException(loc.Format("Error_ErrorRunningAnalysis", ex.Message), ex);
         }
 
         // 3. Merge teeth and pathologies via IoU overlap
-        await ReportAsync(onProgress, "Building dental chart...");
+        await ReportAsync(onProgress, loc["Progress_BuildingDentalChart"]);
         return MergeTeethAndDiseases(teeth, diseases, MergeMinIoU);
     }
 

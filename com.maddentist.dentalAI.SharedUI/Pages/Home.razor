@@ -1,6 +1,8 @@
 ﻿@page "/"
+@implements IDisposable
 @inject IDentalInferenceService InferenceService
 @inject IRadiographPickerService PickerService
+@inject ILocalizationService L
 
 @if (IsPageBusy)
 {
@@ -10,7 +12,7 @@
                 <circle class="md-circular-track" cx="12" cy="12" r="9.5" />
                 <circle class="md-circular-indicator" cx="12" cy="12" r="9.5" />
             </svg>
-            <span class="busy-pill-text">@(_busyMessage ?? "Please wait...")</span>
+            <span class="busy-pill-text">@(_busyMessage ?? L["Home_PleaseWait"])</span>
         </div>
     </div>
 }
@@ -19,21 +21,21 @@
     <!-- Top Action Toolbar -->
     <div class="card-toolbar">
         <div class="toolbar-title-group">
-            <h2 class="section-title">Panoramic Analysis</h2>
+            <h2 class="section-title">@L["Home_PanoramicAnalysis"]</h2>
             @if (_modelsLoaded)
             {
                 <span class="status-pill status-pill-ready">
                     <span class="material-symbols-rounded">check_circle</span>
-                    Models ready
+                    @L["Home_ModelsReady"]
                 </span>
             }
             @if (_results.Count > 0)
             {
                 <div class="header-metrics">
-                    <span class="summary-chip"><strong>@PresentCount</strong> Present</span>
-                    <span class="summary-chip summary-chip-sound"><strong>@SoundCount</strong> Sound</span>
-                    <span class="summary-chip summary-chip-pathology"><strong>@PathologyCount</strong> Pathology</span>
-                    <span class="summary-chip"><strong>@AbsentCount</strong> Absent</span>
+                    <span class="summary-chip"><strong>@PresentCount</strong> @L["Summary_Present"]</span>
+                    <span class="summary-chip summary-chip-sound"><strong>@SoundCount</strong> @L["Summary_Sound"]</span>
+                    <span class="summary-chip summary-chip-pathology"><strong>@PathologyCount</strong> @L["Summary_Pathology"]</span>
+                    <span class="summary-chip"><strong>@AbsentCount</strong> @L["Summary_Absent"]</span>
                 </div>
             }
         </div>
@@ -54,7 +56,7 @@
                     @onclick="OpenBrowserDialog"
                     disabled="@_busy">
                 <span class="material-symbols-rounded">photo_library</span>
-                <span>@(_imageLoaded ? "Change X-ray" : "Browse X-rays")</span>
+                <span>@(_imageLoaded ? L["Home_ChangeXray"] : L["Home_BrowseXrays"])</span>
             </button>
 
             <button type="button"
@@ -62,7 +64,7 @@
                     @onclick="RunAnalysisAsync"
                     disabled="@(!_modelsLoaded || !_imageLoaded || _busy)">
                 <span class="material-symbols-rounded">@(_busy ? "hourglass_top" : "neurology")</span>
-                <span>@(_busy ? "Analyzing..." : "Analyze Radiograph")</span>
+                <span>@(_busy ? L["Home_Analyzing"] : L["Home_AnalyzeRadiograph"])</span>
             </button>
         </div>
     </div>
@@ -78,7 +80,7 @@
     @if (_results.Count > 0)
     {
         <div class="controls-bar">
-            <div class="filter-chips" role="group" aria-label="Filter teeth by status">
+            <div class="filter-chips" role="group" aria-label="@L["Filter_FilterTeethByStatus"]">
                 <button type="button"
                         class="md-chip @(_filter == ToothFilter.All ? "is-selected" : "")"
                         @onclick="() => SetFilter(ToothFilter.All)">
@@ -86,7 +88,7 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    All (@_results.Count)
+                    @L["Filter_All"] (@_results.Count)
                 </button>
                 <button type="button"
                         class="md-chip @(_filter == ToothFilter.Pathology ? "is-selected" : "")"
@@ -95,7 +97,7 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Pathology (@PathologyCount)
+                    @L["Summary_Pathology"] (@PathologyCount)
                 </button>
                 <button type="button"
                         class="md-chip @(_filter == ToothFilter.Sound ? "is-selected" : "")"
@@ -104,7 +106,7 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Sound (@SoundCount)
+                    @L["Summary_Sound"] (@SoundCount)
                 </button>
                 <button type="button"
                         class="md-chip @(_filter == ToothFilter.Absent ? "is-selected" : "")"
@@ -113,11 +115,11 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Absent (@AbsentCount)
+                    @L["Summary_Absent"] (@AbsentCount)
                 </button>
             </div>
 
-            <div class="overlay-toggles" role="group" aria-label="Overlay layers">
+            <div class="overlay-toggles" role="group" aria-label="@L["Overlay_OverlayLayers"]">
                 <button type="button"
                         class="md-chip @(_showContours ? "is-selected" : "")"
                         @onclick="() => _showContours = !_showContours">
@@ -125,7 +127,7 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Contours
+                    @L["Overlay_Contours"]
                 </button>
                 <button type="button"
                         class="md-chip @(_showBoxes ? "is-selected" : "")"
@@ -134,7 +136,7 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Boxes
+                    @L["Overlay_Boxes"]
                 </button>
                 <button type="button"
                         class="md-chip @(_showLabels ? "is-selected" : "")"
@@ -143,18 +145,18 @@
                     {
                         <span class="material-symbols-rounded">check</span>
                     }
-                    Labels
+                    @L["Overlay_Labels"]
                 </button>
             </div>
         </div>
     }
 
-    <!-- Upper Arch (Q1 | Q2) above the radiograph — always visible, grayed out before analysis -->
+    <!-- Upper Arch (Q1 | Q2) above the radiograph -->
     <div class="arch-band arch-upper @(_results.Count == 0 ? "is-inactive" : "")"
          role="region"
-         aria-label="Upper dental arch (Q1 and Q2)">
+         aria-label="@L["Arch_UpperDentalArch"]">
         <div class="quadrant-half quadrant-right">
-            <span class="quadrant-label">Q1 · Upper Right</span>
+            <span class="quadrant-label">@L["Quadrant_Q1UpperRight"]</span>
             <div class="tooth-row">
                 @foreach (var fdi in Q1FdiOrder)
                 {
@@ -166,7 +168,7 @@
         <div class="midline-divider" aria-hidden="true"></div>
 
         <div class="quadrant-half quadrant-left">
-            <span class="quadrant-label">Q2 · Upper Left</span>
+            <span class="quadrant-label">@L["Quadrant_Q2UpperLeft"]</span>
             <div class="tooth-row">
                 @foreach (var fdi in Q2FdiOrder)
                 {
@@ -186,7 +188,7 @@
                 <svg class="radiograph-overlay"
                      viewBox="0 0 @_imageWidth @_imageHeight"
                      preserveAspectRatio="xMidYMid meet"
-                     aria-label="Dental segmentation overlay">
+                     aria-label="@L["Home_PanoramicAnalysis"]">
                     @foreach (var t in OverlayTeeth)
                     {
                         var color = GetToothColor(t);
@@ -247,25 +249,23 @@
                 <div class="empty-icon-badge" aria-hidden="true">
                     <span class="material-symbols-rounded">radiology</span>
                 </div>
-                <h3 class="empty-title">No radiograph loaded</h3>
-                <p class="empty-subtitle">
-                    Upload a panoramic dental X-ray to detect FDI tooth numbers, contours, and pathologies locally in your browser.
-                </p>
+                <h3 class="empty-title">@L["Home_NoRadiographLoaded"]</h3>
+                <p class="empty-subtitle">@L["Home_UploadPanoramicToDetectLocally"]</p>
                 <button type="button"
                         class="md-btn md-btn-outlined"
                         @onclick="OpenBrowserDialog"
                         disabled="@_busy">
                     <span class="material-symbols-rounded">add_photo_alternate</span>
-                    <span>Select panoramic image</span>
+                    <span>@L["Home_SelectPanoramicImage"]</span>
                 </button>
             </div>
         }
     </div>
 
-    <!-- Lower Arch (Q4 | Q3) below the radiograph — always visible, grayed out before analysis -->
+    <!-- Lower Arch (Q4 | Q3) below the radiograph -->
     <div class="arch-band arch-lower @(_results.Count == 0 ? "is-inactive" : "")"
          role="region"
-         aria-label="Lower dental arch (Q4 and Q3)">
+         aria-label="@L["Arch_LowerDentalArch"]">
         <div class="quadrant-half quadrant-right">
             <div class="tooth-row">
                 @foreach (var fdi in Q4FdiOrder)
@@ -273,7 +273,7 @@
                     @RenderToothCircle(fdi, GetToothOrDefault(fdi))
                 }
             </div>
-            <span class="quadrant-label">Q4 · Lower Right</span>
+            <span class="quadrant-label">@L["Quadrant_Q4LowerRight"]</span>
         </div>
 
         <div class="midline-divider" aria-hidden="true"></div>
@@ -285,11 +285,11 @@
                     @RenderToothCircle(fdi, GetToothOrDefault(fdi))
                 }
             </div>
-            <span class="quadrant-label">Q3 · Lower Left</span>
+            <span class="quadrant-label">@L["Quadrant_Q3LowerLeft"]</span>
         </div>
     </div>
 
-    <!-- Selected Tooth Inspector Strip (always reserved so selecting a tooth never shifts layout) -->
+    <!-- Selected Tooth Inspector Strip -->
     <div class="tooth-inspector @(SelectedTooth is null ? "is-empty" : "")">
         @if (SelectedTooth is { } selected)
         {
@@ -297,24 +297,24 @@
                 <span class="inspector-circle @GetToothToneClass(selected)">@selected.Fdi</span>
                 <div class="inspector-details">
                     <div class="inspector-title-row">
-                        <strong class="inspector-title">Tooth @selected.Fdi</strong>
-                        <span class="inspector-quadrant">@GetQuadrantLabel(selected.Fdi)</span>
+                        <strong class="inspector-title">@L.Format("Tooth_ToothNumber", selected.Fdi)</strong>
+                        <span class="inspector-quadrant">@L.GetQuadrantLabel(selected.Fdi)</span>
                     </div>
                     <div class="inspector-badges">
                         @if (!selected.IsPresent)
                         {
-                            <span class="finding-badge tone-absent">Absent</span>
+                            <span class="finding-badge tone-absent">@L["Status_Absent"]</span>
                         }
                         else if (selected.IsSound)
                         {
-                            <span class="finding-badge tone-sound">Sound</span>
+                            <span class="finding-badge tone-sound">@L["Status_Sound"]</span>
                         }
                         else
                         {
                             @foreach (var p in selected.Pathologies)
                             {
                                 <span class="finding-badge @GetPathologyToneClass(p.Kind)">
-                                    @p.Name (@p.Score.ToString("P0"))
+                                    @L.GetPathologyName(p.Kind) (@p.Score.ToString("P0"))
                                 </span>
                             }
                         }
@@ -325,11 +325,11 @@
             <div class="inspector-meta">
                 @if (selected.IsPresent)
                 {
-                    <span>Tooth conf. <strong>@selected.ToothScore.ToString("P0")</strong></span>
-                    <span>Contour pts <strong>@selected.Polygon.Count</strong></span>
+                    <span>@L["Tooth_ToothConfidence"] <strong>@selected.ToothScore.ToString("P0")</strong></span>
+                    <span>@L["Tooth_ContourPoints"] <strong>@selected.Polygon.Count</strong></span>
                 }
                 <button type="button" class="md-btn md-btn-outlined inspector-close" @onclick="ClearSelection">
-                    Clear
+                    @L["Home_Clear"]
                 </button>
             </div>
         }
@@ -339,8 +339,8 @@
                 <span class="material-symbols-rounded" aria-hidden="true">clinical_notes</span>
                 <span>
                     @(_results.Count > 0
-                        ? "Select a tooth circle or click a tooth on the radiograph to inspect its findings"
-                        : "Upload a panoramic X-ray and run analysis to inspect individual teeth")
+                        ? L["Inspector_SelectToothToInspect"]
+                        : L["Inspector_UploadAndAnalyzeToInspect"])
                 </span>
             </div>
         }
@@ -350,31 +350,31 @@
     <div class="legend-bar">
         <span class="legend-item">
             <span class="legend-dot tone-sound"></span>
-            Sound
+            @L["Status_Sound"]
         </span>
         <span class="legend-item">
             <span class="legend-dot tone-caries"></span>
-            Caries
+            @L["Pathology_Caries"]
         </span>
         <span class="legend-item">
             <span class="legend-dot tone-deep-caries"></span>
-            Deep Caries
+            @L["Pathology_DeepCaries"]
         </span>
         <span class="legend-item">
             <span class="legend-dot tone-periapical"></span>
-            Periapical Lesion
+            @L["Pathology_PeriapicalLesion"]
         </span>
         <span class="legend-item">
             <span class="legend-dot tone-impacted"></span>
-            Impacted
+            @L["Pathology_Impacted"]
         </span>
         <span class="legend-item">
             <span class="legend-dot tone-absent"></span>
-            Absent
+            @L["Status_Absent"]
         </span>
         <span class="legend-spacer"></span>
         <span class="legend-meta">
-            @(_results.Count > 0 ? "Click any tooth circle or radiograph overlay to inspect" : "Client-side ONNX Runtime Web")
+            @(_results.Count > 0 ? L["Legend_ClickAnyToothToInspect"] : L["Legend_ClientSideOnnxRuntime"])
         </span>
     </div>
 </section>
@@ -390,11 +390,12 @@
     {
         if (tooth is null)
         {
+            var inactiveTip = L.Format("Tooth_TooltipRunAnalysisToEvaluate", fdi);
             <button type="button"
                     class="tooth-circle tone-inactive"
                     disabled
-                    title="@($"Tooth {fdi} — run analysis to evaluate")"
-                    aria-label="@($"Tooth {fdi} — not analyzed yet")">
+                    title="@inactiveTip"
+                    aria-label="@inactiveTip">
                 <span class="tooth-circle-fdi">@fdi</span>
             </button>
             return;
@@ -404,8 +405,8 @@
         var isSelected = _selectedFdi == tooth.Fdi;
         var isDimmed = !MatchesFilter(tooth);
         var tooltip = tooth.IsPresent
-            ? $"Tooth {tooth.Fdi} — {tooth.Status} (Tooth conf. {tooth.ToothScore:P0})"
-            : $"Tooth {tooth.Fdi} — Absent";
+            ? L.Format("Tooth_TooltipPresent", tooth.Fdi, L.GetToothStatusText(tooth), tooth.ToothScore.ToString("P0"))
+            : L.Format("Tooth_TooltipAbsent", tooth.Fdi);
 
         <button type="button"
                 class="tooth-circle @toneClass @(isSelected ? "is-selected" : "") @(isDimmed ? "is-dimmed" : "")"
@@ -416,7 +417,7 @@
             <span class="tooth-circle-fdi">@tooth.Fdi</span>
             @if (tooth.Pathologies.Count > 1)
             {
-                <span class="tooth-multi-badge" title="@($"{tooth.Pathologies.Count} pathologies detected")">
+                <span class="tooth-multi-badge" title="@L.Format("Tooth_PathologiesDetectedCount", tooth.Pathologies.Count)">
                     +@((tooth.Pathologies.Count - 1))
                 </span>
             }

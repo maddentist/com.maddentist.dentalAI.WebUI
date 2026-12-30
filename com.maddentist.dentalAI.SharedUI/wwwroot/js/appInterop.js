@@ -1,4 +1,20 @@
 window.appInterop = {
+    getSetting(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    },
+
+    setSetting(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch {
+            // Ignore storage errors
+        }
+    },
+
     isFullscreen() {
         return !!document.fullscreenElement;
     },

@@ -1,13 +1,21 @@
 ﻿@page "/not-found"
 @layout MainLayout
+@implements IDisposable
+@inject ILocalizationService L
 
 <section class="md-card" style="max-width: 480px; margin: 48px auto; padding: 32px; text-align: center;">
     <span class="material-symbols-rounded" style="font-size: 40px; color: var(--md-sys-color-primary); margin-bottom: 12px;">
         search_off
     </span>
-    <h2 style="font-size: 1.375rem; font-weight: 500; margin-bottom: 8px;">Page not found</h2>
+    <h2 style="font-size: 1.375rem; font-weight: 500; margin-bottom: 8px;">@L["NotFound_PageNotFound"]</h2>
     <p style="color: var(--md-sys-color-on-surface-variant); margin-bottom: 24px;">
-        The page you requested doesn't exist.
+        @L["NotFound_PageDoesNotExist"]
     </p>
-    <a href="" class="md-btn md-btn-filled">Back to DentalAI</a>
+    <a href="" class="md-btn md-btn-filled">@L["NotFound_BackToDentalAi"]</a>
 </section>
+
+@code {
+    protected override void OnInitialized() => L.LanguageChanged += OnLanguageChanged;
+    private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+    public void Dispose() => L.LanguageChanged -= OnLanguageChanged;
+}

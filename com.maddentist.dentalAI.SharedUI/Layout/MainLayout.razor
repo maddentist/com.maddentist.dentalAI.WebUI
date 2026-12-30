@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject IFullscreenService FullscreenService
+@inject ILocalizationService L
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -9,15 +10,29 @@
             <img src="_content/com.maddentist.dentalAI.SharedUI/icon.svg" alt="" class="md-brand-logo" aria-hidden="true" />
             <div>
                 <h1 class="md-app-title">DentalAI</h1>
-                <p class="md-app-subtitle">Panoramic FDI &amp; Pathology Segmentation</p>
+                <p class="md-app-subtitle">@L["App_PanoramicFdiAndPathologySegmentation"]</p>
             </div>
         </div>
 
         <div class="md-top-actions" @onmousedown:stopPropagation="true">
+            <div class="lang-segmented" role="group" aria-label="@L["Language_ApplicationLanguage"]">
+                @foreach (var lang in L.SupportedLanguages)
+                {
+                    var isCurrent = string.Equals(L.CurrentLanguage, lang.Code, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            class="lang-btn @(isCurrent ? "is-active" : "")"
+                            title="@lang.NativeName"
+                            aria-pressed="@isCurrent"
+                            @onclick="() => L.SetLanguageAsync(lang.Code)">
+                        @lang.ShortLabel
+                    </button>
+                }
+            </div>
+
             <button type="button"
                     class="md-icon-btn"
-                    title="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
-                    aria-label="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
+                    title="@(_isDarkTheme ? L["Theme_SwitchToLightTheme"] : L["Theme_SwitchToDarkTheme"])"
+                    aria-label="@(_isDarkTheme ? L["Theme_SwitchToLightTheme"] : L["Theme_SwitchToDarkTheme"])"
                     @onclick="ToggleTheme">
                 <span class="material-symbols-rounded">@(_isDarkTheme ? "light_mode" : "dark_mode")</span>
             </button>
@@ -26,8 +41,8 @@
             {
                 <button type="button"
                         class="md-icon-btn"
-                        title="Minimize"
-                        aria-label="Minimize"
+                        title="@L["Window_Minimize"]"
+                        aria-label="@L["Window_Minimize"]"
                         @onclick="FullscreenService.MinimizeWindow">
                     <span class="material-symbols-rounded">remove</span>
                 </button>
@@ -36,8 +51,8 @@
             <button type="button"
                     class="md-icon-btn"
                     data-fullscreen-toggle="true"
-                    title="@(_isFullscreen ? "Exit fullscreen" : "Enter fullscreen")"
-                    aria-label="@(_isFullscreen ? "Exit fullscreen" : "Enter fullscreen")"
+                    title="@(_isFullscreen ? L["Window_ExitFullscreen"] : L["Window_EnterFullscreen"])"
+                    aria-label="@(_isFullscreen ? L["Window_ExitFullscreen"] : L["Window_EnterFullscreen"])"
                     @onclick="ToggleFullscreenAsync">
                 <span class="material-symbols-rounded">@(_isFullscreen ? "fullscreen_exit" : "fullscreen")</span>
             </button>
@@ -46,8 +61,8 @@
             {
                 <button type="button"
                         class="md-icon-btn md-icon-btn-close"
-                        title="Close"
-                        aria-label="Close"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
                         @onclick="FullscreenService.CloseWindow">
                     <span class="material-symbols-rounded">close</span>
                 </button>
@@ -72,12 +87,14 @@
     {
         _isFullscreen = FullscreenService.IsFullscreen;
         FullscreenService.FullscreenChanged += OnFullscreenChanged;
+        L.LanguageChanged += OnLanguageChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            await L.InitializeAsync();
             await FullscreenService.InitializeAsync();
         }
     }
@@ -101,8 +118,11 @@
         }
     }
 
+    private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+
     public void Dispose()
     {
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;
+        L.LanguageChanged -= OnLanguageChanged;
     }
 }

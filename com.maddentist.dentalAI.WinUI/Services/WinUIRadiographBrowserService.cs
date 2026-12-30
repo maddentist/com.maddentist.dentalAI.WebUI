@@ -10,7 +10,7 @@ namespace com.maddentist.dentalAI.WinUI.Services;
 /// Native local filesystem radiograph browser for WinUI 3 using System.IO and
 /// Windows' hardware-cached Shell thumbnails (no OS modal dialog needed).
 /// </summary>
-public sealed class WinUIRadiographBrowserService : IRadiographBrowserService
+public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IRadiographBrowserService
 {
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -37,14 +37,14 @@ public sealed class WinUIRadiographBrowserService : IRadiographBrowserService
             }
         }
 
-        TryAddSpecial("Pictures", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+        TryAddSpecial(loc["BrowserQuick_Pictures"], Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(userProfile))
         {
-            TryAddSpecial("Downloads", Path.Combine(userProfile, "Downloads"));
+            TryAddSpecial(loc["BrowserQuick_Downloads"], Path.Combine(userProfile, "Downloads"));
         }
-        TryAddSpecial("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        TryAddSpecial("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        TryAddSpecial(loc["BrowserQuick_Desktop"], Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        TryAddSpecial(loc["BrowserQuick_Documents"], Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
         foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady))
         {
