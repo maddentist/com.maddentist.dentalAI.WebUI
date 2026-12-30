@@ -13,4 +13,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\com.maddentist.dentalAI.SharedUI\com.maddentist.dentalAI.SharedUI.csproj" />
+  </ItemGroup>
+
 </Project>

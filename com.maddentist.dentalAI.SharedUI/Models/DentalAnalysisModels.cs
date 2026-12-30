@@ -1,4 +1,4 @@
-namespace com.maddentist.dentalAI.WebUI.Models;
+namespace com.maddentist.dentalAI.SharedUI.Models;
 
 public enum PathologyKind
 {

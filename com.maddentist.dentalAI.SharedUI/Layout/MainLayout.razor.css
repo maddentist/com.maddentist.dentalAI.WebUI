@@ -55,6 +55,20 @@
     gap: 4px;
 }
 
+.md-top-app-bar.is-draggable {
+    user-select: none;
+    cursor: grab;
+}
+
+.md-top-app-bar.is-draggable:active {
+    cursor: grabbing;
+}
+
+.md-icon-btn-close:hover {
+    background-color: #c42b1c;
+    color: #ffffff;
+}
+
 .md-main-content {
     flex: 1;
     width: 100%;

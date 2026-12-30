@@ -1,8 +1,8 @@
 ﻿using System.Globalization;
-using com.maddentist.dentalAI.WebUI.Models;
+using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 
-namespace com.maddentist.dentalAI.WebUI.Pages
+namespace com.maddentist.dentalAI.SharedUI.Pages
 {
     public partial class Home
     {
@@ -178,6 +178,39 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             }
         }
 
+        private async Task PickNativeRadiographAsync()
+        {
+            _errorMessage = null;
+            try
+            {
+                var picked = await PickerService.PickRadiographAsync();
+                if (picked is null) return;
+
+                _results = [];
+                _resultsByFdi = [];
+                _filter = ToothFilter.All;
+                _selectedFdi = null;
+                _busy = true;
+                try
+                {
+                    await UpdateProgressAsync($"Loading {picked.FileName}...");
+                    var dims = await InferenceService.LoadRadiographBytesToCanvasAsync(
+                        picked.Bytes, picked.ContentType, _canvas);
+                    ApplyLoadedDimensions(dims);
+                }
+                finally
+                {
+                    _busy = false;
+                    _busyMessage = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _errorMessage = ex.Message;
+                Console.WriteLine(_errorMessage);
+            }
+        }
+
         private async Task OnFileSelected()
         {
             _results = [];
@@ -190,24 +223,11 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             {
                 await UpdateProgressAsync("Loading radiograph...");
                 var dims = await InferenceService.LoadRadiographToCanvasAsync(_fileInput, _canvas);
-                if (dims is not null)
-                {
-                    _imageWidth = dims.Width;
-                    _imageHeight = dims.Height;
-                    _imageLoaded = true;
-                }
-                else
-                {
-                    _imageLoaded = false;
-                    _imageWidth = 0;
-                    _imageHeight = 0;
-                }
+                ApplyLoadedDimensions(dims);
             }
             catch (Exception ex)
             {
-                _imageLoaded = false;
-                _imageWidth = 0;
-                _imageHeight = 0;
+                ApplyLoadedDimensions(null);
                 _errorMessage = ex.Message;
                 Console.WriteLine(_errorMessage);
             }
@@ -215,6 +235,22 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             {
                 _busy = false;
                 _busyMessage = null;
+            }
+        }
+
+        private void ApplyLoadedDimensions(ImageDimensions? dims)
+        {
+            if (dims is not null)
+            {
+                _imageWidth = dims.Width;
+                _imageHeight = dims.Height;
+                _imageLoaded = true;
+            }
+            else
+            {
+                _imageLoaded = false;
+                _imageWidth = 0;
+                _imageHeight = 0;
             }
         }
 

@@ -1,8 +1,8 @@
-using com.maddentist.dentalAI.WebUI.Models;
+using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace com.maddentist.dentalAI.WebUI.Services;
+namespace com.maddentist.dentalAI.SharedUI.Services;
 
 public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceService
 {
@@ -58,6 +58,22 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
         try
         {
             var dims = await js.InvokeAsync<ImageDimensions?>("yoloInterop.drawFileToCanvas", fileInput, canvas);
+            return dims is { Width: > 0, Height: > 0 } ? dims : null;
+        }
+        catch (JSException ex)
+        {
+            throw new InvalidOperationException($"Error loading radiograph image: {ex.Message}", ex);
+        }
+    }
+
+    public async Task<ImageDimensions?> LoadRadiographBytesToCanvasAsync(
+        byte[] bytes,
+        string contentType,
+        ElementReference canvas)
+    {
+        try
+        {
+            var dims = await js.InvokeAsync<ImageDimensions?>("yoloInterop.drawBytesToCanvas", canvas, bytes, contentType);
             return dims is { Width: > 0, Height: > 0 } ? dims : null;
         }
         catch (JSException ex)

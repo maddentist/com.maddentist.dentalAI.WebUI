@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="com.maddentist.dentalAI.SharedUI/com.maddentist.dentalAI.SharedUI.csproj" />
   <Project Path="com.maddentist.dentalAI.WebUI/com.maddentist.dentalAI.WebUI.csproj" />
+  <Project Path="com.maddentist.dentalAI.WinUI/com.maddentist.dentalAI.WinUI.csproj" />
 </Solution>

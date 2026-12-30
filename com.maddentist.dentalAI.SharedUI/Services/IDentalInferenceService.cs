@@ -1,7 +1,7 @@
-using com.maddentist.dentalAI.WebUI.Models;
+using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 
-namespace com.maddentist.dentalAI.WebUI.Services;
+namespace com.maddentist.dentalAI.SharedUI.Services;
 
 public interface IDentalInferenceService
 {
@@ -10,6 +10,8 @@ public interface IDentalInferenceService
     Task EnsureModelsLoadedAsync(Func<string, Task>? onProgress = null);
 
     Task<ImageDimensions?> LoadRadiographToCanvasAsync(ElementReference fileInput, ElementReference canvas);
+
+    Task<ImageDimensions?> LoadRadiographBytesToCanvasAsync(byte[] bytes, string contentType, ElementReference canvas);
 
     Task<IReadOnlyList<ToothResult>> AnalyzeRadiographAsync(
         ElementReference canvas,

@@ -56,6 +56,23 @@ window.yoloInterop = {
         return { width, height };
     },
 
+    async drawBytesToCanvas(canvasElement, bytes, mimeType) {
+        if (!bytes || bytes.length === 0) return null;
+
+        const blob = new Blob([bytes], { type: mimeType || 'image/png' });
+        const bitmap = await createImageBitmap(blob);
+        const width = bitmap.width;
+        const height = bitmap.height;
+
+        canvasElement.width = width;
+        canvasElement.height = height;
+
+        const ctx = canvasElement.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return { width, height };
+    },
+
     /**
      * Runs a specific cached YOLO11-seg model against an HTMLCanvasElement.
      * Returns [{ classId, score, x1, y1, x2, y2, polygon: [{ x, y }, ...] }]
