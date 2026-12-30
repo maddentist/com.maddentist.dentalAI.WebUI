@@ -1,75 +1,40 @@
 ﻿@page "/"
 @inject IJSRuntime JS
 
-<h3>Dental Panoramic Detection (Client-Side ONNX)</h3>
+<h3>Dental Panoramic Analysis (FDI Teeth + Pathology)</h3>
 
 <input @ref="_fileInput" type="file" accept="image/*" @onchange="OnFileSelected" />
 
-<button @onclick="RunDetectionAsync" disabled="@(!_imageLoaded || _busy)">
-    @(_busy ? "Analyzing..." : "Detect Lesions")
+<button @onclick="RunAnalysisAsync" disabled="@(!_modelsLoaded || !_imageLoaded || _busy)">
+    @(_busy ? "Analyzing..." : "Analyze Radiograph")
 </button>
 
 <div style="margin-top: 12px;">
     <canvas @ref="_canvas" style="max-width: 100%; height: auto; border: 1px solid #444;"></canvas>
 </div>
 
-@if (_detections.Count > 0)
+@if (_results.Count > 0)
 {
-    <ul>
-        @foreach (var d in _detections)
-        {
-            <li>@Classes[d.ClassId] — @d.Score.ToString("P1") [@d.X1.ToString("F0"), @d.Y1.ToString("F0"), @d.X2.ToString("F0"), @d.Y2.ToString("F0")]</li>
-        }
-    </ul>
-}
-
-@code {
-    private static readonly string[] Classes = ["Impacted", "Caries", "Periapical Lesion", "Deep Caries"];
-
-    private ElementReference _fileInput;
-    private ElementReference _canvas;
-    private bool _modelLoaded;
-    private bool _imageLoaded;
-    private bool _busy;
-    private List<Detection> _detections = [];
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _modelLoaded = await JS.InvokeAsync<bool>("yoloInterop.loadModel", "models/best.onnx");
-        }
-    }
-
-    private async Task OnFileSelected()
-    {
-        _detections.Clear();
-        _imageLoaded = await JS.InvokeAsync<bool>("yoloInterop.drawFileToCanvas", _fileInput, _canvas);
-    }
-
-    private async Task RunDetectionAsync()
-    {
-        if (!_modelLoaded || !_imageLoaded) return;
-
-        _busy = true;
-        try
-        {
-            _detections = await JS.InvokeAsync<List<Detection>>(
-                "yoloInterop.detectFromCanvas",
-                _canvas,
-                416,   // inputSize: must match your ONNX export imgsz
-                4,     // numClasses
-                0.25f, // confThreshold
-                0.45f  // iouThreshold
-            );
-
-            await JS.InvokeVoidAsync("yoloInterop.drawDetections", _canvas, _detections, Classes);
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    public sealed record Detection(int ClassId, float Score, float X1, float Y1, float X2, float Y2);
+    <table style="margin-top: 16px; border-collapse: collapse; width: 100%; max-width: 600px;">
+        <thead>
+            <tr>
+                <th style="text-align: left; border-bottom: 1px solid #666; padding: 6px;">FDI</th>
+                <th style="text-align: left; border-bottom: 1px solid #666; padding: 6px;">Status</th>
+                <th style="text-align: right; border-bottom: 1px solid #666; padding: 6px;">Tooth Conf.</th>
+                <th style="text-align: right; border-bottom: 1px solid #666; padding: 6px;">Contour Pts</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in _results)
+            {
+                var rowColor = !t.IsPresent ? "#888888" : (t.IsSound ? "#22C55E" : "#FF3B30");
+                <tr style="color: @rowColor;">
+                    <td style="padding: 4px 6px;"><strong>@t.Fdi</strong></td>
+                    <td style="padding: 4px 6px;">@t.Status</td>
+                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.ToothScore.ToString("P0") : "—")</td>
+                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.Polygon.Count.ToString() : "—")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
 }
