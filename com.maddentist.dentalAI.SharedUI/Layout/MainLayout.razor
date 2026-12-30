@@ -178,13 +178,22 @@
 </div>
 
 @code {
+    /// <summary>True when the Material 3 dark color scheme (.md-dark) is active; false for light theme (.md-light).</summary>
     private bool _isDarkTheme = true;
+
+    /// <summary>Tracks host fullscreen state, cascaded down to pages via CascadingValue("IsFullscreen").</summary>
     private bool _isFullscreen;
+
+    /// <summary>Controls visibility of the Pending Modifications modal review dialog.</summary>
     private bool _pendingDialogOpen;
+
+    /// <summary>Cached list of studied radiographs that currently have saved pending modifications.</summary>
     private IReadOnlyList<RadiographRecordSummary> _pendingRecords = [];
 
+    /// <summary>Toggles between dark and light Material 3 themes.</summary>
     private void ToggleTheme() => _isDarkTheme = !_isDarkTheme;
 
+    /// <summary>Subscribes to fullscreen, localization, and annotation store change notifications.</summary>
     protected override void OnInitialized()
     {
         _isFullscreen = FullscreenService.IsFullscreen;
@@ -193,6 +202,10 @@
         AnnotationStore.StoreChanged += OnAnnotationStoreChanged;
     }
 
+    /// <summary>
+    /// Initializes async host services once the DOM/JS runtime is ready: restores saved language,
+    /// attaches fullscreen listeners, and loads any pending modified studies for the top-bar badge.
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -203,12 +216,16 @@
         }
     }
 
+    /// <summary>Requests the host to toggle between windowed and fullscreen mode.</summary>
     private Task ToggleFullscreenAsync() => FullscreenService.ToggleAsync();
 
+    /// <summary>Opens the Pending Modifications review dialog.</summary>
     private void OpenPendingDialog() => _pendingDialogOpen = true;
 
+    /// <summary>Closes the Pending Modifications review dialog.</summary>
     private void ClosePendingDialog() => _pendingDialogOpen = false;
 
+    /// <summary>Closes the Pending Modifications dialog when the user presses Escape.</summary>
     private void OnPendingDialogKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")
@@ -217,6 +234,10 @@
         }
     }
 
+    /// <summary>
+    /// Closes the pending dialog, navigates back to the main workspace if currently on another route,
+    /// and notifies <c>Home</c> via <see cref="IRadiographAnnotationStore.RequestOpenStudyAsync"/> to load the study.
+    /// </summary>
     private async Task OpenPendingStudyAsync(string imageHash)
     {
         _pendingDialogOpen = false;
@@ -227,12 +248,14 @@
         await AnnotationStore.RequestOpenStudyAsync(imageHash);
     }
 
+    /// <summary>Deletes saved modifications for a single pending study and refreshes the pending list.</summary>
     private async Task DiscardPendingAsync(string imageHash)
     {
         await AnnotationStore.DeleteAsync(imageHash);
         await RefreshPendingRecordsAsync();
     }
 
+    /// <summary>Deletes all saved modifications across all studies and closes the pending dialog.</summary>
     private async Task DiscardAllPendingAsync()
     {
         await AnnotationStore.ClearAllAsync();
@@ -240,6 +263,7 @@
         await RefreshPendingRecordsAsync();
     }
 
+    /// <summary>Reloads lightweight pending-study summaries from <see cref="IRadiographAnnotationStore"/>.</summary>
     private async Task RefreshPendingRecordsAsync()
     {
         _pendingRecords = await AnnotationStore.ListSummariesAsync();
@@ -250,8 +274,10 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    /// <summary>Refreshes the pending-changes badge whenever any component saves or deletes edits.</summary>
     private void OnAnnotationStoreChanged() => _ = InvokeAsync(RefreshPendingRecordsAsync);
 
+    /// <summary>Initiates a native WinUI window drag when left-dragging the custom top app bar in windowed mode.</summary>
     private void OnTopBarMouseDown(MouseEventArgs e)
     {
         if (e.Button == 0 && FullscreenService.HasWindowControls && !_isFullscreen)
@@ -260,6 +286,7 @@
         }
     }
 
+    /// <summary>Synchronizes cascaded fullscreen state when changed externally (e.g., Escape key or OS presenter).</summary>
     private void OnFullscreenChanged(bool isFullscreen)
     {
         if (_isFullscreen != isFullscreen)
@@ -269,8 +296,10 @@
         }
     }
 
+    /// <summary>Re-renders the layout shell when the active UI language changes.</summary>
     private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
 
+    /// <summary>Unsubscribes all layout-level service events.</summary>
     public void Dispose()
     {
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;

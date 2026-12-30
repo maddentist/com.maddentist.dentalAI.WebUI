@@ -4,14 +4,26 @@ using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Services;
 
+/// <summary>
+/// Blazor WebAssembly implementation of <see cref="IRadiographAnnotationStore"/> backed by browser
+/// IndexedDB (<c>dentalai-annotations-db</c>) through <c>appInterop.js</c>.
+/// Stores serialized <see cref="RadiographRecord"/> JSON in the <c>records</c> object store and
+/// caches the binary radiograph Blob in a separate <c>images</c> object store so pending studies
+/// can be reopened across browser sessions without bloating summary queries.
+/// </summary>
+/// <param name="js">Blazor JavaScript runtime used to call IndexedDB helpers in <c>appInterop.js</c>.</param>
 public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnnotationStore
 {
+    /// <summary>Shared camelCase JSON serializer options matching WinUI's on-disk schema.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <inheritdoc />
     public event Action? StoreChanged;
 
+    /// <inheritdoc />
     public event Func<string, Task>? OpenStudyRequested;
 
+    /// <inheritdoc />
     public async Task<RadiographRecord?> GetAsync(string imageHash)
     {
         if (string.IsNullOrWhiteSpace(imageHash)) return null;
@@ -28,10 +40,12 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
         }
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RadiographRecordSummary>> ListSummariesAsync()
     {
         try
         {
+            // Fetch all JSON records (never touching the binary 'images' store) for fast startup checks.
             var items = await js.InvokeAsync<List<string>?>("appInterop.listAnnotationRecords");
             if (items is null || items.Count == 0) return [];
 
@@ -43,8 +57,11 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
                 {
                     var rec = JsonSerializer.Deserialize<RadiographRecord>(json, JsonOptions);
                     if (rec is null) continue;
+
+                    // Only surface studies that still have at least one modified tooth.
                     int modCount = rec.Results.Count(t => t.IsModified);
                     if (modCount <= 0) continue;
+
                     summaries.Add(new RadiographRecordSummary(
                         rec.ImageHash,
                         rec.FileName,
@@ -53,10 +70,11 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
                 }
                 catch (JsonException)
                 {
-                    // Skip malformed entry
+                    // Skip any corrupted entry without breaking the pending list.
                 }
             }
 
+            // Order newest edits first for quick clinician review.
             summaries.Sort((a, b) => b.UpdatedAt.CompareTo(a.UpdatedAt));
             return summaries;
         }
@@ -66,10 +84,12 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
         }
     }
 
+    /// <inheritdoc />
     public async Task<PickedRadiograph?> LoadRadiographAsync(string imageHash)
     {
         if (string.IsNullOrWhiteSpace(imageHash)) return null;
 
+        // Primary path: reload the cached binary Blob directly from IndexedDB (works for single-file picks too).
         try
         {
             var cached = await js.InvokeAsync<PickedRadiograph?>("appInterop.getAnnotationImage", imageHash);
@@ -80,9 +100,10 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
         }
         catch (JSException)
         {
-            // Fall through to SourcePath lookup
+            // Fall through to File System Access API path lookup below.
         }
 
+        // Fallback path: if an active File System Access root folder is open, read from the saved relative path.
         var record = await GetAsync(imageHash);
         if (!string.IsNullOrWhiteSpace(record?.SourcePath))
         {
@@ -96,44 +117,49 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
             }
             catch (JSException)
             {
-                // Root folder handle not active or file moved
+                // Root folder handle is not active or the file was moved/renamed.
             }
         }
 
         return null;
     }
 
+    /// <inheritdoc />
     public async Task SaveAsync(RadiographRecord record)
     {
         if (string.IsNullOrWhiteSpace(record.ImageHash)) return;
 
         try
         {
+            // Persist JSON metadata/edits; appInterop.js also caches the active image Blob once if not yet stored.
             var json = JsonSerializer.Serialize(record, JsonOptions);
             await js.InvokeVoidAsync("appInterop.saveAnnotationRecord", record.ImageHash, json, record.FileName);
             StoreChanged?.Invoke();
         }
         catch (JSException)
         {
-            // IndexedDB storage is best-effort
+            // IndexedDB storage is best-effort.
         }
     }
 
+    /// <inheritdoc />
     public async Task DeleteAsync(string imageHash)
     {
         if (string.IsNullOrWhiteSpace(imageHash)) return;
 
         try
         {
+            // Deletes both the JSON record and its corresponding cached Blob in one IndexedDB transaction.
             await js.InvokeVoidAsync("appInterop.deleteAnnotationRecord", imageHash);
             StoreChanged?.Invoke();
         }
         catch (JSException)
         {
-            // IndexedDB deletion is best-effort
+            // IndexedDB deletion is best-effort.
         }
     }
 
+    /// <inheritdoc />
     public async Task ClearAllAsync()
     {
         try
@@ -143,10 +169,11 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
         }
         catch (JSException)
         {
-            // IndexedDB clear is best-effort
+            // IndexedDB clear is best-effort.
         }
     }
 
+    /// <inheritdoc />
     public Task RequestOpenStudyAsync(string imageHash) =>
         OpenStudyRequested is not null ? OpenStudyRequested.Invoke(imageHash) : Task.CompletedTask;
 }

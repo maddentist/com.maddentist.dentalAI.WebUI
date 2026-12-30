@@ -1,4 +1,11 @@
 <Project>
+  <!--
+    MSBuild hook shared across dentalAI.UI projects.
+    Automatically runs DentalAI.train/sync-kaggle-models.ps1 before building WebUI or WinUI so
+    the latest ONNX exports from Kaggle stay mirrored into WebUI/wwwroot/models/.
+    - Uses a 5-minute cooldown and offline fallback so incremental builds stay fast.
+    - Disable explicitly for local/CI builds with: dotnet build -p:SyncKaggleModels=false
+  -->
   <PropertyGroup>
     <SyncKaggleModels Condition="'$(SyncKaggleModels)' == ''">true</SyncKaggleModels>
     <KaggleSyncScript>$(MSBuildThisFileDirectory)..\DentalAI.train\sync-kaggle-models.ps1</KaggleSyncScript>

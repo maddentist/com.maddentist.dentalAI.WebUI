@@ -5,20 +5,28 @@ using com.maddentist.dentalAI.SharedUI.Services;
 namespace com.maddentist.dentalAI.WinUI.Services;
 
 /// <summary>
-/// Persists per-radiograph edited annotations as JSON files inside the app's
-/// local Windows AppDataDirectory so modifications survive across sessions.
+/// WinUI 3 / .NET MAUI implementation of <see cref="IRadiographAnnotationStore"/>.
+/// Persists one atomic JSON file per modified radiograph under
+/// <c>FileSystem.AppDataDirectory\annotations\&lt;sha256&gt;.json</c> and stores the original
+/// filesystem <see cref="RadiographRecord.SourcePath"/> so large PNGs are reopened directly
+/// from disk without duplicating tens of megabytes per study.
 /// </summary>
 public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
 {
+    /// <summary>Shared camelCase JSON serializer options matching the WebAssembly IndexedDB schema.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Local application data subfolder holding per-study JSON annotation files.</summary>
     private readonly string _annotationsDir =
         Path.Combine(FileSystem.AppDataDirectory, "annotations");
 
+    /// <inheritdoc />
     public event Action? StoreChanged;
 
+    /// <inheritdoc />
     public event Func<string, Task>? OpenStudyRequested;
 
+    /// <inheritdoc />
     public async Task<RadiographRecord?> GetAsync(string imageHash)
     {
         var path = GetRecordPath(imageHash);
@@ -36,10 +44,12 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
         }
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RadiographRecordSummary>> ListSummariesAsync()
     {
         if (!Directory.Exists(_annotationsDir)) return [];
 
+        // Run filesystem enumeration and JSON parsing off the UI thread.
         return await Task.Run(() =>
         {
             var summaries = new List<RadiographRecordSummary>();
@@ -53,8 +63,10 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
                         if (string.IsNullOrWhiteSpace(json)) continue;
                         var rec = JsonSerializer.Deserialize<RadiographRecord>(json, JsonOptions);
                         if (rec is null) continue;
+
                         int modCount = rec.Results.Count(t => t.IsModified);
                         if (modCount <= 0) continue;
+
                         summaries.Add(new RadiographRecordSummary(
                             rec.ImageHash,
                             rec.FileName,
@@ -63,7 +75,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
                     {
-                        // Skip unreadable or malformed file
+                        // Skip unreadable or malformed JSON files without failing the entire list.
                     }
                 }
             }
@@ -72,13 +84,16 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
                 return [];
             }
 
+            // Sort newest modifications first.
             summaries.Sort((a, b) => b.UpdatedAt.CompareTo(a.UpdatedAt));
             return (IReadOnlyList<RadiographRecordSummary>)summaries;
         });
     }
 
+    /// <inheritdoc />
     public async Task<PickedRadiograph?> LoadRadiographAsync(string imageHash)
     {
+        // Reload original radiograph directly from its saved disk path (avoids duplicating large PNGs).
         var record = await GetAsync(imageHash);
         if (record is null || string.IsNullOrWhiteSpace(record.SourcePath) || !File.Exists(record.SourcePath))
         {
@@ -108,6 +123,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
         }
     }
 
+    /// <inheritdoc />
     public async Task SaveAsync(RadiographRecord record)
     {
         var path = GetRecordPath(record.ImageHash);
@@ -117,6 +133,8 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
         {
             Directory.CreateDirectory(_annotationsDir);
             var json = JsonSerializer.Serialize(record, JsonOptions);
+
+            // Atomic write: write to a temporary file first, then replace the target JSON cleanly.
             var tempPath = $"{path}.tmp";
             await File.WriteAllTextAsync(tempPath, json);
             File.Move(tempPath, path, overwrite: true);
@@ -124,10 +142,11 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Local file persistence is best-effort
+            // Local file persistence is best-effort.
         }
     }
 
+    /// <inheritdoc />
     public Task DeleteAsync(string imageHash)
     {
         var path = GetRecordPath(imageHash);
@@ -140,12 +159,13 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Ignore delete errors
+                // Ignore delete errors.
             }
         }
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task ClearAllAsync()
     {
         if (Directory.Exists(_annotationsDir))
@@ -160,15 +180,20 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Ignore clear errors
+                // Ignore clear errors.
             }
         }
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task RequestOpenStudyAsync(string imageHash) =>
         OpenStudyRequested is not null ? OpenStudyRequested.Invoke(imageHash) : Task.CompletedTask;
 
+    /// <summary>
+    /// Sanitizes an image hash to alphanumeric characters only (preventing path traversal) and
+    /// maps it to its JSON file path inside <see cref="_annotationsDir"/>.
+    /// </summary>
     private string? GetRecordPath(string imageHash)
     {
         if (string.IsNullOrWhiteSpace(imageHash)) return null;

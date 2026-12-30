@@ -2,8 +2,14 @@ using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Services;
 
+/// <summary>
+/// Blazor WebAssembly implementation of <see cref="IAppSettingsService"/> backed by browser
+/// <c>localStorage</c> through <c>appInterop.js</c>.
+/// </summary>
+/// <param name="js">Blazor JavaScript runtime used to access <c>window.appInterop</c>.</param>
 public sealed class WebAppSettingsService(IJSRuntime js) : IAppSettingsService
 {
+    /// <inheritdoc />
     public async Task<string?> GetAsync(string key)
     {
         try
@@ -12,10 +18,12 @@ public sealed class WebAppSettingsService(IJSRuntime js) : IAppSettingsService
         }
         catch (JSException)
         {
+            // Gracefully return null when storage is unavailable (e.g., strict privacy mode).
             return null;
         }
     }
 
+    /// <inheritdoc />
     public async Task SetAsync(string key, string value)
     {
         try
@@ -24,7 +32,7 @@ public sealed class WebAppSettingsService(IJSRuntime js) : IAppSettingsService
         }
         catch (JSException)
         {
-            // Ignore storage errors (e.g. private browsing restrictions)
+            // Ignore storage quota or private-browsing exceptions.
         }
     }
 }

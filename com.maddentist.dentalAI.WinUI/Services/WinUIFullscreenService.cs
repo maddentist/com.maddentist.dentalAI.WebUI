@@ -7,24 +7,38 @@ using WinRT.Interop;
 namespace com.maddentist.dentalAI.WinUI.Services;
 
 /// <summary>
-/// Manages native WinUI 3 window presentation: borderless title-bar removal,
-/// true OS-level fullscreen (persisting across file pickers), drag, minimize, and close.
+/// Manages native WinUI 3 window presentation: frameless title-bar removal, true OS-level
+/// <see cref="AppWindowPresenterKind.FullScreen"/> mode (which persists across file pickers),
+/// Win32 caption-drag forwarding, minimize, and close.
 /// </summary>
 public sealed class WinUIFullscreenService : IFullscreenService
 {
+    /// <summary>Win32 message sent to initiate a non-client left-button press (used to trigger OS window drag).</summary>
     private const uint WM_NCLBUTTONDOWN = 0x00A1;
+
+    /// <summary>Win32 hit-test code representing the window title-bar caption area.</summary>
     private const nint HTCAPTION = 2;
 
+    /// <summary>Cached WinUI 3 <see cref="AppWindow"/> handle for presenter and title-bar manipulation.</summary>
     private AppWindow? _appWindow;
+
+    /// <summary>Cached native WinUI 3 XAML <see cref="Microsoft.UI.Xaml.Window"/> instance.</summary>
     private Microsoft.UI.Xaml.Window? _nativeWindow;
+
+    /// <summary>Underlying Win32 HWND used for <see cref="SendMessage"/> drag initiation.</summary>
     private nint _hwnd;
 
+    /// <inheritdoc />
     public bool IsFullscreen { get; private set; }
 
+    /// <inheritdoc />
+    /// <remarks>WinUI strips the native OS title bar, so the Material 3 top bar renders minimize/close/drag chrome.</remarks>
     public bool HasWindowControls => true;
 
+    /// <inheritdoc />
     public event Action<bool>? FullscreenChanged;
 
+    /// <inheritdoc />
     public Task InitializeAsync() =>
         MainThread.InvokeOnMainThreadAsync(() =>
         {
@@ -35,6 +49,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
             UpdateState(appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen);
         });
 
+    /// <inheritdoc />
     public Task ToggleAsync() =>
         MainThread.InvokeOnMainThreadAsync(() =>
         {
@@ -46,6 +61,8 @@ public sealed class WinUIFullscreenService : IFullscreenService
                 : AppWindowPresenterKind.FullScreen;
 
             appWindow.SetPresenter(target);
+
+            // Re-apply frameless border styling whenever returning from FullScreen to Overlapped presenter.
             if (target == AppWindowPresenterKind.Overlapped)
             {
                 ApplyTitleBarRemoval(appWindow, _nativeWindow);
@@ -54,6 +71,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
             UpdateState(appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen);
         });
 
+    /// <inheritdoc />
     public void MinimizeWindow()
     {
         MainThread.BeginInvokeOnMainThread(() =>
@@ -61,6 +79,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
             var appWindow = EnsureAppWindow();
             if (appWindow is null) return;
 
+            // Only OverlappedPresenter supports Minimize(); drop out of FullScreen first if needed.
             if (appWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
             {
                 appWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
@@ -74,6 +93,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         });
     }
 
+    /// <inheritdoc />
     public void CloseWindow()
     {
         MainThread.BeginInvokeOnMainThread(() =>
@@ -83,6 +103,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         });
     }
 
+    /// <inheritdoc />
     public void BeginWindowDrag()
     {
         if (IsFullscreen) return;
@@ -92,12 +113,19 @@ public sealed class WinUIFullscreenService : IFullscreenService
             EnsureAppWindow();
             if (_hwnd != nint.Zero && !IsFullscreen)
             {
+                // Release WebView2's mouse capture and hand off to Windows' native caption-drag loop.
                 ReleaseCapture();
                 SendMessage(_hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
             }
         });
     }
 
+    /// <summary>
+    /// Collapses the native Windows title bar while keeping crisp window resize borders.
+    /// Called both on initial window creation (<c>MauiProgram</c>) and whenever returning to windowed mode.
+    /// </summary>
+    /// <param name="appWindow">Target WinUI 3 <see cref="AppWindow"/>.</param>
+    /// <param name="nativeWindow">Optional WinUI XAML window to extend content into the title bar.</param>
     public static void ApplyTitleBarRemoval(AppWindow appWindow, Microsoft.UI.Xaml.Window? nativeWindow = null)
     {
         if (nativeWindow is not null)
@@ -117,6 +145,10 @@ public sealed class WinUIFullscreenService : IFullscreenService
         }
     }
 
+    /// <summary>
+    /// Lazily resolves and caches the WinUI 3 <see cref="AppWindow"/>, XAML window, and HWND
+    /// from the active MAUI window, subscribing to <see cref="AppWindow.Changed"/> once.
+    /// </summary>
     private AppWindow? EnsureAppWindow()
     {
         if (_appWindow is not null) return _appWindow;
@@ -139,6 +171,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         return _appWindow;
     }
 
+    /// <summary>Reacts to OS-level presenter transitions (e.g., Win+Shift+Enter or monitor changes).</summary>
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
         if (args.DidPresenterChange)
@@ -151,6 +184,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         }
     }
 
+    /// <summary>Updates <see cref="IsFullscreen"/> and notifies subscribed Blazor components if changed.</summary>
     private void UpdateState(bool isFullscreen)
     {
         if (IsFullscreen != isFullscreen)
@@ -160,6 +194,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         }
     }
 
+    /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
         if (_appWindow is not null)
@@ -172,9 +207,11 @@ public sealed class WinUIFullscreenService : IFullscreenService
         return ValueTask.CompletedTask;
     }
 
+    /// <summary>Win32 P/Invoke releasing current window mouse capture prior to starting an OS window drag.</summary>
     [DllImport("user32.dll")]
     private static extern bool ReleaseCapture();
 
+    /// <summary>Win32 P/Invoke forwarding a caption-drag message directly to the native window procedure.</summary>
     [DllImport("user32.dll")]
     private static extern nint SendMessage(nint hWnd, uint msg, nint wParam, nint lParam);
 }

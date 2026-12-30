@@ -658,6 +658,13 @@
                          SingleFileInputId="@(PickerService.UsesNativePicker ? null : "radiograph-upload")" />
 
 @code {
+    /// <summary>
+    /// Renders a single circular FDI tooth button inside the upper (Q1|Q2) or lower (Q4|Q3) dental arch band.
+    /// Shows a disabled grayed-out placeholder before analysis, or an interactive color-coded circle
+    /// matching the X-ray overlay palette with optional top-left modified dot and top-right multi-pathology count.
+    /// </summary>
+    /// <param name="fdi">Two-digit FDI tooth code rendered inside the circle.</param>
+    /// <param name="tooth">Resolved tooth state for this FDI slot, or <c>null</c> when no analysis has been run.</param>
     private RenderFragment RenderToothCircle(string fdi, ToothResult? tooth) => __builder =>
     {
         if (tooth is null)
