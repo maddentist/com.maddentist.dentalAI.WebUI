@@ -90,30 +90,16 @@
     }
 }
 
-.workspace-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
-    gap: 24px;
-    align-items: start;
+/* Unified Panoramic + Arch Workspace Card */
+.workspace-card {
+    display: flex;
+    flex-direction: column;
 }
 
-/* Shared Card Sections */
 .section-title {
     font-size: 1.125rem;
     font-weight: 500;
     color: var(--md-sys-color-on-surface);
-}
-
-.section-subtitle {
-    font-size: 0.75rem;
-    color: var(--md-sys-color-on-surface-variant);
-    margin-top: 2px;
-}
-
-/* Viewer Card */
-.viewer-card {
-    display: flex;
-    flex-direction: column;
 }
 
 .card-toolbar {
@@ -122,7 +108,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-    padding: 16px 20px;
+    padding: 14px 20px;
     border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
@@ -160,16 +146,39 @@
     color: var(--md-clinical-on-sound-container);
 }
 
-.status-pill-loading {
-    background-color: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
+.header-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    font-size: 0.75rem;
+}
+
+.summary-chip-sound {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.summary-chip-pathology {
+    background-color: var(--md-clinical-pathology-container);
+    color: var(--md-clinical-on-pathology-container);
 }
 
 .error-banner {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 16px 20px 0;
+    margin: 14px 20px 0;
     padding: 12px 16px;
     border-radius: var(--md-sys-shape-corner-medium);
     background-color: var(--md-sys-color-error-container);
@@ -177,14 +186,234 @@
     font-size: 0.875rem;
 }
 
-/* Radiological Stage */
+/* Filter + Overlay Layer Bar */
+.controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 20px 4px;
+}
+
+.filter-chips,
+.overlay-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Upper & Lower Dental Arch Bands (flanking the radiograph) */
+.arch-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin: 0 20px;
+    padding: 12px 16px;
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    transition: opacity 200ms var(--md-sys-motion-standard);
+}
+
+.arch-upper {
+    margin-top: 14px;
+    border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large) 0 0;
+    border-bottom: none;
+}
+
+.arch-lower {
+    margin-bottom: 12px;
+    border-radius: 0 0 var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large);
+    border-top: none;
+}
+
+.arch-band.is-inactive {
+    background-color: var(--md-sys-color-surface-container-low);
+}
+
+.arch-band.is-inactive .quadrant-label {
+    opacity: 0.55;
+}
+
+.midline-divider {
+    width: 2px;
+    align-self: stretch;
+    background-color: var(--md-sys-color-outline-variant);
+    border-radius: 1px;
+}
+
+.quadrant-half {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.quadrant-right {
+    align-items: flex-end;
+}
+
+.quadrant-left {
+    align-items: flex-start;
+}
+
+.quadrant-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.tooth-row {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+}
+
+/* Tooth Circles — Exact Same Color Coding as X-Ray Overlay Bubbles */
+.tooth-circle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 44px;
+    min-width: 30px;
+    margin: 0 auto;
+    padding: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 2px solid transparent;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        transform 150ms var(--md-sys-motion-standard),
+        box-shadow 150ms var(--md-sys-motion-standard),
+        opacity 150ms var(--md-sys-motion-standard);
+}
+
+.tooth-circle:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+.tooth-circle:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.tooth-circle.is-selected {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px var(--md-sys-color-surface-container), 0 0 0 5px var(--md-sys-color-primary);
+    z-index: 2;
+}
+
+.tooth-circle.is-dimmed {
+    opacity: 0.22;
+}
+
+/* Grayed-Out State (no radiograph or no analysis yet) */
+.tooth-circle.tone-inactive {
+    background-color: var(--md-sys-color-surface-container-highest);
+    border-color: var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.42;
+    cursor: default;
+}
+
+/* Exact-Match Palette: Identical to GetToothColor() / GetToothTextColor() on X-Ray SVG */
+.tooth-circle.tone-sound,
+.inspector-circle.tone-sound,
+.finding-badge.tone-sound {
+    background-color: #22c55e;
+    border-color: #16a34a;
+    color: #052e16;
+}
+
+.tooth-circle.tone-caries,
+.inspector-circle.tone-caries,
+.finding-badge.tone-caries {
+    background-color: #f59e0b;
+    border-color: #d97706;
+    color: #451a03;
+}
+
+.tooth-circle.tone-deep-caries,
+.inspector-circle.tone-deep-caries,
+.finding-badge.tone-deep-caries {
+    background-color: #ef4444;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+
+.tooth-circle.tone-periapical,
+.inspector-circle.tone-periapical,
+.finding-badge.tone-periapical {
+    background-color: #ec4899;
+    border-color: #db2777;
+    color: #ffffff;
+}
+
+.tooth-circle.tone-impacted,
+.inspector-circle.tone-impacted,
+.finding-badge.tone-impacted {
+    background-color: #a855f7;
+    border-color: #9333ea;
+    color: #ffffff;
+}
+
+.tooth-circle.tone-absent,
+.inspector-circle.tone-absent {
+    background-color: transparent;
+    border: 1.5px dashed var(--md-sys-color-outline);
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.65;
+}
+
+.tooth-circle.tone-absent.is-dimmed {
+    opacity: 0.2;
+}
+
+.finding-badge.tone-absent {
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.tooth-multi-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    border: 1.5px solid var(--md-sys-color-outline);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Radiological Stage (sandwiched cleanly between upper and lower arches) */
 .radiograph-stage {
     position: relative;
-    margin: 16px 20px;
-    min-height: 420px;
-    border-radius: var(--md-sys-shape-corner-large);
+    margin: 0 20px;
+    min-height: 360px;
     background-color: #070b0d;
-    border: 1px solid var(--md-sys-color-outline-variant);
+    border-left: 1px solid var(--md-sys-color-outline-variant);
+    border-right: 1px solid var(--md-sys-color-outline-variant);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -195,7 +424,7 @@
     position: relative;
     display: inline-flex;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: 58vh;
     line-height: 0;
 }
 
@@ -206,7 +435,7 @@
 .radiograph-canvas {
     display: block;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: 58vh;
     width: auto;
     height: auto;
 }
@@ -224,14 +453,7 @@
 }
 
 .tooth-overlay-group.is-dimmed {
-    opacity: 0.25;
-}
-
-.overlay-toggles {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+    opacity: 0.22;
 }
 
 .empty-stage {
@@ -240,7 +462,7 @@
     align-items: center;
     text-align: center;
     padding: 40px 24px;
-    max-width: 400px;
+    max-width: 420px;
     color: #dbe4e4;
 }
 
@@ -278,13 +500,123 @@
     border-color: rgba(156, 241, 240, 0.45);
 }
 
-/* Legend Bar */
-.legend-bar {
+/* Selected Tooth Inspector Strip (fixed reserved height to prevent layout shifts) */
+.tooth-inspector {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 70px;
+    margin: 0 20px 12px;
+    padding: 0 18px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.tooth-inspector.is-empty {
+    background-color: var(--md-sys-color-surface-container);
+}
+
+.inspector-placeholder {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8125rem;
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 0.8;
+}
+
+.inspector-placeholder .material-symbols-rounded {
+    font-size: 18px;
+}
+
+.inspector-main {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.inspector-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 2px solid transparent;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.inspector-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.inspector-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.inspector-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.inspector-quadrant {
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.inspector-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.inspector-meta {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
-    padding: 12px 20px 16px;
+    font-size: 0.8125rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.inspector-meta strong {
+    color: var(--md-sys-color-on-surface);
+}
+
+.inspector-close {
+    height: 34px;
+    padding: 0 16px;
+}
+
+.finding-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+/* Unified Legend Bar */
+.legend-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding: 6px 20px 16px;
     font-size: 0.8125rem;
     color: var(--md-sys-color-on-surface-variant);
 }
@@ -292,25 +624,39 @@
 .legend-item {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
 }
 
 .legend-dot {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: var(--md-sys-shape-corner-full);
+    flex-shrink: 0;
 }
 
-.legend-dot-sound {
+.legend-dot.tone-sound {
     background-color: #22c55e;
 }
 
-.legend-dot-pathology {
-    background-color: #ff3b30;
+.legend-dot.tone-caries {
+    background-color: #f59e0b;
 }
 
-.legend-dot-absent {
-    background-color: var(--md-sys-color-outline);
+.legend-dot.tone-deep-caries {
+    background-color: #ef4444;
+}
+
+.legend-dot.tone-periapical {
+    background-color: #ec4899;
+}
+
+.legend-dot.tone-impacted {
+    background-color: #a855f7;
+}
+
+.legend-dot.tone-absent {
+    background-color: transparent;
+    border: 1.5px dashed var(--md-sys-color-outline);
 }
 
 .legend-spacer {
@@ -322,189 +668,145 @@
     opacity: 0.85;
 }
 
-/* Findings Panel */
-.findings-card {
-    display: flex;
-    flex-direction: column;
+/* Fullscreen Zero-Overflow Fit (everything fits within 100vh) */
+.workspace-card.is-fullscreen {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-large);
 }
 
-.findings-header {
-    padding: 18px 20px 14px;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+.workspace-card.is-fullscreen .card-toolbar {
+    padding: 8px 14px;
+    gap: 8px 12px;
+    flex-shrink: 0;
 }
 
-.metrics-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    padding: 14px 16px 10px;
+.workspace-card.is-fullscreen .controls-bar {
+    padding: 6px 14px 2px;
+    gap: 6px 12px;
+    flex-shrink: 0;
 }
 
-.metric-tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px 6px;
-    border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface);
-}
-
-.metric-tile-sound {
-    background-color: var(--md-clinical-sound-container);
-    color: var(--md-clinical-on-sound-container);
-}
-
-.metric-tile-pathology {
-    background-color: var(--md-clinical-pathology-container);
-    color: var(--md-clinical-on-pathology-container);
-}
-
-.metric-value {
-    font-size: 1.25rem;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.metric-label {
-    font-size: 0.7rem;
-    font-weight: 500;
-    margin-top: 2px;
-    opacity: 0.88;
-}
-
-.filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 4px 16px 12px;
-}
-
-.findings-table-wrap {
-    max-height: 540px;
-    overflow-y: auto;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-}
-
-.findings-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8125rem;
-}
-
-.findings-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background-color: var(--md-sys-color-surface-container);
-    color: var(--md-sys-color-on-surface-variant);
-    font-weight: 500;
-    font-size: 0.75rem;
-    text-align: left;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--md-sys-color-outline-variant);
-}
-
-.findings-table tbody td {
+.workspace-card.is-fullscreen .error-banner {
+    margin: 6px 14px 0;
     padding: 8px 12px;
-    border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
-    vertical-align: middle;
+    flex-shrink: 0;
 }
 
-.findings-table tbody tr:hover {
-    background-color: var(--md-sys-color-surface-container-high);
+.workspace-card.is-fullscreen .arch-band {
+    margin: 0 14px;
+    padding: 6px 12px;
+    gap: 12px;
+    flex-shrink: 0;
 }
 
-.findings-table tbody tr.is-selectable {
-    cursor: pointer;
+.workspace-card.is-fullscreen .arch-upper {
+    margin-top: 6px;
 }
 
-.findings-table tbody tr.is-selected-row {
-    background-color: var(--md-sys-color-secondary-container);
-}
-
-.num-col {
-    text-align: right !important;
-    font-variant-numeric: tabular-nums;
-    color: var(--md-sys-color-on-surface-variant);
-}
-
-.fdi-code {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 32px;
-    height: 24px;
-    padding: 0 6px;
-    border-radius: var(--md-sys-shape-corner-small);
-    background-color: var(--md-sys-color-surface-container-highest);
-    color: var(--md-sys-color-on-surface);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.finding-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: var(--md-sys-shape-corner-full);
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.3;
-}
-
-.finding-badge.tone-sound {
-    background-color: var(--md-clinical-sound-container);
-    color: var(--md-clinical-on-sound-container);
-}
-
-.finding-badge.tone-pathology {
-    background-color: var(--md-clinical-pathology-container);
-    color: var(--md-clinical-on-pathology-container);
-}
-
-.finding-badge.tone-absent {
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-}
-
-tr.tone-absent .fdi-code {
-    opacity: 0.65;
-}
-
-.findings-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 48px 24px;
-}
-
-.findings-empty-icon {
-    font-size: 36px;
-    color: var(--md-sys-color-primary);
-    margin-bottom: 12px;
-}
-
-.findings-empty-title {
-    font-size: 1rem;
-    font-weight: 500;
+.workspace-card.is-fullscreen .arch-lower {
     margin-bottom: 6px;
 }
 
-.findings-empty-copy {
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--md-sys-color-on-surface-variant);
-    max-width: 280px;
+.workspace-card.is-fullscreen .quadrant-half {
+    gap: 4px;
 }
 
-@media (max-width: 1024px) {
-    .workspace-grid {
+.workspace-card.is-fullscreen .quadrant-label {
+    font-size: 0.65rem;
+}
+
+.workspace-card.is-fullscreen .tooth-row {
+    gap: 6px;
+}
+
+.workspace-card.is-fullscreen .tooth-circle {
+    max-width: 34px;
+    min-width: 24px;
+    font-size: 0.72rem;
+}
+
+.workspace-card.is-fullscreen .radiograph-stage {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 14px;
+}
+
+.workspace-card.is-fullscreen .radiograph-frame {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.workspace-card.is-fullscreen .radiograph-canvas {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+}
+
+.workspace-card.is-fullscreen .empty-stage {
+    padding: 16px 20px;
+}
+
+.workspace-card.is-fullscreen .empty-icon-badge {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 10px;
+}
+
+.workspace-card.is-fullscreen .empty-subtitle {
+    margin-bottom: 12px;
+}
+
+.workspace-card.is-fullscreen .tooth-inspector {
+    height: 54px;
+    margin: 0 14px 6px;
+    padding: 0 14px;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.workspace-card.is-fullscreen .inspector-details {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.workspace-card.is-fullscreen .inspector-circle {
+    width: 34px;
+    height: 34px;
+    font-size: 0.8125rem;
+}
+
+.workspace-card.is-fullscreen .legend-bar {
+    padding: 4px 14px 8px;
+    gap: 8px 14px;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+    .arch-band {
         grid-template-columns: 1fr;
+        gap: 12px;
     }
 
-    .findings-table-wrap {
-        max-height: none;
+    .midline-divider {
+        display: none;
+    }
+
+    .quadrant-right,
+    .quadrant-left {
+        align-items: flex-start;
+    }
+
+    .tooth-row {
+        max-width: none;
     }
 }

@@ -1,5 +1,15 @@
 namespace com.maddentist.dentalAI.WebUI.Models;
 
+public enum PathologyKind
+{
+    Impacted = 0,
+    Caries = 1,
+    PeriapicalLesion = 2,
+    DeepCaries = 3
+}
+
+public sealed record ToothPathology(PathologyKind Kind, string Name, float Score);
+
 public sealed record ImageDimensions(int Width, int Height);
 
 public sealed record Point2D(float X, float Y);
@@ -24,5 +34,6 @@ public sealed record ToothResult(
     float Y1,
     float X2,
     float Y2,
-    List<Point2D> Polygon
+    List<Point2D> Polygon,
+    IReadOnlyList<ToothPathology> Pathologies
 );

@@ -132,26 +132,32 @@ public sealed class DentalInferenceService(IJSRuntime js) : IDentalInferenceServ
                     IsSound: false,
                     ToothScore: 0f,
                     X1: 0f, Y1: 0f, X2: 0f, Y2: 0f,
-                    Polygon: []
+                    Polygon: [],
+                    Pathologies: []
                 ));
                 continue;
             }
 
-            var matched = diseases
+            var pathologies = diseases
                 .Where(d => d.ClassId >= 0 && d.ClassId < DiseaseClasses.Length && ComputeIoU(t, d) >= minIoU)
                 .OrderByDescending(d => d.Score)
-                .Select(d => $"{DiseaseClasses[d.ClassId]} ({d.Score:P0})")
+                .Select(d => new ToothPathology((PathologyKind)d.ClassId, DiseaseClasses[d.ClassId], d.Score))
                 .ToList();
 
-            bool isSound = matched.Count == 0;
+            bool isSound = pathologies.Count == 0;
+            string status = isSound
+                ? "Sound"
+                : string.Join(", ", pathologies.Select(p => $"{p.Name} ({p.Score:P0})"));
+
             merged.Add(new ToothResult(
                 Fdi: fdi,
-                Status: isSound ? "Sound" : string.Join(", ", matched),
+                Status: status,
                 IsPresent: true,
                 IsSound: isSound,
                 ToothScore: t.Score,
                 X1: t.X1, Y1: t.Y1, X2: t.X2, Y2: t.Y2,
-                Polygon: t.Polygon
+                Polygon: t.Polygon,
+                Pathologies: pathologies
             ));
         }
 

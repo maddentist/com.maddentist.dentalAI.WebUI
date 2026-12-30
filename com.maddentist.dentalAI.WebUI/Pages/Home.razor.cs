@@ -6,6 +6,15 @@ namespace com.maddentist.dentalAI.WebUI.Pages
 {
     public partial class Home
     {
+        // Clinical panoramic FDI order (patient-facing): midline in center (11|21 over 41|31)
+        private static readonly string[] Q1FdiOrder = ["18", "17", "16", "15", "14", "13", "12", "11"];
+        private static readonly string[] Q2FdiOrder = ["21", "22", "23", "24", "25", "26", "27", "28"];
+        private static readonly string[] Q4FdiOrder = ["48", "47", "46", "45", "44", "43", "42", "41"];
+        private static readonly string[] Q3FdiOrder = ["31", "32", "33", "34", "35", "36", "37", "38"];
+
+        [CascadingParameter(Name = "IsFullscreen")]
+        public bool IsFullscreen { get; set; }
+
         private ElementReference _fileInput;
         private ElementReference _canvas;
         private bool _imageLoaded;
@@ -20,6 +29,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private bool _showBoxes = true;
         private bool _showLabels = true;
         private IReadOnlyList<ToothResult> _results = [];
+        private Dictionary<string, ToothResult> _resultsByFdi = [];
 
         private bool _modelsLoaded => InferenceService.IsLoaded;
         private bool IsPageBusy => _busy || (!_modelsLoaded && string.IsNullOrEmpty(_errorMessage));
@@ -29,26 +39,61 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private int PathologyCount => _results.Count(t => t.IsPresent && !t.IsSound);
         private int AbsentCount => _results.Count(t => !t.IsPresent);
 
+        private ToothResult? SelectedTooth =>
+            _selectedFdi is not null && _resultsByFdi.TryGetValue(_selectedFdi, out var tooth)
+                ? tooth
+                : null;
+
         private float OverlayFontSize => MathF.Max(12f, MathF.Round(_imageWidth / 80f));
         private float OverlayStrokeWidth => MathF.Max(1.5f, MathF.Round(_imageWidth / 450f));
 
-        private IEnumerable<ToothResult> FilteredResults => _filter switch
-        {
-            ToothFilter.Pathology => _results.Where(t => t.IsPresent && !t.IsSound),
-            ToothFilter.Sound => _results.Where(t => t.IsPresent && t.IsSound),
-            ToothFilter.Absent => _results.Where(t => !t.IsPresent),
-            _ => _results
-        };
-
-        private IEnumerable<ToothResult> OverlayTeeth => FilteredResults
-            .Where(t => t.IsPresent)
+        private IEnumerable<ToothResult> OverlayTeeth => _results
+            .Where(t => t.IsPresent && MatchesFilter(t))
             // Draw sound teeth first, pathologies on top, and selected tooth last so its badge is unobstructed
             .OrderBy(t => t.Fdi == _selectedFdi ? 2 : (t.IsSound ? 0 : 1));
+
+        private ToothResult? GetToothOrDefault(string fdi) =>
+            _resultsByFdi.TryGetValue(fdi, out var tooth) ? tooth : null;
+
+        private bool MatchesFilter(ToothResult tooth) => _filter switch
+        {
+            ToothFilter.Pathology => tooth.IsPresent && !tooth.IsSound,
+            ToothFilter.Sound => tooth.IsPresent && tooth.IsSound,
+            ToothFilter.Absent => !tooth.IsPresent,
+            _ => true
+        };
 
         private void SetFilter(ToothFilter filter) => _filter = filter;
 
         private void ToggleSelectTooth(string fdi) =>
             _selectedFdi = _selectedFdi == fdi ? null : fdi;
+
+        private void ClearSelection() => _selectedFdi = null;
+
+        private static string GetQuadrantLabel(string fdi) => fdi[0] switch
+        {
+            '1' => "Q1 · Upper Right",
+            '2' => "Q2 · Upper Left",
+            '3' => "Q3 · Lower Left",
+            '4' => "Q4 · Lower Right",
+            _ => string.Empty
+        };
+
+        private static string GetToothToneClass(ToothResult tooth)
+        {
+            if (!tooth.IsPresent) return "tone-absent";
+            if (tooth.IsSound || tooth.Pathologies.Count == 0) return "tone-sound";
+            return GetPathologyToneClass(tooth.Pathologies[0].Kind);
+        }
+
+        private static string GetPathologyToneClass(PathologyKind kind) => kind switch
+        {
+            PathologyKind.Caries => "tone-caries",
+            PathologyKind.DeepCaries => "tone-deep-caries",
+            PathologyKind.PeriapicalLesion => "tone-periapical",
+            PathologyKind.Impacted => "tone-impacted",
+            _ => "tone-deep-caries"
+        };
 
         private static string F(float value) =>
             value.ToString("0.##", CultureInfo.InvariantCulture);
@@ -56,11 +101,24 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private static string FormatPolygonPoints(List<Point2D> polygon) =>
             string.Join(" ", polygon.Select(p => $"{F(p.X)},{F(p.Y)}"));
 
-        private static string GetToothColor(ToothResult tooth) =>
-            tooth.IsSound ? "#22C55E" : "#FF3B30";
+        private static string GetToothColor(ToothResult tooth)
+        {
+            if (tooth.IsSound || tooth.Pathologies.Count == 0) return "#22C55E";
+            return tooth.Pathologies[0].Kind switch
+            {
+                PathologyKind.Caries => "#F59E0B",
+                PathologyKind.DeepCaries => "#EF4444",
+                PathologyKind.PeriapicalLesion => "#EC4899",
+                PathologyKind.Impacted => "#A855F7",
+                _ => "#EF4444"
+            };
+        }
 
-        private static string GetToothTextColor(ToothResult tooth) =>
-            tooth.IsSound ? "#052E16" : "#FFFFFF";
+        private static string GetToothTextColor(ToothResult tooth)
+        {
+            if (tooth.IsSound || tooth.Pathologies.Count == 0) return "#052E16";
+            return tooth.Pathologies[0].Kind == PathologyKind.Caries ? "#451A03" : "#FFFFFF";
+        }
 
         private static string GetToothLabel(ToothResult tooth) =>
             tooth.IsSound ? tooth.Fdi : $"{tooth.Fdi}: {tooth.Status}";
@@ -124,6 +182,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private async Task OnFileSelected()
         {
             _results = [];
+            _resultsByFdi = [];
             _filter = ToothFilter.All;
             _selectedFdi = null;
             _errorMessage = null;
@@ -170,6 +229,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             try
             {
                 _results = await InferenceService.AnalyzeRadiographAsync(_canvas, UpdateProgressAsync);
+                _resultsByFdi = _results.ToDictionary(t => t.Fdi);
             }
             catch (Exception ex)
             {
