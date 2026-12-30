@@ -1,0 +1,510 @@
+/* Full-Page Grayed-Out Scrim & Foreground Material 3 Progress Pill */
+.busy-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: rgba(14, 20, 20, 0.5);
+    backdrop-filter: grayscale(70%) blur(2px);
+    -webkit-backdrop-filter: grayscale(70%) blur(2px);
+    cursor: progress;
+    animation: scrim-fade-in 150ms var(--md-sys-motion-standard);
+}
+
+.busy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    max-width: min(90vw, 420px);
+    padding: 12px 24px 12px 18px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-sys-elevation-2);
+}
+
+.busy-pill-text {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.md-circular-progress {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    animation: md-spin 1.4s linear infinite;
+}
+
+.md-circular-track {
+    fill: none;
+    stroke: var(--md-sys-color-surface-container-low);
+    stroke-width: 2.75;
+}
+
+.md-circular-indicator {
+    fill: none;
+    stroke: var(--md-sys-color-primary);
+    stroke-width: 2.75;
+    stroke-linecap: round;
+    stroke-dasharray: 44 60;
+    stroke-dashoffset: 0;
+    animation: md-dash 1.4s ease-in-out infinite;
+}
+
+@keyframes scrim-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes md-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes md-dash {
+    0% {
+        stroke-dasharray: 4 60;
+        stroke-dashoffset: 0;
+    }
+    50% {
+        stroke-dasharray: 42 60;
+        stroke-dashoffset: -14;
+    }
+    100% {
+        stroke-dasharray: 4 60;
+        stroke-dashoffset: -59;
+    }
+}
+
+.workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+/* Shared Card Sections */
+.section-title {
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+}
+
+.section-subtitle {
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-top: 2px;
+}
+
+/* Viewer Card */
+.viewer-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.card-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.toolbar-title-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-pill .material-symbols-rounded {
+    font-size: 15px;
+}
+
+.status-pill-ready {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.status-pill-loading {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+.error-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 20px 0;
+    padding: 12px 16px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    font-size: 0.875rem;
+}
+
+/* Radiological Stage */
+.radiograph-stage {
+    position: relative;
+    margin: 16px 20px;
+    min-height: 420px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: #070b0d;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.radiograph-frame {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    max-height: 70vh;
+    line-height: 0;
+}
+
+.radiograph-frame.is-hidden {
+    display: none;
+}
+
+.radiograph-canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+}
+
+.radiograph-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.tooth-overlay-group {
+    cursor: pointer;
+    transition: opacity 150ms var(--md-sys-motion-standard);
+}
+
+.tooth-overlay-group.is-dimmed {
+    opacity: 0.25;
+}
+
+.overlay-toggles {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.empty-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 24px;
+    max-width: 400px;
+    color: #dbe4e4;
+}
+
+.empty-icon-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: rgba(128, 213, 212, 0.14);
+    color: #80d5d4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+}
+
+.empty-icon-badge .material-symbols-rounded {
+    font-size: 32px;
+}
+
+.empty-title {
+    font-size: 1.125rem;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.empty-subtitle {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #a6b4b4;
+    margin-bottom: 20px;
+}
+
+.empty-stage .md-btn-outlined {
+    color: #9cf1f0;
+    border-color: rgba(156, 241, 240, 0.45);
+}
+
+/* Legend Bar */
+.legend-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 20px 16px;
+    font-size: 0.8125rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+.legend-dot-sound {
+    background-color: #22c55e;
+}
+
+.legend-dot-pathology {
+    background-color: #ff3b30;
+}
+
+.legend-dot-absent {
+    background-color: var(--md-sys-color-outline);
+}
+
+.legend-spacer {
+    flex: 1;
+}
+
+.legend-meta {
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+
+/* Findings Panel */
+.findings-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.findings-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px 16px 10px;
+}
+
+.metric-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+}
+
+.metric-tile-sound {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.metric-tile-pathology {
+    background-color: var(--md-clinical-pathology-container);
+    color: var(--md-clinical-on-pathology-container);
+}
+
+.metric-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    margin-top: 2px;
+    opacity: 0.88;
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 16px 12px;
+}
+
+.findings-table-wrap {
+    max-height: 540px;
+    overflow-y: auto;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.findings-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+
+.findings-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.findings-table tbody td {
+    padding: 8px 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    vertical-align: middle;
+}
+
+.findings-table tbody tr:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+}
+
+.findings-table tbody tr.is-selectable {
+    cursor: pointer;
+}
+
+.findings-table tbody tr.is-selected-row {
+    background-color: var(--md-sys-color-secondary-container);
+}
+
+.num-col {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.fdi-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: var(--md-sys-shape-corner-small);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.finding-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.finding-badge.tone-sound {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.finding-badge.tone-pathology {
+    background-color: var(--md-clinical-pathology-container);
+    color: var(--md-clinical-on-pathology-container);
+}
+
+.finding-badge.tone-absent {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+tr.tone-absent .fdi-code {
+    opacity: 0.65;
+}
+
+.findings-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 48px 24px;
+}
+
+.findings-empty-icon {
+    font-size: 36px;
+    color: var(--md-sys-color-primary);
+    margin-bottom: 12px;
+}
+
+.findings-empty-title {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 6px;
+}
+
+.findings-empty-copy {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+    max-width: 280px;
+}
+
+@media (max-width: 1024px) {
+    .workspace-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .findings-table-wrap {
+        max-height: none;
+    }
+}

@@ -1,50 +1,314 @@
 ﻿@page "/"
-@inject IJSRuntime JS
+@inject IDentalInferenceService InferenceService
 
-<h3>Dental Panoramic Analysis (FDI Teeth + Pathology)</h3>
-
-<input @ref="_fileInput" type="file" accept="image/*" @onchange="OnFileSelected" />
-
-<button @onclick="RunAnalysisAsync" disabled="@(!_modelsLoaded || !_imageLoaded || _busy)">
-    @(_busy ? "Analyzing..." : "Analyze Radiograph")
-</button>
-
-@if (!string.IsNullOrEmpty(_statusMessage))
+@if (IsPageBusy)
 {
-    <p style="margin-top: 8px; color: #666;">@_statusMessage</p>
+    <div class="busy-scrim" role="status" aria-live="polite" aria-busy="true">
+        <div class="busy-pill">
+            <svg class="md-circular-progress" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="md-circular-track" cx="12" cy="12" r="9.5" />
+                <circle class="md-circular-indicator" cx="12" cy="12" r="9.5" />
+            </svg>
+            <span class="busy-pill-text">@(_busyMessage ?? "Please wait...")</span>
+        </div>
+    </div>
 }
 
-@if (!string.IsNullOrEmpty(_errorMessage))
-{
-    <p style="margin-top: 8px; color: #FF3B30;">@_errorMessage</p>
-}
+<div class="workspace-grid">
+    <!-- Primary Radiograph Viewer Card -->
+    <section class="md-card viewer-card">
+        <div class="card-toolbar">
+            <div class="toolbar-title-group">
+                <h2 class="section-title">Radiograph</h2>
+                @if (_modelsLoaded)
+                {
+                    <span class="status-pill status-pill-ready">
+                        <span class="material-symbols-rounded">check_circle</span>
+                        Models ready
+                    </span>
+                }
+            </div>
 
-<div style="margin-top: 12px;">
-    <canvas @ref="_canvas" style="max-width: 100%; height: auto; border: 1px solid #444;"></canvas>
-</div>
+            <div class="toolbar-actions">
+                <input id="radiograph-upload"
+                       @ref="_fileInput"
+                       type="file"
+                       accept="image/*"
+                       class="sr-only"
+                       @onchange="OnFileSelected" />
 
-@if (_results.Count > 0)
-{
-    <table style="margin-top: 16px; border-collapse: collapse; width: 100%; max-width: 600px;">
-        <thead>
-            <tr>
-                <th style="text-align: left; border-bottom: 1px solid #666; padding: 6px;">FDI</th>
-                <th style="text-align: left; border-bottom: 1px solid #666; padding: 6px;">Status</th>
-                <th style="text-align: right; border-bottom: 1px solid #666; padding: 6px;">Tooth Conf.</th>
-                <th style="text-align: right; border-bottom: 1px solid #666; padding: 6px;">Contour Pts</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var t in _results)
+                <label for="radiograph-upload" class="md-btn md-btn-tonal">
+                    <span class="material-symbols-rounded">upload_file</span>
+                    <span>@(_imageLoaded ? "Change X-ray" : "Upload X-ray")</span>
+                </label>
+
+                <button type="button"
+                        class="md-btn md-btn-filled"
+                        @onclick="RunAnalysisAsync"
+                        disabled="@(!_modelsLoaded || !_imageLoaded || _busy)">
+                    <span class="material-symbols-rounded">@(_busy ? "hourglass_top" : "neurology")</span>
+                    <span>@(_busy ? "Analyzing..." : "Analyze Radiograph")</span>
+                </button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <div class="error-banner" role="alert">
+                <span class="material-symbols-rounded">error</span>
+                <span>@_errorMessage</span>
+            </div>
+        }
+
+        <div class="radiograph-stage">
+            <div class="radiograph-frame @(_imageLoaded ? "" : "is-hidden")">
+                <canvas @ref="_canvas" class="radiograph-canvas"></canvas>
+
+                @if (_results.Count > 0 && _imageWidth > 0 && _imageHeight > 0)
+                {
+                    <svg class="radiograph-overlay"
+                         viewBox="0 0 @_imageWidth @_imageHeight"
+                         preserveAspectRatio="xMidYMid meet"
+                         aria-label="Dental segmentation overlay">
+                        @foreach (var t in OverlayTeeth)
+                        {
+                            var color = GetToothColor(t);
+                            var textColor = GetToothTextColor(t);
+                            var label = GetToothLabel(t);
+                            var isSelected = _selectedFdi == t.Fdi;
+                            var isDimmed = _selectedFdi is not null && !isSelected;
+                            var strokeW = isSelected ? OverlayStrokeWidth * 1.75f : OverlayStrokeWidth;
+                            var badgeH = OverlayFontSize * 1.45f;
+                            var badgeW = EstimateBadgeWidth(label);
+                            var badgeX = MathF.Min(t.X1, MathF.Max(0f, _imageWidth - badgeW));
+                            var badgeY = MathF.Max(0f, t.Y1 - badgeH - strokeW);
+
+                            <g class="tooth-overlay-group @(isDimmed ? "is-dimmed" : "")"
+                               @onclick="() => ToggleSelectTooth(t.Fdi)">
+                                @if (_showContours && t.Polygon.Count >= 3)
+                                {
+                                    <polygon points="@FormatPolygonPoints(t.Polygon)"
+                                             fill="@color"
+                                             fill-opacity="@(t.IsSound ? "0.14" : "0.28")"
+                                             stroke="@color"
+                                             stroke-width="@F(strokeW)"
+                                             stroke-opacity="0.92"
+                                             stroke-linejoin="round" />
+                                }
+
+                                @if (_showBoxes)
+                                {
+                                    <rect x="@F(t.X1)"
+                                          y="@F(t.Y1)"
+                                          width="@F(t.X2 - t.X1)"
+                                          height="@F(t.Y2 - t.Y1)"
+                                          rx="@F(strokeW * 1.5f)"
+                                          fill="none"
+                                          stroke="@color"
+                                          stroke-width="@F(strokeW)" />
+                                }
+
+                                @if (_showLabels)
+                                {
+                                    <rect x="@F(badgeX)"
+                                          y="@F(badgeY)"
+                                          width="@F(badgeW)"
+                                          height="@F(badgeH)"
+                                          rx="@F(OverlayFontSize * 0.28f)"
+                                          fill="@color" />
+                                    @RenderSvgText(badgeX + OverlayFontSize * 0.35f, badgeY + badgeH * 0.74f, textColor, OverlayFontSize, label)
+                                }
+                            </g>
+                        }
+                    </svg>
+                }
+            </div>
+
+            @if (!_imageLoaded)
             {
-                var rowColor = !t.IsPresent ? "#888888" : (t.IsSound ? "#22C55E" : "#FF3B30");
-                <tr style="color: @rowColor;">
-                    <td style="padding: 4px 6px;"><strong>@t.Fdi</strong></td>
-                    <td style="padding: 4px 6px;">@t.Status</td>
-                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.ToothScore.ToString("P0") : "—")</td>
-                    <td style="padding: 4px 6px; text-align: right;">@(t.IsPresent ? t.Polygon.Count.ToString() : "—")</td>
-                </tr>
+                <div class="empty-stage">
+                    <div class="empty-icon-badge" aria-hidden="true">
+                        <span class="material-symbols-rounded">radiology</span>
+                    </div>
+                    <h3 class="empty-title">No radiograph loaded</h3>
+                    <p class="empty-subtitle">
+                        Upload a panoramic dental X-ray to detect FDI tooth numbers, contours, and pathologies locally in your browser.
+                    </p>
+                    <label for="radiograph-upload" class="md-btn md-btn-outlined">
+                        <span class="material-symbols-rounded">add_photo_alternate</span>
+                        <span>Select panoramic image</span>
+                    </label>
+                </div>
             }
-        </tbody>
-    </table>
-}
+        </div>
+
+        <div class="legend-bar">
+            <span class="legend-item">
+                <span class="legend-dot legend-dot-sound"></span>
+                Sound tooth
+            </span>
+            <span class="legend-item">
+                <span class="legend-dot legend-dot-pathology"></span>
+                Pathology detected
+            </span>
+            <span class="legend-item">
+                <span class="legend-dot legend-dot-absent"></span>
+                Absent
+            </span>
+
+            <span class="legend-spacer"></span>
+
+            @if (_results.Count > 0)
+            {
+                <div class="overlay-toggles" role="group" aria-label="Overlay layers">
+                    <button type="button"
+                            class="md-chip @(_showContours ? "is-selected" : "")"
+                            @onclick="() => _showContours = !_showContours">
+                        @if (_showContours)
+                        {
+                            <span class="material-symbols-rounded">check</span>
+                        }
+                        Contours
+                    </button>
+                    <button type="button"
+                            class="md-chip @(_showBoxes ? "is-selected" : "")"
+                            @onclick="() => _showBoxes = !_showBoxes">
+                        @if (_showBoxes)
+                        {
+                            <span class="material-symbols-rounded">check</span>
+                        }
+                        Boxes
+                    </button>
+                    <button type="button"
+                            class="md-chip @(_showLabels ? "is-selected" : "")"
+                            @onclick="() => _showLabels = !_showLabels">
+                        @if (_showLabels)
+                        {
+                            <span class="material-symbols-rounded">check</span>
+                        }
+                        Labels
+                    </button>
+                </div>
+            }
+            else
+            {
+                <span class="legend-meta">Client-side ONNX Runtime Web</span>
+            }
+        </div>
+    </section>
+
+    <!-- Findings Panel Card -->
+    <aside class="md-card findings-card">
+        <div class="findings-header">
+            <div>
+                <h2 class="section-title">Dental Chart Findings</h2>
+                <p class="section-subtitle">FDI notation (11–48) &amp; lesion overlap</p>
+            </div>
+        </div>
+
+        @if (_results.Count > 0)
+        {
+            <div class="metrics-grid">
+                <div class="metric-tile">
+                    <span class="metric-value">@PresentCount</span>
+                    <span class="metric-label">Present</span>
+                </div>
+                <div class="metric-tile metric-tile-sound">
+                    <span class="metric-value">@SoundCount</span>
+                    <span class="metric-label">Sound</span>
+                </div>
+                <div class="metric-tile metric-tile-pathology">
+                    <span class="metric-value">@PathologyCount</span>
+                    <span class="metric-label">Pathology</span>
+                </div>
+                <div class="metric-tile">
+                    <span class="metric-value">@AbsentCount</span>
+                    <span class="metric-label">Absent</span>
+                </div>
+            </div>
+
+            <div class="filter-chips" role="group" aria-label="Filter teeth by status">
+                <button type="button"
+                        class="md-chip @(_filter == ToothFilter.All ? "is-selected" : "")"
+                        @onclick="() => SetFilter(ToothFilter.All)">
+                    @if (_filter == ToothFilter.All)
+                    {
+                        <span class="material-symbols-rounded">check</span>
+                    }
+                    All (@_results.Count)
+                </button>
+                <button type="button"
+                        class="md-chip @(_filter == ToothFilter.Pathology ? "is-selected" : "")"
+                        @onclick="() => SetFilter(ToothFilter.Pathology)">
+                    @if (_filter == ToothFilter.Pathology)
+                    {
+                        <span class="material-symbols-rounded">check</span>
+                    }
+                    Pathology (@PathologyCount)
+                </button>
+                <button type="button"
+                        class="md-chip @(_filter == ToothFilter.Sound ? "is-selected" : "")"
+                        @onclick="() => SetFilter(ToothFilter.Sound)">
+                    @if (_filter == ToothFilter.Sound)
+                    {
+                        <span class="material-symbols-rounded">check</span>
+                    }
+                    Sound (@SoundCount)
+                </button>
+                <button type="button"
+                        class="md-chip @(_filter == ToothFilter.Absent ? "is-selected" : "")"
+                        @onclick="() => SetFilter(ToothFilter.Absent)">
+                    @if (_filter == ToothFilter.Absent)
+                    {
+                        <span class="material-symbols-rounded">check</span>
+                    }
+                    Absent (@AbsentCount)
+                </button>
+            </div>
+
+            <div class="findings-table-wrap">
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>FDI</th>
+                            <th>Status</th>
+                            <th class="num-col">Conf.</th>
+                            <th class="num-col">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in FilteredResults)
+                        {
+                            var toneClass = !t.IsPresent
+                                ? "tone-absent"
+                                : (t.IsSound ? "tone-sound" : "tone-pathology");
+                            var isSelected = t.IsPresent && _selectedFdi == t.Fdi;
+
+                            <tr class="@toneClass @(t.IsPresent ? "is-selectable" : "") @(isSelected ? "is-selected-row" : "")"
+                                @onclick="() => { if (t.IsPresent) ToggleSelectTooth(t.Fdi); }">
+                                <td>
+                                    <span class="fdi-code">@t.Fdi</span>
+                                </td>
+                                <td>
+                                    <span class="finding-badge @toneClass">@t.Status</span>
+                                </td>
+                                <td class="num-col">@(t.IsPresent ? t.ToothScore.ToString("P0") : "—")</td>
+                                <td class="num-col">@(t.IsPresent ? t.Polygon.Count.ToString() : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="findings-empty">
+                <span class="material-symbols-rounded findings-empty-icon" aria-hidden="true">clinical_notes</span>
+                <p class="findings-empty-title">Ready to analyze</p>
+                <p class="findings-empty-copy">
+                    Run analysis on a loaded panoramic radiograph to inspect all 32 FDI tooth positions and any detected Caries, Deep Caries, Impacted teeth, or Periapical Lesions.
+                </p>
+            </div>
+        }
+    </aside>
+</div>

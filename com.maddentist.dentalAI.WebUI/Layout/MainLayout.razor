@@ -1,16 +1,35 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light")">
+    <header class="md-top-app-bar">
+        <div class="md-app-brand">
+            <div class="md-brand-icon" aria-hidden="true">
+                <span class="material-symbols-rounded">dentistry</span>
+            </div>
+            <div>
+                <h1 class="md-app-title">DentalAI</h1>
+                <p class="md-app-subtitle">Panoramic FDI &amp; Pathology Segmentation</p>
+            </div>
         </div>
 
-        <article class="content px-4">
-            @Body
-        </article>
+        <div class="md-top-actions">
+            <button type="button"
+                    class="md-icon-btn"
+                    title="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
+                    aria-label="@(_isDarkTheme ? "Switch to light theme" : "Switch to dark theme")"
+                    @onclick="ToggleTheme">
+                <span class="material-symbols-rounded">@(_isDarkTheme ? "light_mode" : "dark_mode")</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="md-main-content">
+        @Body
     </main>
 </div>
+
+@code {
+    private bool _isDarkTheme = true;
+
+    private void ToggleTheme() => _isDarkTheme = !_isDarkTheme;
+}
