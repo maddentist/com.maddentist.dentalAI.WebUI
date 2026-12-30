@@ -21,6 +21,8 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private bool _modelsLoaded;
         private bool _imageLoaded;
         private bool _busy;
+        private string? _statusMessage = "Loading AI models...";
+        private string? _errorMessage;
         private List<ToothResult> _results = [];
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -32,10 +34,13 @@ namespace com.maddentist.dentalAI.WebUI.Pages
                     await JS.InvokeAsync<bool>("yoloInterop.loadModel", "fdi", "models/teeth_fdi_seg.onnx");
                     await JS.InvokeAsync<bool>("yoloInterop.loadModel", "disease", "models/disease_seg.onnx");
                     _modelsLoaded = true;
+                    _statusMessage = null;
                 }
                 catch (JSException ex)
                 {
-                    Console.WriteLine($"Error loading models: {ex.Message}");
+                    _errorMessage = $"Error loading models: {ex.Message}";
+                    _statusMessage = null;
+                    Console.WriteLine(_errorMessage);
                 }
                 StateHasChanged();
             }
@@ -44,13 +49,16 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         private async Task OnFileSelected()
         {
             _results.Clear();
+            _errorMessage = null;
             try
             {
                 _imageLoaded = await JS.InvokeAsync<bool>("yoloInterop.drawFileToCanvas", _fileInput, _canvas);
             }
             catch (JSException ex)
             {
-                Console.WriteLine($"Error loading models: {ex.Message}");
+                _imageLoaded = false;
+                _errorMessage = $"Error loading radiograph image: {ex.Message}";
+                Console.WriteLine(_errorMessage);
             }
         }
 
@@ -59,6 +67,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             if (!_modelsLoaded || !_imageLoaded) return;
 
             _busy = true;
+            _errorMessage = null;
             try
             {
                 const int fdiInputSize = 640;
@@ -84,7 +93,8 @@ namespace com.maddentist.dentalAI.WebUI.Pages
             }
             catch (JSException ex)
             {
-                Console.WriteLine($"Error loading models: {ex.Message}");
+                _errorMessage = $"Error running analysis: {ex.Message}";
+                Console.WriteLine(_errorMessage);
             }
             finally
             {
@@ -99,6 +109,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
         {
             // Keep only the single highest-confidence detection per FDI number
             var bestToothByFdi = teeth
+                .Where(t => t.ClassId >= 0 && t.ClassId < FdiClasses.Length)
                 .GroupBy(t => t.ClassId)
                 .ToDictionary(g => FdiClasses[g.Key], g => g.OrderByDescending(t => t.Score).First());
 
@@ -121,7 +132,7 @@ namespace com.maddentist.dentalAI.WebUI.Pages
                 }
 
                 var matched = diseases
-                    .Where(d => ComputeIoU(t, d) >= minIoU)
+                    .Where(d => d.ClassId >= 0 && d.ClassId < DiseaseClasses.Length && ComputeIoU(t, d) >= minIoU)
                     .OrderByDescending(d => d.Score)
                     .Select(d => $"{DiseaseClasses[d.ClassId]} ({d.Score:P0})")
                     .ToList();

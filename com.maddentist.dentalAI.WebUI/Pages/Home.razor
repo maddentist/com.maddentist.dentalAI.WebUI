@@ -9,6 +9,16 @@
     @(_busy ? "Analyzing..." : "Analyze Radiograph")
 </button>
 
+@if (!string.IsNullOrEmpty(_statusMessage))
+{
+    <p style="margin-top: 8px; color: #666;">@_statusMessage</p>
+}
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <p style="margin-top: 8px; color: #FF3B30;">@_errorMessage</p>
+}
+
 <div style="margin-top: 12px;">
     <canvas @ref="_canvas" style="max-width: 100%; height: auto; border: 1px solid #444;"></canvas>
 </div>
