@@ -4,20 +4,48 @@ using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Services;
 
+/// <summary>
+/// Orchestrates DentalAI's dual-model ONNX instance-segmentation pipeline via JavaScript interop
+/// (<c>yoloInterop.js</c>) and merges per-tooth FDI detections with dental pathology detections
+/// using axis-aligned bounding-box Intersection-over-Union (IoU) overlap.
+/// </summary>
+/// <param name="js">Blazor JavaScript runtime used to drive ONNX Runtime Web and canvas operations.</param>
+/// <param name="loc">Localization service used for progress status messages and user-facing error messages.</param>
 public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService loc) : IDentalInferenceService
 {
+    /// <summary>Session cache key in <c>yoloInterop.js</c> for the 32-class FDI tooth segmentation model.</summary>
     private const string FdiModelKey = "fdi";
+
+    /// <summary>Session cache key in <c>yoloInterop.js</c> for the 4-class dental pathology segmentation model.</summary>
     private const string DiseaseModelKey = "disease";
+
+    /// <summary>Relative URL of the static ONNX asset for FDI tooth numbering &amp; contours.</summary>
     private const string FdiModelUrl = "models/teeth_fdi_seg.onnx";
+
+    /// <summary>Relative URL of the static ONNX asset for dental pathology segmentation.</summary>
     private const string DiseaseModelUrl = "models/disease_seg.onnx";
 
+    /// <summary>Fixed square input size expected by <c>teeth_fdi_seg.onnx</c> (must match Kaggle export <c>imgsz=640</c>).</summary>
     private const int FdiInputSize = 640;
-    private const int DiseaseInputSize = 1024; // Must match the imgsz used during ONNX export
+
+    /// <summary>Fixed square input size expected by <c>disease_seg.onnx</c> (must match Kaggle export <c>imgsz=1024</c>).</summary>
+    private const int DiseaseInputSize = 1024;
+
+    /// <summary>Minimum class confidence required to keep a raw YOLO detection candidate.</summary>
     private const float ConfThreshold = 0.25f;
+
+    /// <summary>IoU threshold applied during Non-Maximum Suppression to collapse overlapping predictions.</summary>
     private const float NmsIouThreshold = 0.45f;
+
+    /// <summary>Sigmoid probability cutoff used to binarize decoded YOLO prototype segmentation masks.</summary>
     private const float MaskThreshold = 0.50f;
+
+    /// <summary>Minimum IoU overlap between a tooth box and a pathology box to assign that pathology to the tooth.</summary>
     private const float MergeMinIoU = 0.25f;
 
+    /// <summary>
+    /// Ordered 32 permanent FDI tooth labels matching class indices <c>0..31</c> exported by <c>teeth_fdi_seg.onnx</c>.
+    /// </summary>
     private static readonly string[] FdiClasses =
     [
         "11", "12", "13", "14", "15", "16", "17", "18",
@@ -26,20 +54,29 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         "41", "42", "43", "44", "45", "46", "47", "48"
     ];
 
+    /// <summary>
+    /// Neutral English pathology names matching class indices <c>0..3</c> exported by <c>disease_seg.onnx</c>
+    /// and aligned 1:1 with <see cref="PathologyKind"/>.
+    /// </summary>
     private static readonly string[] DiseaseClasses =
         ["Impacted", "Caries", "Periapical Lesion", "Deep Caries"];
 
+    /// <inheritdoc />
     public bool IsLoaded { get; private set; }
 
+    /// <inheritdoc />
     public async Task EnsureModelsLoadedAsync(Func<string, Task>? onProgress = null)
     {
+        // Fast path: both ONNX sessions are already initialized in JS memory.
         if (IsLoaded) return;
 
         try
         {
+            // Step 1: Load and compile the 32-class FDI tooth segmentation session.
             await ReportAsync(onProgress, loc["Progress_LoadingFdiTeethModel"]);
             await js.InvokeAsync<bool>("yoloInterop.loadModel", FdiModelKey, FdiModelUrl);
 
+            // Step 2: Load and compile the 4-class dental pathology segmentation session.
             await ReportAsync(onProgress, loc["Progress_LoadingPathologyModel"]);
             await js.InvokeAsync<bool>("yoloInterop.loadModel", DiseaseModelKey, DiseaseModelUrl);
 
@@ -51,12 +88,14 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
     }
 
+    /// <inheritdoc />
     public async Task<ImageDimensions?> LoadRadiographToCanvasAsync(
         ElementReference fileInput,
         ElementReference canvas)
     {
         try
         {
+            // JS reads the browser file input, hashes its bytes (SHA-256), and paints the bitmap onto the canvas.
             var dims = await js.InvokeAsync<ImageDimensions?>("yoloInterop.drawFileToCanvas", fileInput, canvas);
             return dims is { Width: > 0, Height: > 0 } ? dims : null;
         }
@@ -66,6 +105,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
     }
 
+    /// <inheritdoc />
     public async Task<ImageDimensions?> LoadRadiographBytesToCanvasAsync(
         byte[] bytes,
         string contentType,
@@ -73,6 +113,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     {
         try
         {
+            // Transfers the raw image byte array to JS to decode via createImageBitmap and draw onto the canvas.
             var dims = await js.InvokeAsync<ImageDimensions?>("yoloInterop.drawBytesToCanvas", canvas, bytes, contentType);
             return dims is { Width: > 0, Height: > 0 } ? dims : null;
         }
@@ -82,10 +123,12 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ToothResult>> AnalyzeRadiographAsync(
         ElementReference canvas,
         Func<string, Task>? onProgress = null)
     {
+        // Guard: ensure ONNX sessions are initialized even if caller skipped preloading.
         if (!IsLoaded)
         {
             await EnsureModelsLoadedAsync(onProgress);
@@ -95,7 +138,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         List<Detection> diseases;
         try
         {
-            // 1. Detect all teeth with FDI numbers + polygon contours
+            // Step 1: Run the 32-class FDI model (class-agnostic NMS ensures one physical tooth = one detection).
             await ReportAsync(onProgress, loc["Progress_DetectingFdiTeeth"]);
             teeth = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
@@ -103,7 +146,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 ConfThreshold, NmsIouThreshold, MaskThreshold
             );
 
-            // 2. Detect pathologies + lesion contours
+            // Step 2: Run the higher-resolution 4-class pathology model (class-aware NMS allows co-occurring findings).
             await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
             diseases = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
@@ -116,20 +159,31 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
             throw new InvalidOperationException(loc.Format("Error_ErrorRunningAnalysis", ex.Message), ex);
         }
 
-        // 3. Merge teeth and pathologies via IoU overlap
+        // Step 3: Fuse FDI teeth and pathology detections into a complete 32-tooth clinical odontogram.
         await ReportAsync(onProgress, loc["Progress_BuildingDentalChart"]);
         return MergeTeethAndDiseases(teeth, diseases, MergeMinIoU);
     }
 
+    /// <summary>
+    /// Safely invokes the optional UI progress callback if supplied.
+    /// </summary>
     private static Task ReportAsync(Func<string, Task>? onProgress, string message) =>
         onProgress is not null ? onProgress(message) : Task.CompletedTask;
 
-    private static List<ToothResult> MergeTeethAndDiseases(
+    /// <summary>
+    /// Builds a deterministic 32-tooth chart by deduplicating FDI tooth predictions to the highest-confidence
+    /// instance per FDI code and attaching any pathology detections whose bounding boxes overlap above
+    /// <paramref name="minIoU"/>.
+    /// </summary>
+    /// <param name="teeth">Raw detections from <c>teeth_fdi_seg.onnx</c>.</param>
+    /// <param name="diseases">Raw detections from <c>disease_seg.onnx</c>.</param>
+    /// <param name="minIoU">Minimum bounding-box IoU required to associate a pathology with a tooth.</param>
+    internal static List<ToothResult> MergeTeethAndDiseases(
         List<Detection> teeth,
         List<Detection> diseases,
         float minIoU)
     {
-        // Keep only the single highest-confidence detection per FDI number
+        // Step 1: Deduplicate tooth detections so each FDI number keeps only its single highest-confidence box.
         var bestToothByFdi = teeth
             .Where(t => t.ClassId >= 0 && t.ClassId < FdiClasses.Length)
             .GroupBy(t => t.ClassId)
@@ -137,6 +191,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
 
         var merged = new List<ToothResult>(FdiClasses.Length);
 
+        // Step 2: Emit one ToothResult for every permanent FDI slot (11..48), marking undetected slots Absent.
         foreach (var fdi in FdiClasses)
         {
             if (!bestToothByFdi.TryGetValue(fdi, out var t))
@@ -154,6 +209,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 continue;
             }
 
+            // Step 3: Match all pathology boxes overlapping this tooth above minIoU, ordered highest confidence first.
             var pathologies = diseases
                 .Where(d => d.ClassId >= 0 && d.ClassId < DiseaseClasses.Length && ComputeIoU(t, d) >= minIoU)
                 .OrderByDescending(d => d.Score)
@@ -177,10 +233,15 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
             ));
         }
 
-        return merged; // Already ordered 11..18, 21..28, 31..38, 41..48
+        // Result is guaranteed to stay in canonical FDI order: 11..18, 21..28, 31..38, 41..48.
+        return merged;
     }
 
-    private static float ComputeIoU(Detection a, Detection b)
+    /// <summary>
+    /// Computes the axis-aligned bounding-box Intersection-over-Union (IoU) ratio in <c>[0..1]</c>
+    /// between two detections.
+    /// </summary>
+    internal static float ComputeIoU(Detection a, Detection b)
     {
         float ix1 = Math.Max(a.X1, b.X1);
         float iy1 = Math.Max(a.Y1, b.Y1);

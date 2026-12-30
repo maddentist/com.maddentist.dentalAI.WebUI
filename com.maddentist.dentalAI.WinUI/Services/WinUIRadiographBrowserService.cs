@@ -7,24 +7,33 @@ using Windows.Storage.FileProperties;
 namespace com.maddentist.dentalAI.WinUI.Services;
 
 /// <summary>
-/// Native local filesystem radiograph browser for WinUI 3 using System.IO and
-/// Windows' hardware-cached Shell thumbnails (no OS modal dialog needed).
+/// Native local filesystem radiograph browser for WinUI 3 using <c>System.IO</c> directory enumeration,
+/// Windows' hardware-cached Shell thumbnails (<see cref="StorageFile.GetThumbnailAsync"/>), and
+/// <see cref="Preferences.Default"/> persistence for remembering the last visited folder.
 /// </summary>
+/// <param name="loc">Localization service used to translate special folder labels (Pictures, Downloads, etc.).</param>
 public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IRadiographBrowserService
 {
+    /// <summary>Supported panoramic radiograph image extensions (case-insensitive).</summary>
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"
     };
 
+    /// <summary>Preference key in <see cref="Preferences.Default"/> storing the last browsed Windows directory.</summary>
     private const string LastFolderPreferenceKey = "LastBrowserFolder";
 
+    /// <summary>In-memory cache of the most recently navigated folder path for instant re-opening.</summary>
     private string? _lastPath;
 
+    /// <inheritdoc />
+    /// <remarks>WinUI has unrestricted access to local drives via quick locations and breadcrumbs, so no root-folder picker is needed.</remarks>
     public bool CanChangeRootFolder => false;
 
+    /// <inheritdoc />
     public Task<bool> IsSupportedAsync() => Task.FromResult(true);
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<BrowserBreadcrumb>> GetQuickLocationsAsync()
     {
         var locations = new List<BrowserBreadcrumb>();
@@ -37,6 +46,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
             }
         }
 
+        // Step 1: Add localized common user folders when they exist on the machine.
         TryAddSpecial(loc["BrowserQuick_Pictures"], Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(userProfile))
@@ -46,6 +56,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         TryAddSpecial(loc["BrowserQuick_Desktop"], Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         TryAddSpecial(loc["BrowserQuick_Documents"], Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
+        // Step 2: Append all ready local/external Windows drives (e.g., "OS (C:)", "Data (D:)").
         foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady))
         {
             var root = drive.RootDirectory.FullName;
@@ -58,8 +69,10 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         return Task.FromResult<IReadOnlyList<BrowserBreadcrumb>>(locations);
     }
 
+    /// <inheritdoc />
     public async Task<BrowserLocation?> OpenInitialAsync()
     {
+        // Prefer the last visited folder (memory or persisted Preferences), falling back to Pictures / UserProfile.
         var savedPath = _lastPath ?? Preferences.Default.Get(LastFolderPreferenceKey, string.Empty);
         if (!string.IsNullOrWhiteSpace(savedPath) && Directory.Exists(savedPath))
         {
@@ -67,24 +80,29 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         }
 
         var quick = await GetQuickLocationsAsync();
-        var startPath = quick.FirstOrDefault()?.Path
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var startPath = quick.Count > 0
+            ? quick[0].Path
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         return await NavigateAsync(startPath);
     }
 
+    /// <inheritdoc />
     public Task<BrowserLocation?> ChooseRootFolderAsync() => OpenInitialAsync();
 
+    /// <inheritdoc />
     public Task<BrowserLocation> NavigateAsync(string path)
     {
+        // Run filesystem enumeration on a background thread so large folders never stutter WebView2.
         return Task.Run(() =>
         {
             var dirInfo = new DirectoryInfo(path);
             if (!dirInfo.Exists)
             {
-                throw new DirectoryNotFoundException($"Folder not found: {path}");
+                throw new DirectoryNotFoundException(loc.Format("Error_FolderNotFound", path));
             }
 
+            // Persist the new location so reopening the browser resumes right here.
             _lastPath = dirInfo.FullName;
             Preferences.Default.Set(LastFolderPreferenceKey, _lastPath);
             var entries = new List<BrowserEntry>();
@@ -117,6 +135,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
                 ));
             }
 
+            // Sort folders before files, then alphabetically (case-insensitive).
             entries.Sort((a, b) =>
             {
                 if (a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
@@ -137,10 +156,12 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         });
     }
 
+    /// <inheritdoc />
     public async Task<string?> GetThumbnailDataUrlAsync(string path)
     {
         try
         {
+            // Leverage the Windows Shell thumbnail cache (240px) rather than decoding full 40-60 MB PNGs.
             var storageFile = await StorageFile.GetFileFromPathAsync(path);
             using var thumb = await storageFile.GetThumbnailAsync(
                 ThumbnailMode.PicturesView,
@@ -163,6 +184,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         }
     }
 
+    /// <inheritdoc />
     public async Task<PickedRadiograph?> ReadImageAsync(string path)
     {
         if (!File.Exists(path)) return null;
@@ -181,6 +203,7 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
         return new PickedRadiograph(Path.GetFileName(path), mime, bytes, path);
     }
 
+    /// <summary>Walks up the parent chain of <paramref name="dir"/> to build root-to-leaf breadcrumb segments.</summary>
     private static List<BrowserBreadcrumb> BuildBreadcrumbs(DirectoryInfo dir)
     {
         var stack = new Stack<BrowserBreadcrumb>();

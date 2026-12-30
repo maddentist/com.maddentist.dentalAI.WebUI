@@ -1,9 +1,33 @@
+/**
+ * @file appInterop.js
+ * Browser-side interop layer for Blazor WebAssembly:
+ *  1. IndexedDB persistence of clinician-edited radiograph annotations and cached study image Blobs.
+ *  2. localStorage persistence of lightweight UI settings (such as language selection).
+ *  3. Browser Fullscreen API integration with automatic fullscreen restoration after OS file pickers.
+ */
+
+/** IndexedDB database name for persisted clinician edits and cached study radiographs. */
 const ANNOTATIONS_DB_NAME = 'dentalai-annotations-db';
+
+/** Object store holding serialized RadiographRecord JSON strings keyed by image SHA-256 hash. */
 const ANNOTATIONS_STORE_NAME = 'records';
+
+/** Object store holding binary radiograph Blob payloads keyed by image SHA-256 hash for reopening studies. */
 const ANNOTATIONS_IMAGE_STORE_NAME = 'images';
 
+/** Cached open IndexedDB connection promise to avoid leaking handles across repeated edits. */
+let annotationsDbPromise = null;
+
+/**
+ * Opens (and caches) the IndexedDB database storing edited study records and images.
+ * Version 2 introduces the separate `images` store so listing summaries never touches large image Blobs.
+ * Resets the cached handle automatically on close or cross-tab versionchange.
+ * @returns {Promise<IDBDatabase>}
+ */
 function openAnnotationsDb() {
-    return new Promise((resolve, reject) => {
+    if (annotationsDbPromise) return annotationsDbPromise;
+
+    annotationsDbPromise = new Promise((resolve, reject) => {
         const req = indexedDB.open(ANNOTATIONS_DB_NAME, 2);
         req.onupgradeneeded = () => {
             if (!req.result.objectStoreNames.contains(ANNOTATIONS_STORE_NAME)) {
@@ -13,12 +37,32 @@ function openAnnotationsDb() {
                 req.result.createObjectStore(ANNOTATIONS_IMAGE_STORE_NAME);
             }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+            const db = req.result;
+            db.onversionchange = () => {
+                db.close();
+                annotationsDbPromise = null;
+            };
+            db.onclose = () => {
+                annotationsDbPromise = null;
+            };
+            resolve(db);
+        };
+        req.onerror = () => {
+            annotationsDbPromise = null;
+            reject(req.error);
+        };
     });
+
+    return annotationsDbPromise;
 }
 
 window.appInterop = {
+    /**
+     * Reads a serialized RadiographRecord JSON string for the given image SHA-256 hash.
+     * @param {string} imageHash Lowercase SHA-256 hex digest of the radiograph bytes.
+     * @returns {Promise<string|null>}
+     */
     async getAnnotationRecord(imageHash) {
         try {
             const db = await openAnnotationsDb();
@@ -33,12 +77,24 @@ window.appInterop = {
         }
     },
 
+    /**
+     * Saves a serialized RadiographRecord JSON string and, on first save for this hash,
+     * caches the currently loaded radiograph Blob from `window.__dentalAiLastImage`
+     * so the study can be reopened from the Pending Modifications dialog across sessions.
+     * @param {string} imageHash Lowercase SHA-256 hex digest of the radiograph bytes.
+     * @param {string} json Serialized RadiographRecord JSON payload.
+     * @param {string|null} fileName Original display filename of the radiograph.
+     * @returns {Promise<void>}
+     */
     async saveAnnotationRecord(imageHash, json, fileName) {
         const db = await openAnnotationsDb();
         await new Promise((resolve, reject) => {
             const tx = db.transaction([ANNOTATIONS_STORE_NAME, ANNOTATIONS_IMAGE_STORE_NAME], 'readwrite');
+
+            // Step 1: Always update the compact JSON annotation record.
             tx.objectStore(ANNOTATIONS_STORE_NAME).put(json, imageHash);
 
+            // Step 2: Cache the binary image Blob once (skip re-writing if already stored for this hash).
             const imgStore = tx.objectStore(ANNOTATIONS_IMAGE_STORE_NAME);
             const lastImg = window.__dentalAiLastImage;
             if (lastImg && lastImg.blob) {
@@ -59,6 +115,11 @@ window.appInterop = {
         });
     },
 
+    /**
+     * Reloads a cached radiograph image Blob from IndexedDB as a byte array matching C# `PickedRadiograph`.
+     * @param {string} imageHash Lowercase SHA-256 hex digest of the study to reopen.
+     * @returns {Promise<{fileName: string, contentType: string, bytes: Uint8Array, sourcePath: null}|null>}
+     */
     async getAnnotationImage(imageHash) {
         try {
             const db = await openAnnotationsDb();
@@ -69,6 +130,7 @@ window.appInterop = {
                 req.onerror = () => reject(req.error);
             });
             if (!entry || !entry.blob) return null;
+
             const bytes = new Uint8Array(await entry.blob.arrayBuffer());
             return {
                 fileName: entry.fileName || 'radiograph.png',
@@ -81,6 +143,11 @@ window.appInterop = {
         }
     },
 
+    /**
+     * Deletes both the annotation JSON record and any cached image Blob for a single study.
+     * @param {string} imageHash Lowercase SHA-256 hex digest of the study to remove.
+     * @returns {Promise<void>}
+     */
     async deleteAnnotationRecord(imageHash) {
         const db = await openAnnotationsDb();
         await new Promise((resolve, reject) => {
@@ -92,6 +159,10 @@ window.appInterop = {
         });
     },
 
+    /**
+     * Returns all stored RadiographRecord JSON strings (without reading the binary `images` store).
+     * @returns {Promise<string[]>}
+     */
     async listAnnotationRecords() {
         try {
             const db = await openAnnotationsDb();
@@ -106,6 +177,10 @@ window.appInterop = {
         }
     },
 
+    /**
+     * Removes every persisted annotation record and cached image Blob from IndexedDB.
+     * @returns {Promise<void>}
+     */
     async clearAnnotationRecords() {
         const db = await openAnnotationsDb();
         await new Promise((resolve, reject) => {
@@ -117,6 +192,11 @@ window.appInterop = {
         });
     },
 
+    /**
+     * Reads a string preference from browser localStorage.
+     * @param {string} key Preference key.
+     * @returns {string|null}
+     */
     getSetting(key) {
         try {
             return localStorage.getItem(key);
@@ -125,18 +205,31 @@ window.appInterop = {
         }
     },
 
+    /**
+     * Writes a string preference to browser localStorage.
+     * @param {string} key Preference key.
+     * @param {string} value Preference value.
+     */
     setSetting(key, value) {
         try {
             localStorage.setItem(key, value);
         } catch {
-            // Ignore storage errors
+            // Ignore storage errors (e.g., private browsing quota restrictions).
         }
     },
 
+    /**
+     * Returns true if the browser document currently has an active fullscreen element.
+     * @returns {boolean}
+     */
     isFullscreen() {
         return !!document.fullscreenElement;
     },
 
+    /**
+     * Toggles browser fullscreen mode on the root HTML document element.
+     * @returns {Promise<boolean>} New fullscreen state.
+     */
     async toggleFullscreen() {
         if (!document.fullscreenElement) {
             await document.documentElement.requestFullscreen();
@@ -146,15 +239,27 @@ window.appInterop = {
         return false;
     },
 
+    /**
+     * Subscribes to DOM fullscreen events and handles a browser quirk where opening an OS
+     * `<input type="file">` dialog exits fullscreen: remembers the prior state and re-enters
+     * fullscreen automatically (or on the next user gesture if the browser revoked activation).
+     * @param {object} dotNetRef Blazor DotNetObjectReference implementing `OnFullscreenChanged(bool)`.
+     * @returns {{ dispose: () => void }} Cleanup handle invoked when the Blazor service disposes.
+     */
     registerFullscreenListener(dotNetRef) {
+        /** Tracks whether fullscreen was active at pointerdown before a file input click fired. */
         let wasFullscreenOnPointerDown = false;
+        /** True while an OS file dialog opened from fullscreen is still in flight. */
         let restoreAfterFilePicker = false;
+        /** True when immediate requestFullscreen() was blocked and awaits the next user click/key. */
         let pendingGestureRestore = false;
 
+        /** Forwards fullscreen state updates to the managed WebFullscreenService instance. */
         const notifyState = (isFullscreen) => {
             dotNetRef.invokeMethodAsync('OnFullscreenChanged', isFullscreen);
         };
 
+        /** Reacts to browser fullscreenchange events while suppressing flicker during file-picker restore. */
         const onFullscreenChange = () => {
             const active = !!document.fullscreenElement;
             if (active) {
@@ -169,8 +274,9 @@ window.appInterop = {
             notifyState(active);
         };
 
+        /** Captures fullscreen state before clicks and executes deferred gesture-based restore if armed. */
         const onPointerDown = (e) => {
-            // If Edge blocked automatic fullscreen restore after the file picker,
+            // If Edge/Chrome blocked automatic fullscreen restore after the file picker,
             // restore it immediately on the user's very next click (unless clicking the exit button).
             if (pendingGestureRestore) {
                 pendingGestureRestore = false;
@@ -192,6 +298,7 @@ window.appInterop = {
             wasFullscreenOnPointerDown = !!document.fullscreenElement;
         };
 
+        /** Completes deferred fullscreen restore on any non-Escape keypress. */
         const onKeyDown = (e) => {
             if (!pendingGestureRestore) return;
             pendingGestureRestore = false;
@@ -207,6 +314,7 @@ window.appInterop = {
             }
         };
 
+        /** Detects clicks on HTML file inputs so we know to restore fullscreen when the OS dialog closes. */
         const onClick = (e) => {
             const target = e.target;
             if (target instanceof HTMLInputElement && target.type === 'file') {
@@ -214,6 +322,7 @@ window.appInterop = {
             }
         };
 
+        /** Attempts immediate fullscreen re-entry; arms gesture-based restore if blocked by browser policy. */
         const tryRestoreFullscreen = () => {
             if (!restoreAfterFilePicker) return;
             restoreAfterFilePicker = false;
@@ -230,6 +339,7 @@ window.appInterop = {
                 });
         };
 
+        /** Restores fullscreen once the OS file picker finishes (file chosen or dialog cancelled). */
         const onFileInputDone = (e) => {
             const target = e.target;
             if (target instanceof HTMLInputElement && target.type === 'file') {

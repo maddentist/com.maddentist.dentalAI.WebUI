@@ -8,8 +8,16 @@ using WinRT.Interop;
 
 namespace com.maddentist.dentalAI.WinUI;
 
+/// <summary>
+/// .NET MAUI / WinUI 3 Blazor Hybrid host bootstrapper.
+/// Removes the native Windows title bar on window creation so the shared Material 3 top bar
+/// acts as custom frameless chrome, and registers native Windows implementations of all SharedUI services.
+/// </summary>
 public static class MauiProgram
 {
+    /// <summary>
+    /// Configures the MAUI application host, native Windows lifecycle hooks, BlazorWebView, and DI services.
+    /// </summary>
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
@@ -19,6 +27,7 @@ public static class MauiProgram
             {
                 events.AddWindows(windows =>
                 {
+                    // Strip the default OS title bar as soon as the native WinUI 3 window handle is created.
                     windows.OnWindowCreated(window =>
                     {
                         var hwnd = WindowNative.GetWindowHandle(window);
@@ -32,11 +41,18 @@ public static class MauiProgram
                 });
             });
 
+        // Register BlazorWebView hosting SharedUI Razor components inside WebView2.
         builder.Services.AddMauiBlazorWebView();
+
+        // Native Windows preferences + .resx localization + local AppDataDirectory annotation store.
         builder.Services.AddSingleton<IAppSettingsService, WinUIAppSettingsService>();
         builder.Services.AddSingleton<ILocalizationService, LocalizationService>();
         builder.Services.AddSingleton<IRadiographAnnotationStore, WinUIRadiographAnnotationStore>();
+
+        // ONNX Runtime Web inference service running inside the embedded WebView2 runtime.
         builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
+
+        // Native AppWindow fullscreen/chrome, FileOpenPicker fallback, and System.IO radiograph browser.
         builder.Services.AddSingleton<IFullscreenService, WinUIFullscreenService>();
         builder.Services.AddSingleton<IRadiographPickerService, WinUIRadiographPickerService>();
         builder.Services.AddSingleton<IRadiographBrowserService, WinUIRadiographBrowserService>();

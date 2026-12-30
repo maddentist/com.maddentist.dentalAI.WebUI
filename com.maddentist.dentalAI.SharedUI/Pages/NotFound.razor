@@ -15,7 +15,12 @@
 </section>
 
 @code {
+    /// <summary>Subscribes to runtime language switches so the 404 message updates live.</summary>
     protected override void OnInitialized() => L.LanguageChanged += OnLanguageChanged;
+
+    /// <summary>Triggers a re-render when the active UI language changes.</summary>
     private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    /// <summary>Unsubscribes from <see cref="ILocalizationService.LanguageChanged"/>.</summary>
     public void Dispose() => L.LanguageChanged -= OnLanguageChanged;
 }
