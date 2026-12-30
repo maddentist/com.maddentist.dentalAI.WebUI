@@ -39,17 +39,7 @@
         </div>
 
         <div class="toolbar-actions">
-            @if (PickerService.UsesNativePicker)
-            {
-                <button type="button"
-                        class="md-btn md-btn-tonal"
-                        @onclick="PickNativeRadiographAsync"
-                        disabled="@_busy">
-                    <span class="material-symbols-rounded">upload_file</span>
-                    <span>@(_imageLoaded ? "Change X-ray" : "Upload X-ray")</span>
-                </button>
-            }
-            else
+            @if (!PickerService.UsesNativePicker)
             {
                 <input id="radiograph-upload"
                        @ref="_fileInput"
@@ -57,12 +47,15 @@
                        accept="image/*"
                        class="sr-only"
                        @onchange="OnFileSelected" />
-
-                <label for="radiograph-upload" class="md-btn md-btn-tonal">
-                    <span class="material-symbols-rounded">upload_file</span>
-                    <span>@(_imageLoaded ? "Change X-ray" : "Upload X-ray")</span>
-                </label>
             }
+
+            <button type="button"
+                    class="md-btn md-btn-tonal"
+                    @onclick="OpenBrowserDialog"
+                    disabled="@_busy">
+                <span class="material-symbols-rounded">photo_library</span>
+                <span>@(_imageLoaded ? "Change X-ray" : "Browse X-rays")</span>
+            </button>
 
             <button type="button"
                     class="md-btn md-btn-filled"
@@ -258,23 +251,13 @@
                 <p class="empty-subtitle">
                     Upload a panoramic dental X-ray to detect FDI tooth numbers, contours, and pathologies locally in your browser.
                 </p>
-                @if (PickerService.UsesNativePicker)
-                {
-                    <button type="button"
-                            class="md-btn md-btn-outlined"
-                            @onclick="PickNativeRadiographAsync"
-                            disabled="@_busy">
-                        <span class="material-symbols-rounded">add_photo_alternate</span>
-                        <span>Select panoramic image</span>
-                    </button>
-                }
-                else
-                {
-                    <label for="radiograph-upload" class="md-btn md-btn-outlined">
-                        <span class="material-symbols-rounded">add_photo_alternate</span>
-                        <span>Select panoramic image</span>
-                    </label>
-                }
+                <button type="button"
+                        class="md-btn md-btn-outlined"
+                        @onclick="OpenBrowserDialog"
+                        disabled="@_busy">
+                    <span class="material-symbols-rounded">add_photo_alternate</span>
+                    <span>Select panoramic image</span>
+                </button>
             </div>
         }
     </div>
@@ -395,6 +378,12 @@
         </span>
     </div>
 </section>
+
+<RadiographBrowserDialog @bind-IsOpen="_browserOpen"
+                         OnImageSelected="OnBrowserImageSelectedAsync"
+                         ShowSingleFileFallback="@PickerService.UsesNativePicker"
+                         OnRequestSystemPicker="PickNativeRadiographAsync"
+                         SingleFileInputId="@(PickerService.UsesNativePicker ? null : "radiograph-upload")" />
 
 @code {
     private RenderFragment RenderToothCircle(string fdi, ToothResult? tooth) => __builder =>

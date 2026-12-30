@@ -743,6 +743,10 @@
     justify-content: center;
 }
 
+.workspace-card.is-fullscreen .radiograph-frame.is-hidden {
+    display: none;
+}
+
 .workspace-card.is-fullscreen .radiograph-canvas {
     max-width: 100%;
     max-height: 100%;
@@ -765,8 +769,8 @@
 }
 
 .workspace-card.is-fullscreen .tooth-inspector {
-    height: 54px;
-    margin: 0 14px 6px;
+    height: 46px;
+    margin: 0 14px 4px;
     padding: 0 14px;
     gap: 10px;
     flex-shrink: 0;
@@ -785,7 +789,7 @@
 }
 
 .workspace-card.is-fullscreen .legend-bar {
-    padding: 4px 14px 8px;
+    padding: 2px 14px 8px;
     gap: 8px 14px;
     font-size: 0.75rem;
     flex-shrink: 0;

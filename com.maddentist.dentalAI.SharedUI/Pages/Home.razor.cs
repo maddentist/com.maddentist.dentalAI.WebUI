@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using com.maddentist.dentalAI.SharedUI.Models;
+using com.maddentist.dentalAI.SharedUI.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace com.maddentist.dentalAI.SharedUI.Pages
@@ -28,6 +29,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         private bool _showContours = true;
         private bool _showBoxes = true;
         private bool _showLabels = true;
+        private bool _browserOpen;
         private IReadOnlyList<ToothResult> _results = [];
         private Dictionary<string, ToothResult> _resultsByFdi = [];
 
@@ -178,6 +180,36 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
         }
 
+        private void OpenBrowserDialog() => _browserOpen = true;
+
+        private async Task OnBrowserImageSelectedAsync(PickedRadiograph picked)
+        {
+            _errorMessage = null;
+            _results = [];
+            _resultsByFdi = [];
+            _filter = ToothFilter.All;
+            _selectedFdi = null;
+            _busy = true;
+            try
+            {
+                await UpdateProgressAsync($"Loading {picked.FileName}...");
+                var dims = await InferenceService.LoadRadiographBytesToCanvasAsync(
+                    picked.Bytes, picked.ContentType, _canvas);
+                ApplyLoadedDimensions(dims);
+            }
+            catch (Exception ex)
+            {
+                ApplyLoadedDimensions(null);
+                _errorMessage = ex.Message;
+                Console.WriteLine(_errorMessage);
+            }
+            finally
+            {
+                _busy = false;
+                _busyMessage = null;
+            }
+        }
+
         private async Task PickNativeRadiographAsync()
         {
             _errorMessage = null;
@@ -185,24 +217,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             {
                 var picked = await PickerService.PickRadiographAsync();
                 if (picked is null) return;
-
-                _results = [];
-                _resultsByFdi = [];
-                _filter = ToothFilter.All;
-                _selectedFdi = null;
-                _busy = true;
-                try
-                {
-                    await UpdateProgressAsync($"Loading {picked.FileName}...");
-                    var dims = await InferenceService.LoadRadiographBytesToCanvasAsync(
-                        picked.Bytes, picked.ContentType, _canvas);
-                    ApplyLoadedDimensions(dims);
-                }
-                finally
-                {
-                    _busy = false;
-                    _busyMessage = null;
-                }
+                await OnBrowserImageSelectedAsync(picked);
             }
             catch (Exception ex)
             {
@@ -213,6 +228,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         private async Task OnFileSelected()
         {
+            _browserOpen = false;
             _results = [];
             _resultsByFdi = [];
             _filter = ToothFilter.All;

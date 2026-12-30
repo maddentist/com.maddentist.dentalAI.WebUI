@@ -12,5 +12,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
 builder.Services.AddScoped<IFullscreenService, WebFullscreenService>();
 builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>();
+builder.Services.AddScoped<IRadiographBrowserService, WebRadiographBrowserService>();
 
 await builder.Build().RunAsync();

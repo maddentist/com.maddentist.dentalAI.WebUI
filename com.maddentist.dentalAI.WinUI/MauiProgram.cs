@@ -36,6 +36,7 @@ public static class MauiProgram
         builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
         builder.Services.AddSingleton<IFullscreenService, WinUIFullscreenService>();
         builder.Services.AddSingleton<IRadiographPickerService, WinUIRadiographPickerService>();
+        builder.Services.AddSingleton<IRadiographBrowserService, WinUIRadiographBrowserService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
