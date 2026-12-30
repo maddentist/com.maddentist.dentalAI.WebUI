@@ -44,7 +44,8 @@ public sealed record ToothResult(
     float Y2,
     List<Point2D> Polygon,
     IReadOnlyList<ToothPathology> Pathologies,
-    bool IsModified = false
+    bool IsModified = false,
+    bool IsManualContour = false
 )
 {
     public bool HasGeometry => X2 > X1 && Y2 > Y1;
@@ -57,5 +58,13 @@ public sealed record RadiographRecord(
     int ImageHeight,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<ToothResult> OriginalResults,
-    IReadOnlyList<ToothResult> Results
+    IReadOnlyList<ToothResult> Results,
+    string? SourcePath = null
+);
+
+public sealed record RadiographRecordSummary(
+    string ImageHash,
+    string? FileName,
+    int ModifiedToothCount,
+    DateTimeOffset UpdatedAt
 );

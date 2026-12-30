@@ -337,8 +337,27 @@
   </data>
 
   <!-- Fullscreen Editor Mode -->
+  <data name="Editor_AddTooth" xml:space="preserve">
+    <value>Ajouter une dent</value>
+  </data>
+  <data name="Editor_AddToothTooltip" xml:space="preserve">
+    <value>Tracer le contour d'une dent non détectée sur la radiographie</value>
+  </data>
   <data name="Editor_DoneEditing" xml:space="preserve">
     <value>Terminer</value>
+  </data>
+  <data name="Editor_DrawContour" xml:space="preserve">
+    <value>Tracer contour</value>
+  </data>
+  <data name="Editor_DrawContourTooltip" xml:space="preserve">
+    <value>Tracer ou retracer le contour de cette dent sur la radiographie</value>
+  </data>
+  <data name="Editor_DrawingNewToothPrompt" xml:space="preserve">
+    <value>Nouvelle dent — glissez autour de la dent ou cliquez point par point pour tracer son contour</value>
+  </data>
+  <data name="Editor_DrawingSpecificToothPrompt" xml:space="preserve">
+    <value>Tracé de la dent {0} — glissez autour de la dent ou cliquez point par point pour tracer son contour</value>
+    <comment>{0} = numéro FDI de la dent</comment>
   </data>
   <data name="Editor_EditResults" xml:space="preserve">
     <value>Modifier</value>
@@ -348,6 +367,15 @@
   </data>
   <data name="Editor_FdiSelectAria" xml:space="preserve">
     <value>Réattribuer le numéro FDI de la dent</value>
+  </data>
+  <data name="Editor_FinishContour" xml:space="preserve">
+    <value>Valider</value>
+  </data>
+  <data name="Editor_HideOverlay" xml:space="preserve">
+    <value>Masquer le tracé</value>
+  </data>
+  <data name="Editor_ManualContour" xml:space="preserve">
+    <value>Contour manuel</value>
   </data>
   <data name="Editor_ManualEntry" xml:space="preserve">
     <value>Saisie manuelle</value>
@@ -371,6 +399,9 @@
   <data name="Editor_PathologiesAria" xml:space="preserve">
     <value>Modifier les pathologies de la dent</value>
   </data>
+  <data name="Editor_RedrawContour" xml:space="preserve">
+    <value>Retracer</value>
+  </data>
   <data name="Editor_ResetAll" xml:space="preserve">
     <value>Tout réinitialiser</value>
   </data>
@@ -389,6 +420,15 @@
   <data name="Editor_SelectToothToEdit" xml:space="preserve">
     <value>Mode édition — sélectionnez une dent ou son contour pour modifier son numéro FDI, son statut ou ses pathologies</value>
   </data>
+  <data name="Editor_ShowOverlay" xml:space="preserve">
+    <value>Afficher le tracé</value>
+  </data>
+  <data name="Editor_ToggleOverlayTooltip" xml:space="preserve">
+    <value>Masquer ou afficher le contour et le cadre de la dent sélectionnée</value>
+  </data>
+  <data name="Editor_UndoPoint" xml:space="preserve">
+    <value>Annuler point</value>
+  </data>
   <data name="Editor_ZoomInTooth" xml:space="preserve">
     <value>Zoomer sur la dent</value>
   </data>
@@ -400,6 +440,42 @@
   </data>
   <data name="Tooth_TooltipModifiedSuffix" xml:space="preserve">
     <value>Modifié</value>
+  </data>
+
+  <!-- Pending Modifications Indicator & Dialog -->
+  <data name="Pending_CouldNotReopenFile" xml:space="preserve">
+    <value>Impossible de rouvrir cette radiographie — le fichier d'origine a peut-être été déplacé, renommé ou enregistré avant la prise en charge de la réouverture.</value>
+  </data>
+  <data name="Pending_CountBadge" xml:space="preserve">
+    <value>{0} en attente</value>
+    <comment>{0} = nombre de radiographies avec modifications en attente</comment>
+  </data>
+  <data name="Pending_CountTooltip" xml:space="preserve">
+    <value>{0} radiographie(s) étudiée(s) ont des modifications en attente — cliquez pour consulter</value>
+    <comment>{0} = nombre de radiographies avec modifications en attente</comment>
+  </data>
+  <data name="Pending_DialogSubtitle" xml:space="preserve">
+    <value>{0} radiographie(s) · {1} dent(s) modifiée(s)</value>
+    <comment>{0} = nombre de radiographies, {1} = nombre total de dents modifiées</comment>
+  </data>
+  <data name="Pending_DialogTitle" xml:space="preserve">
+    <value>Modifications en attente</value>
+  </data>
+  <data name="Pending_DiscardAll" xml:space="preserve">
+    <value>Tout supprimer</value>
+  </data>
+  <data name="Pending_DiscardRadiograph" xml:space="preserve">
+    <value>Supprimer les modifications</value>
+  </data>
+  <data name="Pending_ModifiedTeethCount" xml:space="preserve">
+    <value>{0} modifiée(s)</value>
+    <comment>{0} = nombre de dents modifiées sur une radiographie</comment>
+  </data>
+  <data name="Pending_OpenStudy" xml:space="preserve">
+    <value>Ouvrir cette étude</value>
+  </data>
+  <data name="Pending_UnnamedRadiograph" xml:space="preserve">
+    <value>Radiographie sans nom</value>
   </data>
 
   <!-- Not Found Page -->

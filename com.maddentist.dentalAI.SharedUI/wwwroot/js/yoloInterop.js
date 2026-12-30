@@ -56,6 +56,12 @@ window.yoloInterop = {
             // Best-effort content hash
         }
 
+        window.__dentalAiLastImage = {
+            blob: file,
+            contentType: file.type || 'image/png',
+            fileName: file.name || null
+        };
+
         const bitmap = await createImageBitmap(file);
         const width = bitmap.width;
         const height = bitmap.height;
@@ -73,6 +79,11 @@ window.yoloInterop = {
         if (!bytes || bytes.length === 0) return null;
 
         const blob = new Blob([bytes], { type: mimeType || 'image/png' });
+        window.__dentalAiLastImage = {
+            blob,
+            contentType: mimeType || 'image/png',
+            fileName: null
+        };
         const bitmap = await createImageBitmap(blob);
         const width = bitmap.width;
         const height = bitmap.height;

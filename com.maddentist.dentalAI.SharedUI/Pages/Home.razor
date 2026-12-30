@@ -1,9 +1,10 @@
 ﻿@page "/"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject IDentalInferenceService InferenceService
 @inject IRadiographPickerService PickerService
 @inject IRadiographAnnotationStore AnnotationStore
 @inject ILocalizationService L
+@inject IJSRuntime JS
 
 @if (IsPageBusy)
 {
@@ -61,6 +62,18 @@
 
             @if (IsFullscreen)
             {
+                @if (IsEditorActive && HasAbsentTeeth && !_isDrawingContour)
+                {
+                    <button type="button"
+                            class="md-btn md-btn-tonal md-btn-compact"
+                            title="@L["Editor_AddToothTooltip"]"
+                            @onclick="StartAddToothDrawing"
+                            disabled="@_busy">
+                        <span class="material-symbols-rounded">draw</span>
+                        <span>@L["Editor_AddTooth"]</span>
+                    </button>
+                }
+
                 @if (IsEditorActive && HasModifications)
                 {
                     <button type="button"
@@ -75,7 +88,7 @@
 
                 <button type="button"
                         class="md-btn @(IsEditorActive ? "md-btn-filled edit-active-btn" : "md-btn-outlined") md-btn-compact"
-                        @onclick="ToggleEditMode"
+                        @onclick="ToggleEditModeAsync"
                         aria-pressed="@IsEditorActive"
                         disabled="@(_results.Count == 0 || _busy)">
                     <span class="material-symbols-rounded">@(IsEditorActive ? "check" : "edit")</span>
@@ -219,7 +232,7 @@
 
                 @if (_results.Count > 0 && _imageWidth > 0 && _imageHeight > 0)
                 {
-                    <svg class="radiograph-overlay"
+                    <svg class="radiograph-overlay @(_isDrawingContour ? "is-drawing-underlay" : "")"
                          viewBox="0 0 @_imageWidth @_imageHeight"
                          preserveAspectRatio="xMidYMid meet"
                          aria-label="@L["Home_PanoramicAnalysis"]">
@@ -234,13 +247,14 @@
                             var zoomScale = zoomed ? CurrentZoomScale : 1f;
                             var fontSize = zoomed ? OverlayFontSize / MathF.Sqrt(zoomScale) : OverlayFontSize;
                             var strokeW = zoomed
-                                ? MathF.Max(0.8f, (OverlayStrokeWidth * 0.65f) / zoomScale)
+                                ? MathF.Max(1.4f, (OverlayStrokeWidth * 1.15f) / zoomScale)
                                 : (isSelected ? OverlayStrokeWidth * 1.75f : OverlayStrokeWidth);
-                            var strokeDash = zoomed ? $"{F(strokeW * 0.35f)} {F(strokeW * 2.4f)}" : null;
+                            var strokeDash = zoomed ? $"{F(strokeW * 0.7f)} {F(strokeW * 2.0f)}" : null;
                             var strokeCap = zoomed ? "round" : null;
-                            var strokeOpacity = zoomed ? "0.78" : "0.92";
-                            var showContourForTooth = _showContours && t.Polygon.Count >= 3 && (!zoomed || isSelected);
-                            var showBoxForTooth = _showBoxes && (!zoomed || isSelected);
+                            var strokeOpacity = "0.92";
+                            var hideForEdit = IsEditorActive && !_isDrawingContour && _hideEditingOverlay;
+                            var showContourForTooth = _showContours && !hideForEdit && t.Polygon.Count >= 3 && (!zoomed || isSelected);
+                            var showBoxForTooth = _showBoxes && !hideForEdit && (!zoomed || isSelected);
                             var badgeH = fontSize * 1.45f;
                             var badgeW = EstimateBadgeWidth(label, t.IsModified, fontSize);
                             var badgeX = MathF.Min(t.X1, MathF.Max(0f, _imageWidth - badgeW));
@@ -297,19 +311,46 @@
                         }
                     </svg>
                 }
+
+                @if (_isDrawingContour && _imageWidth > 0 && _imageHeight > 0)
+                {
+                    <svg @ref="_drawSvg"
+                         class="contour-draw-layer"
+                         viewBox="0 0 @_imageWidth @_imageHeight"
+                         preserveAspectRatio="xMidYMid meet"
+                         aria-label="@L["Editor_DrawContour"]">
+                    </svg>
+                }
             </div>
         </div>
 
-        @if (CanZoomSelectedTooth)
+        @if (CanToggleEditingOverlay || CanZoomSelectedTooth)
         {
-            <button type="button"
-                    class="stage-zoom-btn"
-                    title="@L["Editor_ZoomToggleTooltip"]"
-                    aria-pressed="@IsZoomedOnTooth"
-                    @onclick="ToggleEditorZoom">
-                <span class="material-symbols-rounded">@(IsZoomedOnTooth ? "zoom_out" : "zoom_in")</span>
-                <span>@(IsZoomedOnTooth ? $"{L["Editor_ZoomOutFull"]} ({CurrentZoomScale:0.0}×)" : L["Editor_ZoomInTooth"])</span>
-            </button>
+            <div class="stage-floating-controls">
+                @if (CanToggleEditingOverlay)
+                {
+                    <button type="button"
+                            class="stage-zoom-btn @(_hideEditingOverlay ? "is-active" : "")"
+                            title="@L["Editor_ToggleOverlayTooltip"]"
+                            aria-pressed="@_hideEditingOverlay"
+                            @onclick="ToggleHideEditingOverlay">
+                        <span class="material-symbols-rounded">@(_hideEditingOverlay ? "visibility" : "visibility_off")</span>
+                        <span>@(_hideEditingOverlay ? L["Editor_ShowOverlay"] : L["Editor_HideOverlay"])</span>
+                    </button>
+                }
+
+                @if (CanZoomSelectedTooth)
+                {
+                    <button type="button"
+                            class="stage-zoom-btn"
+                            title="@L["Editor_ZoomToggleTooltip"]"
+                            aria-pressed="@IsZoomedOnTooth"
+                            @onclick="ToggleEditorZoom">
+                        <span class="material-symbols-rounded">@(IsZoomedOnTooth ? "zoom_out" : "zoom_in")</span>
+                        <span>@(IsZoomedOnTooth ? $"{L["Editor_ZoomOutFull"]} ({CurrentZoomScale:0.0}×)" : L["Editor_ZoomInTooth"])</span>
+                    </button>
+                }
+            </div>
         }
 
         @if (!_imageLoaded)
@@ -359,8 +400,42 @@
     </div>
 
     <!-- Selected Tooth Inspector / Fullscreen Inline Editor Strip -->
-    <div class="tooth-inspector @(SelectedTooth is null ? "is-empty" : "") @(IsEditorActive ? "is-editing" : "")">
-        @if (IsEditorActive && SelectedTooth is { } editTooth)
+    <div class="tooth-inspector @(SelectedTooth is null && !_isDrawingContour ? "is-empty" : "") @(IsEditorActive ? "is-editing" : "") @(_isDrawingContour ? "is-drawing" : "")">
+        @if (IsEditorActive && _isDrawingContour)
+        {
+            <div class="inspector-placeholder editor-prompt">
+                <span class="material-symbols-rounded" aria-hidden="true">draw</span>
+                <span>
+                    @(_drawingTargetFdi is not null
+                        ? L.Format("Editor_DrawingSpecificToothPrompt", _drawingTargetFdi)
+                        : L["Editor_DrawingNewToothPrompt"])
+                </span>
+            </div>
+
+            <div class="editor-actions">
+                <button type="button"
+                        class="md-btn md-btn-outlined editor-reset-btn"
+                        disabled="@(_draftPointCount == 0)"
+                        @onclick="UndoDraftPointAsync">
+                    <span class="material-symbols-rounded">undo</span>
+                    <span>@L["Editor_UndoPoint"]</span>
+                </button>
+                <button type="button"
+                        class="md-btn md-btn-filled editor-reset-btn"
+                        disabled="@(_draftPointCount < 3)"
+                        @onclick="FinishDraftContourAsync">
+                    <span class="material-symbols-rounded">check</span>
+                    <span>@L["Editor_FinishContour"]</span>
+                </button>
+                <button type="button"
+                        class="md-btn md-btn-outlined editor-reset-btn"
+                        @onclick="CancelContourDrawingAsync">
+                    <span class="material-symbols-rounded">close</span>
+                    <span>@L["Browser_Cancel"]</span>
+                </button>
+            </div>
+        }
+        else if (IsEditorActive && SelectedTooth is { } editTooth)
         {
             <div class="editor-left">
                 <span class="inspector-circle @GetToothToneClass(editTooth) @(editTooth.IsModified ? "is-modified" : "")">
@@ -437,6 +512,13 @@
 
             <div class="editor-actions">
                 <button type="button"
+                        class="md-btn md-btn-tonal editor-reset-btn"
+                        title="@L["Editor_DrawContourTooltip"]"
+                        @onclick="() => StartDrawContourForTooth(editTooth.Fdi)">
+                    <span class="material-symbols-rounded">draw</span>
+                    <span>@(editTooth.HasGeometry ? L["Editor_RedrawContour"] : L["Editor_DrawContour"])</span>
+                </button>
+                <button type="button"
                         class="md-btn md-btn-outlined editor-reset-btn"
                         title="@L["Editor_ResetToothTooltip"]"
                         disabled="@(!editTooth.IsModified)"
@@ -503,7 +585,14 @@
                 {
                     @if (selected.HasGeometry)
                     {
-                        <span>@L["Tooth_ToothConfidence"] <strong>@selected.ToothScore.ToString("P0")</strong></span>
+                        @if (selected.IsManualContour)
+                        {
+                            <span>@L["Editor_ManualContour"]</span>
+                        }
+                        else
+                        {
+                            <span>@L["Tooth_ToothConfidence"] <strong>@selected.ToothScore.ToString("P0")</strong></span>
+                        }
                         <span>@L["Tooth_ContourPoints"] <strong>@selected.Polygon.Count</strong></span>
                     }
                     else
@@ -588,7 +677,7 @@
         var isSelected = _selectedFdi == tooth.Fdi;
         var isDimmed = !MatchesFilter(tooth);
         var baseTooltip = tooth.IsPresent
-            ? L.Format("Tooth_TooltipPresent", tooth.Fdi, L.GetToothStatusText(tooth), tooth.HasGeometry ? tooth.ToothScore.ToString("P0") : L["Editor_ManualShort"])
+            ? L.Format("Tooth_TooltipPresent", tooth.Fdi, L.GetToothStatusText(tooth), tooth.HasGeometry && !tooth.IsManualContour ? tooth.ToothScore.ToString("P0") : L["Editor_ManualShort"])
             : L.Format("Tooth_TooltipAbsent", tooth.Fdi);
         var tooltip = tooth.IsModified
             ? $"{baseTooltip} · {L["Tooth_TooltipModifiedSuffix"]}"

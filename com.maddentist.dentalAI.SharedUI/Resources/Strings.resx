@@ -347,8 +347,27 @@
   </data>
 
   <!-- Fullscreen Editor Mode -->
+  <data name="Editor_AddTooth" xml:space="preserve">
+    <value>Add tooth</value>
+  </data>
+  <data name="Editor_AddToothTooltip" xml:space="preserve">
+    <value>Draw the contour of an undetected tooth on the radiograph</value>
+  </data>
   <data name="Editor_DoneEditing" xml:space="preserve">
     <value>Done editing</value>
+  </data>
+  <data name="Editor_DrawContour" xml:space="preserve">
+    <value>Draw contour</value>
+  </data>
+  <data name="Editor_DrawContourTooltip" xml:space="preserve">
+    <value>Draw or redraw this tooth's contour on the radiograph</value>
+  </data>
+  <data name="Editor_DrawingNewToothPrompt" xml:space="preserve">
+    <value>Draw new tooth — drag around the tooth or click points to trace its contour</value>
+  </data>
+  <data name="Editor_DrawingSpecificToothPrompt" xml:space="preserve">
+    <value>Drawing Tooth {0} — drag around the tooth or click points to trace its contour</value>
+    <comment>{0} = FDI tooth number</comment>
   </data>
   <data name="Editor_EditResults" xml:space="preserve">
     <value>Edit</value>
@@ -358,6 +377,15 @@
   </data>
   <data name="Editor_FdiSelectAria" xml:space="preserve">
     <value>Reassign FDI tooth number</value>
+  </data>
+  <data name="Editor_FinishContour" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Editor_HideOverlay" xml:space="preserve">
+    <value>Hide overlay</value>
+  </data>
+  <data name="Editor_ManualContour" xml:space="preserve">
+    <value>Manual contour</value>
   </data>
   <data name="Editor_ManualEntry" xml:space="preserve">
     <value>Manual entry</value>
@@ -381,6 +409,9 @@
   <data name="Editor_PathologiesAria" xml:space="preserve">
     <value>Toggle tooth pathologies</value>
   </data>
+  <data name="Editor_RedrawContour" xml:space="preserve">
+    <value>Redraw</value>
+  </data>
   <data name="Editor_ResetAll" xml:space="preserve">
     <value>Reset all</value>
   </data>
@@ -399,6 +430,15 @@
   <data name="Editor_SelectToothToEdit" xml:space="preserve">
     <value>Editor mode — select a tooth circle or radiograph overlay to edit FDI number, status, or pathologies</value>
   </data>
+  <data name="Editor_ShowOverlay" xml:space="preserve">
+    <value>Show overlay</value>
+  </data>
+  <data name="Editor_ToggleOverlayTooltip" xml:space="preserve">
+    <value>Hide or show contour and bounding box for the selected tooth</value>
+  </data>
+  <data name="Editor_UndoPoint" xml:space="preserve">
+    <value>Undo point</value>
+  </data>
   <data name="Editor_ZoomInTooth" xml:space="preserve">
     <value>Zoom to tooth</value>
   </data>
@@ -410,6 +450,42 @@
   </data>
   <data name="Tooth_TooltipModifiedSuffix" xml:space="preserve">
     <value>Modified</value>
+  </data>
+
+  <!-- Pending Modifications Indicator & Dialog -->
+  <data name="Pending_CouldNotReopenFile" xml:space="preserve">
+    <value>Could not reopen this radiograph — the original file may have been moved, renamed, or saved before reopen support was added.</value>
+  </data>
+  <data name="Pending_CountBadge" xml:space="preserve">
+    <value>{0} pending</value>
+    <comment>{0} = number of studied radiographs with pending modifications</comment>
+  </data>
+  <data name="Pending_CountTooltip" xml:space="preserve">
+    <value>{0} studied radiograph(s) have pending modifications — click to review</value>
+    <comment>{0} = number of studied radiographs with pending modifications</comment>
+  </data>
+  <data name="Pending_DialogSubtitle" xml:space="preserve">
+    <value>{0} radiograph(s) · {1} modified tooth/teeth</value>
+    <comment>{0} = radiograph count, {1} = total modified teeth count</comment>
+  </data>
+  <data name="Pending_DialogTitle" xml:space="preserve">
+    <value>Pending Modifications</value>
+  </data>
+  <data name="Pending_DiscardAll" xml:space="preserve">
+    <value>Discard all</value>
+  </data>
+  <data name="Pending_DiscardRadiograph" xml:space="preserve">
+    <value>Discard modifications</value>
+  </data>
+  <data name="Pending_ModifiedTeethCount" xml:space="preserve">
+    <value>{0} modified</value>
+    <comment>{0} = number of modified teeth on a radiograph</comment>
+  </data>
+  <data name="Pending_OpenStudy" xml:space="preserve">
+    <value>Open this study</value>
+  </data>
+  <data name="Pending_UnnamedRadiograph" xml:space="preserve">
+    <value>Unnamed radiograph</value>
   </data>
 
   <!-- Not Found Page -->
