@@ -159,12 +159,19 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 ConfThreshold, NmsIouThreshold, MaskThreshold
             );
 
-            // Step 2: Run the higher-resolution 4-class pathology model (class-aware NMS allows co-occurring findings).
+            // Step 2: Load synced per-pathology optimal F1 thresholds (falling back cleanly to ConfThreshold)
+            // and run the higher-resolution 4-class pathology model (class-aware multi-label NMS).
+            var modelInfo = await GetModelInfoAsync();
+            var diseaseConfThresholds = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(
+                modelInfo.DiseaseReport,
+                DiseaseClasses,
+                ConfThreshold);
+
             await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
             diseases = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
                 DiseaseModelKey, canvas, DiseaseInputSize, DiseaseClasses.Length,
-                ConfThreshold, NmsIouThreshold, MaskThreshold
+                ConfThreshold, NmsIouThreshold, MaskThreshold, diseaseConfThresholds
             );
         }
         catch (JSException ex)

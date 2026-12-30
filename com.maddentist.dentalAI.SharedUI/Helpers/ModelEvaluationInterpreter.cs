@@ -223,6 +223,56 @@ public static class ModelEvaluationInterpreter
             .ToList();
     }
 
+    /// <summary>Default minimum allowed per-class confidence threshold after safety clamping.</summary>
+    public const float MinSafeConfThreshold = 0.10f;
+
+    /// <summary>Default maximum allowed per-class confidence threshold after safety clamping.</summary>
+    public const float MaxSafeConfThreshold = 0.75f;
+
+    /// <summary>
+    /// Resolves an ordered per-class confidence threshold array matching <paramref name="classNames"/>
+    /// from an evaluation report's <see cref="ModelEvalReport.OptimalConfThresholds"/>.
+    /// Each threshold is clamped to [<paramref name="minThreshold"/>, <paramref name="maxThreshold"/>]
+    /// so noisy validation curves can never disable a class or flood the chart with false positives.
+    /// Missing reports or classes fall back cleanly to <paramref name="defaultThreshold"/>.
+    /// </summary>
+    /// <param name="report">Optional evaluation report (e.g., <c>disease_eval_report.json</c>).</param>
+    /// <param name="classNames">Ordered class names aligned with model output class indices <c>0..N-1</c>.</param>
+    /// <param name="defaultThreshold">Fallback confidence threshold used when a class has no valid entry.</param>
+    /// <param name="minThreshold">Inclusive lower safety clamp.</param>
+    /// <param name="maxThreshold">Inclusive upper safety clamp.</param>
+    /// <returns>Float array of length <c>classNames.Count</c> ready to pass into <c>yoloInterop.detectAndSegmentFromCanvas</c>.</returns>
+    public static float[] ResolvePerClassConfThresholds(
+        ModelEvalReport? report,
+        IReadOnlyList<string> classNames,
+        float defaultThreshold = 0.25f,
+        float minThreshold = MinSafeConfThreshold,
+        float maxThreshold = MaxSafeConfThreshold)
+    {
+        ArgumentNullException.ThrowIfNull(classNames);
+
+        var safeDefault = Math.Clamp(defaultThreshold, minThreshold, maxThreshold);
+        var resolved = new float[classNames.Count];
+        var thresholds = report?.OptimalConfThresholds;
+
+        for (int i = 0; i < classNames.Count; i++)
+        {
+            if (thresholds is not null
+                && thresholds.TryGetValue(classNames[i], out var entry)
+                && entry.BestConf is double rawConf
+                && double.IsFinite(rawConf))
+            {
+                resolved[i] = Math.Clamp((float)rawConf, minThreshold, maxThreshold);
+            }
+            else
+            {
+                resolved[i] = safeDefault;
+            }
+        }
+
+        return resolved;
+    }
+
     /// <summary>
     /// Returns all pathology classes present in a disease evaluation report in canonical clinical order
     /// (<c>Impacted</c>, <c>Caries</c>, <c>Periapical Lesion</c>, <c>Deep Caries</c>).

@@ -151,4 +151,53 @@ public sealed class ModelEvaluationInterpreterTests
         Assert.Equal(new DateTimeOffset(2026, 12, 30, 23, 30, 0, TimeSpan.Zero), resolved.Value);
         Assert.Null(ModelEvaluationInterpreter.ResolveTrainingDateUtc(null, null, null));
     }
+
+    /// <summary>
+    /// Verifies per-class confidence threshold resolution maps each pathology in order, clamps
+    /// extreme validation outliers into safe bounds, and falls back to default when absent.
+    /// </summary>
+    [Fact]
+    public void ResolvePerClassConfThresholds_MapsClampsAndFallsBackCleanly()
+    {
+        string[] diseaseClasses = ["Impacted", "Caries", "Periapical Lesion", "Deep Caries"];
+
+        // Null report falls back cleanly to uniform default threshold.
+        var fallback = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(null, diseaseClasses, 0.25f);
+        Assert.Equal([0.25f, 0.25f, 0.25f, 0.25f], fallback);
+
+        // Realistic v8 disease report values pass through unmodified within [0.10, 0.75].
+        var realisticReport = new ModelEvalReport
+        {
+            Pipeline = "disease",
+            OptimalConfThresholds = new Dictionary<string, ClassThresholdInfo>
+            {
+                ["Impacted"] = new() { BestConf = 0.6066 },
+                ["Caries"] = new() { BestConf = 0.1562 },
+                ["Periapical Lesion"] = new() { BestConf = 0.2172 },
+                ["Deep Caries"] = new() { BestConf = 0.2603 }
+            }
+        };
+        var resolved = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(realisticReport, diseaseClasses, 0.25f);
+        Assert.Equal(0.6066f, resolved[0], 4);
+        Assert.Equal(0.1562f, resolved[1], 4);
+        Assert.Equal(0.2172f, resolved[2], 4);
+        Assert.Equal(0.2603f, resolved[3], 4);
+
+        // Extreme outliers and missing/non-finite entries are safely clamped or defaulted.
+        var outlierReport = new ModelEvalReport
+        {
+            Pipeline = "disease",
+            OptimalConfThresholds = new Dictionary<string, ClassThresholdInfo>
+            {
+                ["Impacted"] = new() { BestConf = 0.99 },
+                ["Caries"] = new() { BestConf = 0.01 },
+                ["Periapical Lesion"] = new() { BestConf = double.NaN }
+            }
+        };
+        var clamped = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(outlierReport, diseaseClasses, 0.25f);
+        Assert.Equal(ModelEvaluationInterpreter.MaxSafeConfThreshold, clamped[0], 4);
+        Assert.Equal(ModelEvaluationInterpreter.MinSafeConfThreshold, clamped[1], 4);
+        Assert.Equal(0.25f, clamped[2], 4);
+        Assert.Equal(0.25f, clamped[3], 4);
+    }
 }

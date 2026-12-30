@@ -560,7 +560,7 @@
     <value>Seuil de confiance optimal</value>
   </data>
   <data name="ModelInfo_PathologyConfHint" xml:space="preserve">
-    <value>seuil optimal ~{0}</value>
+    <value>seuil actif ~{0}</value>
     <comment>{0} = pourcentage de confiance formaté</comment>
   </data>
   <data name="ModelInfo_PerPathologyLabel" xml:space="preserve">

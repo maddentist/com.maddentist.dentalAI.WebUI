@@ -168,9 +168,11 @@ window.yoloInterop = {
      * @param {HTMLCanvasElement} canvasElement Source canvas containing the panoramic radiograph.
      * @param {number} inputSize Fixed square ONNX input dimension (`640` for FDI, `1024` for disease).
      * @param {number} numClasses Number of classes in the model output head (`32` for FDI, `4` for disease).
-     * @param {number} confThreshold Minimum class probability threshold.
+     * @param {number} confThreshold Fallback minimum class probability threshold.
      * @param {number} iouThreshold IoU threshold for Non-Maximum Suppression.
      * @param {number} maskThreshold Sigmoid probability cutoff for binarizing segmentation masks.
+     * @param {Array<number>|null} [perClassConfThresholds=null] Optional per-class confidence cutoffs
+     *   indexed `0..numClasses-1` (e.g., optimal F1 cutoffs loaded from `disease_eval_report.json`).
      * @returns {Promise<Array<{classId: number, score: number, x1: number, y1: number, x2: number, y2: number, polygon: Array<{x: number, y: number}>}>>}
      */
     async detectAndSegmentFromCanvas(
@@ -180,7 +182,8 @@ window.yoloInterop = {
         numClasses = 4,
         confThreshold = 0.25,
         iouThreshold = 0.45,
-        maskThreshold = 0.5
+        maskThreshold = 0.5,
+        perClassConfThresholds = null
     ) {
         const session = sessions[modelKey];
         if (!session) {
@@ -237,20 +240,47 @@ window.yoloInterop = {
             const maskW = output1.dims[3];
             const maskArea = maskH * maskW;
 
-            // Step 4: Decode candidate boxes, best class score, mask-space bounds, and 32 mask coefficients.
+            // Step 4: Decode candidate boxes, class scores (honoring per-class cutoffs when supplied),
+            // mask-space bounds, and 32 mask coefficients.
+            // Class-agnostic ("fdi") keeps at most one winning tooth class per anchor;
+            // class-aware ("disease") evaluates each pathology class against its own threshold so
+            // a low-scoring high-threshold class (e.g. Impacted < 0.61) never masks a qualifying
+            // co-occurring class (e.g. Caries >= 0.16) on the same anchor.
+            const classAgnostic = modelKey === 'fdi';
+            const classThresholds = new Float32Array(numClasses);
+            for (let c = 0; c < numClasses; c++) {
+                const custom = Array.isArray(perClassConfThresholds) && c < perClassConfThresholds.length
+                    ? Number(perClassConfThresholds[c])
+                    : NaN;
+                classThresholds[c] = Number.isFinite(custom) ? custom : confThreshold;
+            }
+
             const raw = [];
             for (let i = 0; i < numAnchors; i++) {
-                let bestClass = -1;
-                let bestScore = confThreshold;
+                let matchedClasses = null;
 
-                for (let c = 0; c < numClasses; c++) {
-                    const score = outData[(4 + c) * numAnchors + i];
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestClass = c;
+                if (classAgnostic) {
+                    let bestClass = -1;
+                    let bestScore = -1;
+                    for (let c = 0; c < numClasses; c++) {
+                        const score = outData[(4 + c) * numAnchors + i];
+                        if (score >= classThresholds[c] && score > bestScore) {
+                            bestScore = score;
+                            bestClass = c;
+                        }
                     }
+                    if (bestClass < 0) continue;
+                    matchedClasses = [{ classId: bestClass, score: bestScore }];
+                } else {
+                    for (let c = 0; c < numClasses; c++) {
+                        const score = outData[(4 + c) * numAnchors + i];
+                        if (score >= classThresholds[c]) {
+                            if (!matchedClasses) matchedClasses = [];
+                            matchedClasses.push({ classId: c, score });
+                        }
+                    }
+                    if (!matchedClasses) continue;
                 }
-                if (bestClass < 0) continue;
 
                 const cx = outData[0 * numAnchors + i];
                 const cy = outData[1 * numAnchors + i];
@@ -269,23 +299,26 @@ window.yoloInterop = {
                     coeffs[m] = outData[(4 + numClasses + m) * numAnchors + i];
                 }
 
-                raw.push({
-                    classId: bestClass,
-                    score: bestScore,
-                    x1, y1, x2, y2,
-                    // Precompute integer crop bounds inside prototype mask resolution to minimize work.
-                    mx1: Math.max(0, Math.floor((cx - bw / 2) * (maskW / inputSize))),
-                    my1: Math.max(0, Math.floor((cy - bh / 2) * (maskH / inputSize))),
-                    mx2: Math.min(maskW - 1, Math.ceil((cx + bw / 2) * (maskW / inputSize))),
-                    my2: Math.min(maskH - 1, Math.ceil((cy + bh / 2) * (maskH / inputSize))),
-                    coeffs
-                });
+                // Precompute integer crop bounds inside prototype mask resolution once per anchor.
+                const mx1 = Math.max(0, Math.floor((cx - bw / 2) * (maskW / inputSize)));
+                const my1 = Math.max(0, Math.floor((cy - bh / 2) * (maskH / inputSize)));
+                const mx2 = Math.min(maskW - 1, Math.ceil((cx + bw / 2) * (maskW / inputSize)));
+                const my2 = Math.min(maskH - 1, Math.ceil((cy + bh / 2) * (maskH / inputSize)));
+
+                for (const match of matchedClasses) {
+                    raw.push({
+                        classId: match.classId,
+                        score: match.score,
+                        x1, y1, x2, y2,
+                        mx1, my1, mx2, my2,
+                        coeffs
+                    });
+                }
             }
 
             // Step 5: Non-Maximum Suppression.
             // Class-agnostic for "fdi" (one physical tooth can only have one FDI number);
             // class-aware for "disease" (one tooth may have both Caries and Periapical Lesion).
-            const classAgnostic = modelKey === 'fdi';
             raw.sort((a, b) => b.score - a.score);
             const kept = [];
             for (const d of raw) {
