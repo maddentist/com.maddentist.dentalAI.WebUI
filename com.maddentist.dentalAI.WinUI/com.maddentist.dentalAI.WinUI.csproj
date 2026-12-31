@@ -15,7 +15,10 @@
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 
+    <!-- Unpackaged standalone .exe distribution: bundles the Windows App SDK runtime directly
+         so target machines do not need a separate Windows App Runtime installer or MSIX cert. -->
     <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
@@ -50,6 +53,17 @@
                Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_eval_report.json')"
                Link="wwwroot\models\disease_crop_eval_report.json"
                LogicalName="wwwroot\models\disease_crop_eval_report.json" />
+    <!-- Bundle Apache 2.0 LICENSE and NOTICE files in build and publish folders for distribution compliance -->
+    <None Include="..\LICENSE"
+          Condition="Exists('..\LICENSE')"
+          Link="LICENSE"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\NOTICE"
+          Condition="Exists('..\NOTICE')"
+          Link="NOTICE"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -64,8 +78,9 @@
 
   <!--
     Ensure evaluation report JSONs and optional Tier 2 ONNX models newly downloaded by
-    sync-kaggle-models.ps1 during BeforeBuild are copied into WinUI's output wwwroot\models\
-    folder on the very first build (MSBuild evaluates static MauiAsset Exists() conditions before BeforeBuild).
+    sync-kaggle-models.ps1 during BeforeBuild are copied into WinUI's output and publish
+    wwwroot\models\ folders on the very first build (MSBuild evaluates static MauiAsset
+    Exists() conditions before BeforeBuild).
   -->
   <Target Name="CopySyncedModelJsonAssets" AfterTargets="CopyFilesToOutputDirectory">
     <ItemGroup>
@@ -77,6 +92,18 @@
           DestinationFolder="$(TargetDir)wwwroot\models"
           SkipUnchangedFiles="true"
           Condition="'@(_SyncedOptionalModelFiles)' != ''" />
+  </Target>
+
+  <Target Name="CopySyncedModelJsonAssetsToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <_SyncedOptionalPublishModelFiles Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\*.json" />
+      <_SyncedOptionalPublishModelFiles Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx"
+                                        Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SyncedOptionalPublishModelFiles)"
+          DestinationFolder="$(PublishDir)wwwroot\models"
+          SkipUnchangedFiles="true"
+          Condition="'@(_SyncedOptionalPublishModelFiles)' != ''" />
   </Target>
 
 </Project>
