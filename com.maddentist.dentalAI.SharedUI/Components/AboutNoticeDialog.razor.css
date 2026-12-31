@@ -1,0 +1,518 @@
+/* Material 3 Modal Scrim & Dialog for Clinical Disclaimer, Authorship & Attributions */
+.about-notice-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(10, 16, 16, 0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.about-notice-dialog {
+    width: min(740px, 100%);
+    max-height: min(88vh, 840px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-dialog-shadow);
+}
+
+.about-notice-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+.about-notice-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.about-notice-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.about-notice-title-icon.is-warning {
+    background-color: var(--md-path-caries-container);
+    color: var(--md-path-caries);
+}
+
+.about-notice-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.about-notice-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.license-header-meta {
+    min-width: 0;
+}
+
+.license-header-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.about-notice-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Prominent Clinical & Regulatory Disclaimer Callout */
+.notice-warning-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-path-caries-container);
+    color: var(--md-path-on-caries-container);
+    border: 1px solid color-mix(in srgb, var(--md-path-caries) 55%, transparent);
+}
+
+.notice-warning-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.notice-warning-icon {
+    font-size: 20px;
+    color: var(--md-path-caries);
+    flex-shrink: 0;
+}
+
+.notice-warning-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--md-path-on-caries-container);
+}
+
+.notice-warning-text {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--md-path-on-caries-container);
+}
+
+/* Reusable Material 3 Content Section Card */
+.notice-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.notice-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.notice-section-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.notice-section-icon {
+    font-size: 20px;
+    color: var(--md-sys-color-primary);
+}
+
+.notice-section-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.author-copyright {
+    margin: 0;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.notice-body-text {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Scientific Citations */
+.citation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.citation-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.citation-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.citation-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.citation-text {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Third-Party Software & Asset Attributions */
+.attribution-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.attribution-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.attribution-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.attribution-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.attribution-desc {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.attribution-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Compact External Webpage Icon Link */
+.attribution-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--md-sys-shape-corner-full);
+    color: var(--md-sys-color-on-surface-variant);
+    text-decoration: none;
+    transition: background-color 140ms var(--md-sys-motion-standard), color 140ms var(--md-sys-motion-standard);
+}
+
+.attribution-link-btn .material-symbols-rounded {
+    font-size: 16px;
+}
+
+.attribution-link-btn:hover {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent);
+    color: var(--md-sys-color-primary);
+}
+
+.attribution-link-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* License & Metadata Badges (Static & Interactive Pill Buttons) */
+.license-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: inherit;
+    font-size: 0.71rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.license-pill-btn {
+    cursor: pointer;
+    border-color: color-mix(in srgb, var(--md-sys-color-outline) 35%, transparent);
+    transition:
+        filter 140ms var(--md-sys-motion-standard),
+        border-color 140ms var(--md-sys-motion-standard),
+        box-shadow 140ms var(--md-sys-motion-standard);
+}
+
+.license-pill-btn:hover {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: var(--md-sys-elevation-1);
+    filter: brightness(1.06);
+}
+
+.license-pill-btn:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.license-pill-icon {
+    font-size: 13px;
+}
+
+.license-pill-primary {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.license-pill-nc {
+    background-color: var(--md-sys-color-tertiary-container);
+    color: var(--md-sys-color-on-tertiary-container);
+}
+
+/* License Viewer Sub-View: Action Bar, Loading, Text & Offline Fallback */
+.license-action-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    flex-shrink: 0;
+}
+
+.license-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: transparent;
+    color: var(--md-sys-color-primary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 140ms var(--md-sys-motion-standard), filter 140ms var(--md-sys-motion-standard);
+}
+
+.license-ext-link .material-symbols-rounded {
+    font-size: 16px;
+}
+
+.license-ext-link:hover {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+.license-ext-link-primary {
+    border-color: transparent;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.license-ext-link-primary:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    filter: brightness(1.06);
+}
+
+.license-viewer-body {
+    padding: 14px 20px;
+}
+
+.license-loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 180px;
+    font-size: 0.85rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.license-spinner {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2.5px solid var(--md-sys-color-outline-variant);
+    border-top-color: var(--md-sys-color-primary);
+    animation: license-spin 750ms linear infinite;
+}
+
+@keyframes license-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.license-text-pre {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface);
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.74rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+
+.license-fallback-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.license-fallback-note {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.license-fallback-summary {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface);
+}
+
+.license-fallback-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Footer: Persisted Checkbox & Action Button */
+.about-notice-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+.dont-show-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+    user-select: none;
+}
+
+.dont-show-toggle input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--md-sys-color-primary);
+    cursor: pointer;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .about-notice-dialog {
+        max-height: 92vh;
+    }
+
+    .attribution-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .about-notice-footer {
+        justify-content: flex-end;
+    }
+}

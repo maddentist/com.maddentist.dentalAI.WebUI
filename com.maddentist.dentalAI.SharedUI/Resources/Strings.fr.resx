@@ -615,6 +615,125 @@
     <value>Version locale</value>
   </data>
 
+  <!-- Legal Notice, Authorship & Attributions Dialog -->
+  <data name="About_AcknowledgeButton" xml:space="preserve">
+    <value>J'ai compris</value>
+  </data>
+  <data name="About_AuthorshipSectionTitle" xml:space="preserve">
+    <value>Auteur &amp; Licence</value>
+  </data>
+  <data name="About_CopyrightLine" xml:space="preserve">
+    <value>© {0} Mathieu A. Derbanne, DDS, MS, PhD</value>
+    <comment>{0} = année ou plage d'années de droits d'auteur (ex. 2026 ou 2026-2027)</comment>
+  </data>
+  <data name="About_DentexDatasetCitation" xml:space="preserve">
+    <value>Hamamci, I. E., Er, S., Simsar, E., et al., « DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays », MICCAI 2023 (arXiv:2305.19112) ; et Hamamci, I. E., et al., MICCAI 2023, pp. 389–399 (Springer).</value>
+  </data>
+  <data name="About_DentexDatasetTitle" xml:space="preserve">
+    <value>Jeu de données &amp; benchmark DENTEX</value>
+  </data>
+  <data name="About_DentexWinnerCitation" xml:space="preserve">
+    <value>He, L., Liu, Y., &amp; Wang, L. (sjtu-seiee-426, Shanghai Jiao Tong University), « Integrated Segmentation and Detection Models for Dentex Challenge 2023 », MICCAI 2023 — source d'inspiration de l'architecture en deux étapes de DentalAI (segmentation dentaire suivie de la classification pathologique sur recadrages haute résolution).</value>
+  </data>
+  <data name="About_DentexWinnerTitle" xml:space="preserve">
+    <value>Stratégie en deux étapes — 1re place DENTEX 2023</value>
+  </data>
+  <data name="About_DepBootstrapDesc" xml:space="preserve">
+    <value>Utilitaires CSS de base (Bootstrap Authors)</value>
+  </data>
+  <data name="About_DepDotNetDesc" xml:space="preserve">
+    <value>Environnement applicatif multiplateforme Blazor WebAssembly, .NET MAUI &amp; WinUI 3 (Microsoft)</value>
+  </data>
+  <data name="About_DepGoogleFontsDesc" xml:space="preserve">
+    <value>Typographie Roboto &amp; police d'icônes Material Symbols Rounded (Google)</value>
+  </data>
+  <data name="About_DepOnnxDesc" xml:space="preserve">
+    <value>Moteur d'inférence neuronale local WebGPU / WebAssembly côté client (Microsoft)</value>
+  </data>
+  <data name="About_DepOpenCvDesc" xml:space="preserve">
+    <value>Amélioration du contraste radiographique CLAHE &amp; prétraitement d'images (OpenCV)</value>
+  </data>
+  <data name="About_DepPyTorchDesc" xml:space="preserve">
+    <value>Classifieur pathologique EfficientNet-B2 sur recadrage dentaire &amp; explicabilité Grad-CAM (PyTorch Foundation)</value>
+  </data>
+  <data name="About_DepUltralyticsDesc" xml:space="preserve">
+    <value>Pipeline d'entraînement de segmentation d'instance YOLO11 &amp; export ONNX (Ultralytics)</value>
+  </data>
+  <data name="About_DialogSubtitle" xml:space="preserve">
+    <value>Avertissement clinique, droits d'auteur, licence &amp; attributions</value>
+  </data>
+  <data name="About_DialogTitle" xml:space="preserve">
+    <value>Avertissement, Auteur &amp; Attributions</value>
+  </data>
+  <data name="About_DontShowAgainAtStartup" xml:space="preserve">
+    <value>Ne plus afficher cet avertissement au démarrage</value>
+  </data>
+  <data name="About_LicenseBadge" xml:space="preserve">
+    <value>Licence Apache 2.0</value>
+  </data>
+  <data name="About_LicenseSummary" xml:space="preserve">
+    <value>Le code source de DentalAI est distribué sous licence Apache 2.0 (attribution requise ; fourni « en l'état » sans garantie d'aucune sorte). Les poids de modèles entraînés sur le jeu de données DENTEX restent strictement réservés à la recherche non commerciale (CC BY-NC-SA 4.0) ; les composants d'entraînement Ultralytics YOLO11 sont sous licence AGPL-3.0.</value>
+  </data>
+  <data name="About_OpenNoticeAndAttributions" xml:space="preserve">
+    <value>Avertissement légal, auteur &amp; attributions</value>
+  </data>
+  <data name="About_ScientificSectionTitle" xml:space="preserve">
+    <value>Attributions scientifiques &amp; jeu de données</value>
+  </data>
+  <data name="About_SoftwareSectionTitle" xml:space="preserve">
+    <value>Frameworks, bibliothèques &amp; ressources open source</value>
+  </data>
+  <data name="About_WarningBody" xml:space="preserve">
+    <value>DentalAI est un outil assisté par IA destiné uniquement à l'information et à la recherche. Il ne s'agit pas d'un dispositif médical certifié et il ne doit pas être utilisé à des fins de diagnostic médical ou dentaire lorsque la loi l'interdit. Tous les résultats doivent être vérifiés de manière indépendante par un praticien qualifié.</value>
+  </data>
+  <data name="About_WarningSectionTitle" xml:space="preserve">
+    <value>Avertissement important — Usage diagnostique réglementé</value>
+  </data>
+  <data name="About_BackToNotice" xml:space="preserve">
+    <value>Retour à l'avertissement &amp; attributions</value>
+  </data>
+  <data name="About_ClickToViewLicenseText" xml:space="preserve">
+    <value>Cliquer pour afficher le texte de la licence {0}</value>
+    <comment>{0} = nom de la licence (ex. Licence Apache 2.0, MIT)</comment>
+  </data>
+  <data name="About_LicenseFallbackAgpl3" xml:space="preserve">
+    <value>Licence copyleft forte : un déploiement commercial propriétaire nécessite une licence Ultralytics Enterprise ou la publication intégrale du code source sous AGPL-3.0.</value>
+  </data>
+  <data name="About_LicenseFallbackApache2" xml:space="preserve">
+    <value>Licence open source permissive autorisant l'usage commercial et privé, la modification et la redistribution avec attribution, concession de brevets et clause « en l'état » sans garantie.</value>
+  </data>
+  <data name="About_LicenseFallbackBsd3" xml:space="preserve">
+    <value>Licence permissive à 3 clauses autorisant la redistribution et l'usage commercial sous réserve de conserver l'avis de droits d'auteur, l'exclusion de garantie et la clause de non-approbation.</value>
+  </data>
+  <data name="About_LicenseFallbackCcByNcSa4" xml:space="preserve">
+    <value>Attribution - Pas d'Utilisation Commerciale - Partage dans les Mêmes Conditions 4.0 : autorise la recherche non commerciale avec attribution ; toute utilisation commerciale du jeu de données ou des poids dérivés est interdite sans autorisation distincte.</value>
+  </data>
+  <data name="About_LicenseFallbackMit" xml:space="preserve">
+    <value>Licence open source permissive autorisant l'usage commercial et privé, la modification et la redistribution sous réserve de conserver l'avis de droits d'auteur et de permission.</value>
+  </data>
+  <data name="About_LicenseFetchUnavailable" xml:space="preserve">
+    <value>Impossible de charger le texte intégral de la licence depuis le dépôt SPDX en ligne (hors ligne ou réseau restreint). Un résumé est affiché ci-dessous et vous pouvez ouvrir directement la page officielle de la licence.</value>
+  </data>
+  <data name="About_LoadingLicenseText" xml:space="preserve">
+    <value>Chargement du texte officiel de la licence...</value>
+  </data>
+  <data name="About_OpenOfficialLicensePage" xml:space="preserve">
+    <value>Page officielle de la licence</value>
+  </data>
+  <data name="About_OpenPaperOnArxiv" xml:space="preserve">
+    <value>Ouvrir l'article sur arXiv</value>
+  </data>
+  <data name="About_RetryLoadLicense" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="About_VisitProjectWebpage" xml:space="preserve">
+    <value>Visiter la page de {0}</value>
+    <comment>{0} = nom du projet, du jeu de données ou du framework</comment>
+  </data>
+  <data name="About_VisitWebpage" xml:space="preserve">
+    <value>Visiter le site</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>

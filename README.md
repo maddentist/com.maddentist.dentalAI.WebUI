@@ -1,1 +1,101 @@
-# dentalAI.UI
+# DentalAI — Panoramic FDI & Pathology Segmentation (UI & Inference App)
+
+> [!WARNING]
+> **Clinical & Regulatory Disclaimer:** DentalAI is an AI-assisted tool for **informational and research purposes only**. It is **not a certified medical device** (not CE-marked under EU MDR, not FDA cleared/approved) and **must not be used for medical or dental diagnosis where prohibited by law**. All findings must be independently verified by a licensed dental professional.
+
+**DentalAI** is a Material 3 cross-platform **Blazor WebAssembly** and **.NET MAUI / WinUI 3** desktop application for local, privacy-preserving analysis of panoramic dental radiographs (OPG). All neural network inference runs **100% client-side** via ONNX Runtime Web (WebGPU / WebAssembly)—no radiographs ever leave the user's machine.
+
+Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dentalAI`)](https://github.com/maddentist/dentalAI)**
+
+---
+
+## Key Features
+
+### Two-Stage Local AI Inference Pipeline
+- **Stage 1 — FDI Tooth Segmentation (`teeth_fdi_seg.onnx`, 32 classes):** Detects and segments all 32 permanent teeth (`11`–`18`, `21`–`28`, `31`–`38`, `41`–`48`) with anatomical arch-order post-processing (`ToothArchCorrector`).
+- **Stage 2 — Native-Resolution Tooth-Crop Pathology Classifier (`disease_crop_cls.onnx`, 4 classes):** Inspired by the DENTEX 2023 1st-place two-stage architecture, extracts each detected tooth at native resolution with interproximal/periapical context padding and CLAHE contrast enhancement, then classifies **Impacted**, **Caries**, **Periapical Lesion**, and **Deep Caries** using an EfficientNet-B2 model with **FDI Tooth-Position Conditioning** and **Grad-CAM lesion heatmap** overlays.
+- **Fallback Panoramic Pathology Segmentation (`disease_seg.onnx`):** Seamlessly merges panoramic pathology segmentation masks via IoU overlap when tooth-crop weights are not present.
+
+### Material 3 Clinical Workspace
+- **Split 4-Quadrant Odontogram:** Upper arch (Q1 / Q2) above the radiograph and lower arch (Q4 / Q3) below, color-coded consistently with the .NET-rendered SVG radiograph overlays (contours, bounding boxes, FDI labels, and Grad-CAM lesion heatmaps).
+- **Dark & Light Themes:** Full Material 3 token-driven dark and light color schemes.
+- **Dual Host Support:** Run in any modern browser (**Blazor WebAssembly**) or as a frameless native Windows desktop app (**WinUI 3 / .NET MAUI Blazor Hybrid**).
+- **Built-in Material 3 Radiograph Browser:** Browse local radiograph folders directly inside the app without exiting fullscreen, with remembered last folder and viewport-lazy thumbnail loading.
+
+### Fullscreen Clinician Editor Mode
+- Available in fullscreen mode to review and correct AI findings:
+  - Reassign/swap FDI tooth numbers, toggle Present/Absent status, and toggle pathologies.
+  - Add undetected teeth or redraw contours via hybrid freehand/polygon tracing with automatic anatomical zoom and per-tooth overlay visibility toggle.
+  - Edits persist automatically per radiograph across sessions (**IndexedDB** on WebAssembly, atomic JSON files in `AppDataDirectory\annotations\` on WinUI) with a top-bar **Pending Modifications** badge to review, discard, or reopen modified studies.
+
+### Transparency, Globalization & Licensing
+- **Model Information Dialog:** Displays the synced Kaggle training version, training date, mAP50, precision/recall, per-pathology accuracy bars, and most challenging tooth contours from synced evaluation reports.
+- **Globalization (EN / FR):** Live runtime language switching backed by `.resx` resource files (`Strings.resx`, `Strings.fr.resx`).
+- **Startup Disclaimer & Interactive License Viewer:** Prompts users with the non-diagnostic regulatory notice at launch (with persisted *"Don't show again"* preference), reopenable anytime via the top-bar Info button with clickable SPDX license pills and direct project/dataset webpage links.
+
+---
+
+## Solution Structure
+
+| Project | Purpose |
+| :--- | :--- |
+| [`com.maddentist.dentalAI.SharedUI`](com.maddentist.dentalAI.SharedUI/) | Razor Class Library containing 100% of the shared Material 3 UI (`MainLayout`, `Home`, `RadiographBrowserDialog`, `ModelInfoDialog`, `AboutNoticeDialog`), pure clinical/geometric helpers, `.resx` localizations, ONNX inference orchestration, and shared `wwwroot/` JS/CSS assets. |
+| [`com.maddentist.dentalAI.WebUI`](com.maddentist.dentalAI.WebUI/) | Blazor WebAssembly host (`WebFullscreenService`, `WebRadiographBrowserService` via File System Access API + IndexedDB, `WebRadiographAnnotationStore`, `WebAppSettingsService`, and `wwwroot/models/*.onnx`). |
+| [`com.maddentist.dentalAI.WinUI`](com.maddentist.dentalAI.WinUI/) | .NET MAUI / WinUI 3 Windows desktop host (`net11.0-windows10.0.19041.0`) with custom frameless chrome, native `AppWindow` fullscreen, native `System.IO` radiograph browser, `Preferences.Default` settings, and linked `MauiAsset` ONNX models. |
+| [`com.maddentist.dentalAI.Tests`](com.maddentist.dentalAI.Tests/) | xUnit test suite covering chart editing, tooth anatomy estimation, arch correction, IoU merging, evaluation interpretation, `.resx` key parity, startup notice preferences, copyright formatting, and SPDX license fetching. |
+| [`Directory.Build.targets`](Directory.Build.targets) | Optional `BeforeBuild` MSBuild hook that invokes `../DentalAI.train/sync-kaggle-models.ps1` (5-minute cooldown, offline-safe) to mirror the latest ONNX models and evaluation JSON reports into `WebUI/wwwroot/models/`. |
+
+---
+
+## Getting Started
+
+### Prerequisites
+- **[.NET 11 SDK](https://dotnet.microsoft.com/)**
+- For the WinUI 3 desktop host: Windows 10/11 and the **.NET MAUI** workload (`dotnet workload install maui-windows`).
+- Trained ONNX models placed in `com.maddentist.dentalAI.WebUI/wwwroot/models/`:
+  - `teeth_fdi_seg.onnx` *(required)*
+  - `disease_seg.onnx` *(required)*
+  - `disease_crop_cls.onnx` *(optional Tier 2 tooth-crop pathology classifier)*
+  - Optional evaluation manifests: `models_metadata.json`, `fdi_eval_report.json`, `disease_eval_report.json`, `disease_crop_eval_report.json`
+
+> [!TIP]
+> If the companion `DentalAI.train` repository is checked out alongside `dentalAI.UI` with a valid `kaggle.json` in the workspace root, building `WebUI` or `WinUI` automatically syncs the latest trained models from Kaggle. Pass `-p:SyncKaggleModels=false` to skip remote syncing.
+
+### Build, Run & Test
+
+```powershell
+# Run the full unit test suite (including EN/FR .resx parity checks)
+dotnet test com.maddentist.dentalAI.Tests/com.maddentist.dentalAI.Tests.csproj
+
+# Run the Blazor WebAssembly app locally
+dotnet run --project com.maddentist.dentalAI.WebUI/com.maddentist.dentalAI.WebUI.csproj -p:SyncKaggleModels=false
+
+# Build the WinUI 3 Windows desktop app
+dotnet build com.maddentist.dentalAI.WinUI/com.maddentist.dentalAI.WinUI.csproj -p:SyncKaggleModels=false
+
+# Run strict Roslyn static analysis check (0 warnings expected)
+dotnet build com.maddentist.dentalAI.SharedUI/com.maddentist.dentalAI.SharedUI.csproj -p:AnalysisLevel=latest-recommended
+```
+
+---
+
+## Scientific & Dataset Attributions
+
+- **DENTEX Dataset & Benchmark (`CC BY-NC-SA 4.0`):**
+  [Hugging Face — `ibrahimhamamci/DENTEX`](https://huggingface.co/datasets/ibrahimhamamci/DENTEX)
+  - Hamamci, I. E., Er, S., Simsar, E., et al., *"DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays"*, MICCAI 2023 ([arXiv:2305.19112](https://arxiv.org/abs/2305.19112)).
+  - Hamamci, I. E., et al., *"Diffusion-based hierarchical multi-label object detection to analyze panoramic dental x-rays"*, MICCAI 2023, pp. 389–399 (Springer).
+- **DENTEX 2023 Challenge 1st-Place Two-Stage Strategy (`sjtu-seiee-426`):**
+  - He, L., Liu, Y., & Wang, L., *"Integrated Segmentation and Detection Models for Dentex Challenge 2023"*, Shanghai Jiao Tong University, MICCAI 2023 ([arXiv:2308.14161](https://arxiv.org/abs/2308.14161)).
+
+---
+
+## Authorship & License
+
+**Copyright © 2026 Mathieu A. Derbanne, DDS, MS, PhD**
+
+- **Source code:** Licensed under the **[Apache License, Version 2.0](LICENSE)**. Redistributions and derivative works must preserve the attribution notices in **[NOTICE](NOTICE)**.
+- **Upstream ML model & dataset restrictions:**
+  - Bundled or synced model weights trained on **DENTEX** are derived from a **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** dataset and are strictly restricted to **non-commercial research** unless retrained on commercially licensed or proprietary clinical data.
+  - YOLO11 training pipelines rely on **Ultralytics** (**[AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.en.html)** / Ultralytics Enterprise License).
+- See [NOTICE](NOTICE) for the full list of third-party frameworks, libraries, and asset licenses.

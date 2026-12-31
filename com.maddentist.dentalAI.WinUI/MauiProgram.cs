@@ -44,10 +44,11 @@ public static class MauiProgram
         // Register BlazorWebView hosting SharedUI Razor components inside WebView2.
         builder.Services.AddMauiBlazorWebView();
 
-        // Native Windows preferences + .resx localization + local AppDataDirectory annotation store.
+        // Native Windows preferences + .resx localization + local AppDataDirectory annotation store + license fetcher.
         builder.Services.AddSingleton<IAppSettingsService, WinUIAppSettingsService>();
         builder.Services.AddSingleton<ILocalizationService, LocalizationService>();
         builder.Services.AddSingleton<IRadiographAnnotationStore, WinUIRadiographAnnotationStore>();
+        builder.Services.AddSingleton<ILicenseTextService>(_ => new LicenseTextService());
 
         // ONNX Runtime Web inference service running inside the embedded WebView2 runtime.
         builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
