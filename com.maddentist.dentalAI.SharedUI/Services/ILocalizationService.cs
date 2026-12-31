@@ -61,6 +61,13 @@ public interface ILocalizationService
     string GetQuadrantLabel(string fdi);
 
     /// <summary>
+    /// Returns the full localized anatomical name of a permanent tooth from its two-digit ISO 3950 / FDI code
+    /// (e.g., <c>"Permanent maxillary right first molar"</c> or <c>"Première molaire maxillaire droite permanente"</c>).
+    /// </summary>
+    /// <param name="fdi">Two-digit FDI tooth code (<c>11..48</c>).</param>
+    string GetToothName(string fdi);
+
+    /// <summary>
     /// Restores any previously persisted user language preference from <see cref="IAppSettingsService"/>.
     /// </summary>
     Task InitializeAsync();

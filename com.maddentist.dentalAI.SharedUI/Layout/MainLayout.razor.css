@@ -356,6 +356,50 @@
     color: var(--md-sys-color-on-primary-container);
 }
 
+/* WebAssembly Browser Compatibility Banner */
+.browser-compat-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+}
+
+.browser-compat-banner.is-warning {
+    background-color: var(--md-path-caries-container);
+    color: var(--md-path-on-caries-container);
+    border-bottom-color: var(--md-path-caries);
+}
+
+.browser-compat-banner.is-critical {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    border-bottom-color: var(--md-sys-color-error);
+}
+
+.browser-compat-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.browser-compat-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+
+.browser-compat-close {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    color: inherit;
+}
+
 .md-top-app-bar.is-draggable {
     user-select: none;
     cursor: grab;

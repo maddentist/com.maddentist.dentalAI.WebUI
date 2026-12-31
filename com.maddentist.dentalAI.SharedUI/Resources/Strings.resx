@@ -897,6 +897,247 @@
   <data name="Home_ExportFhirTooltip" xml:space="preserve">
     <value>Export or share odontogram findings as HL7 FHIR R4 JSON</value>
   </data>
+  <data name="Home_Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Home_ShareTooltip" xml:space="preserve">
+    <value>Share or export analysis results (Clinical Summary Sheet or HL7 FHIR JSON)</value>
+  </data>
+  <data name="ShareMenu_ClinicalSummaryDesc" xml:space="preserve">
+    <value>Printable A4 odontogram diagram, findings table &amp; disclaimer (Print / PDF)</value>
+  </data>
+  <data name="ShareMenu_ClinicalSummaryTitle" xml:space="preserve">
+    <value>Clinical Summary Sheet</value>
+  </data>
+  <data name="ShareMenu_FhirDesc" xml:space="preserve">
+    <value>Standards-based HL7 FHIR R4/R5 JSON bundle for EHR &amp; dental software</value>
+  </data>
+  <data name="ShareMenu_FhirTitle" xml:space="preserve">
+    <value>HL7 FHIR JSON</value>
+  </data>
+  <data name="ShareMenu_Label" xml:space="preserve">
+    <value>Share and export options</value>
+  </data>
+
+  <!-- Printable / PDF Clinical Summary Sheet Dialog & Report -->
+  <data name="SummaryReport_ActionsHeading" xml:space="preserve">
+    <value>Print, export or share</value>
+  </data>
+  <data name="SummaryReport_ColConfidence" xml:space="preserve">
+    <value>Confidence / Origin</value>
+  </data>
+  <data name="SummaryReport_ColFdi" xml:space="preserve">
+    <value>FDI</value>
+  </data>
+  <data name="SummaryReport_ColQuadrant" xml:space="preserve">
+    <value>Quadrant</value>
+  </data>
+  <data name="SummaryReport_ColStatus" xml:space="preserve">
+    <value>Clinical Status &amp; Pathologies</value>
+  </data>
+  <data name="SummaryReport_ColTooth" xml:space="preserve">
+    <value>Tooth</value>
+  </data>
+  <data name="SummaryReport_CopiedTextSuccess" xml:space="preserve">
+    <value>Plain-text clinical summary copied to clipboard.</value>
+  </data>
+  <data name="SummaryReport_CopyTextDesc" xml:space="preserve">
+    <value>Copy structured plain-text summary for notes or email</value>
+  </data>
+  <data name="SummaryReport_CopyTextTitle" xml:space="preserve">
+    <value>Copy text summary</value>
+  </data>
+  <data name="SummaryReport_DialogSubtitle" xml:space="preserve">
+    <value>Odontogram diagram, structured findings table, and regulatory notice for archiving or patient communication</value>
+  </data>
+  <data name="SummaryReport_DialogTitle" xml:space="preserve">
+    <value>Clinical Summary Sheet</value>
+  </data>
+  <data name="SummaryReport_DisclaimerHeading" xml:space="preserve">
+    <value>Clinical &amp; Regulatory Disclaimer</value>
+  </data>
+  <data name="SummaryReport_DocumentTitle" xml:space="preserve">
+    <value>Panoramic Radiograph Clinical Summary</value>
+  </data>
+  <data name="SummaryReport_FindingsHeading" xml:space="preserve">
+    <value>Structured Dental Findings</value>
+  </data>
+  <data name="SummaryReport_GeneratedAt" xml:space="preserve">
+    <value>Generated on {0}</value>
+    <comment>{0} = formatted local date and time</comment>
+  </data>
+  <data name="SummaryReport_IncludeAllTeeth" xml:space="preserve">
+    <value>Include all 32 teeth (uncheck for findings &amp; edits only)</value>
+  </data>
+  <data name="SummaryReport_IncludeRadiograph" xml:space="preserve">
+    <value>Include annotated panoramic radiograph</value>
+  </data>
+  <data name="SummaryReport_IncludeUnannotatedRadiograph" xml:space="preserve">
+    <value>Include unannotated radiograph underneath</value>
+  </data>
+  <data name="SummaryReport_NoFindingsNote" xml:space="preserve">
+    <value>No pathological findings or clinician modifications recorded for this study.</value>
+  </data>
+  <data name="SummaryReport_NotesHeading" xml:space="preserve">
+    <value>Clinician / Reference Notes</value>
+  </data>
+  <data name="SummaryReport_NotesPlaceholder" xml:space="preserve">
+    <value>Optional non-identifying note for archiving or patient communication...</value>
+  </data>
+  <data name="SummaryReport_OdontogramHeading" xml:space="preserve">
+    <value>FDI Odontogram (ISO 3950)</value>
+  </data>
+  <data name="SummaryReport_OriginAi" xml:space="preserve">
+    <value>AI ({0})</value>
+    <comment>{0} = formatted percentage confidence</comment>
+  </data>
+  <data name="SummaryReport_OriginClinicianEdited" xml:space="preserve">
+    <value>Clinician-edited</value>
+  </data>
+  <data name="SummaryReport_OriginNotDetected" xml:space="preserve">
+    <value>Not detected</value>
+  </data>
+  <data name="SummaryReport_PageTwoDivider" xml:space="preserve">
+    <value>Page 2 — Structured Dental Findings</value>
+  </data>
+  <data name="SummaryReport_PatientDob" xml:space="preserve">
+    <value>Date of birth</value>
+  </data>
+  <data name="SummaryReport_PatientFamilyName" xml:space="preserve">
+    <value>Family name</value>
+  </data>
+  <data name="SummaryReport_PatientFirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="SummaryReport_PatientId" xml:space="preserve">
+    <value>Identification number</value>
+  </data>
+  <data name="SummaryReport_PatientReportHeading" xml:space="preserve">
+    <value>Patient</value>
+  </data>
+  <data name="SummaryReport_PatientSectionHeading" xml:space="preserve">
+    <value>Patient identification (printed only — never saved)</value>
+  </data>
+  <data name="SummaryReport_PreviewHeading" xml:space="preserve">
+    <value>Live sheet preview</value>
+  </data>
+  <data name="SummaryReport_PrintDesc" xml:space="preserve">
+    <value>Open system Print dialog to print on paper or save as PDF</value>
+  </data>
+  <data name="SummaryReport_PrintTitle" xml:space="preserve">
+    <value>Print / Save as PDF</value>
+  </data>
+  <data name="SummaryReport_RadiographHeading" xml:space="preserve">
+    <value>Annotated Panoramic Radiograph</value>
+  </data>
+  <data name="SummaryReport_SavePdfDesc" xml:space="preserve">
+    <value>Export a vector-sharp A4 .pdf file directly to your computer</value>
+  </data>
+  <data name="SummaryReport_SavePdfSuccess" xml:space="preserve">
+    <value>Saved PDF clinical summary to {0}</value>
+    <comment>{0} = saved PDF file path</comment>
+  </data>
+  <data name="SummaryReport_SavePdfTitle" xml:space="preserve">
+    <value>Save as PDF...</value>
+  </data>
+  <data name="SummaryReport_SharePdfDesc" xml:space="preserve">
+    <value>Send the A4 .pdf summary via the Windows Share sheet</value>
+  </data>
+  <data name="SummaryReport_SharePdfSuccess" xml:space="preserve">
+    <value>Opened Windows Share sheet with PDF summary.</value>
+  </data>
+  <data name="SummaryReport_SharePdfTitle" xml:space="preserve">
+    <value>Share PDF...</value>
+  </data>
+  <data name="SummaryReport_SourceFile" xml:space="preserve">
+    <value>Study: {0}</value>
+    <comment>{0} = radiograph filename</comment>
+  </data>
+  <data name="SummaryReport_StatusClinicianReviewed" xml:space="preserve">
+    <value>Clinician-reviewed ({0} modified)</value>
+    <comment>{0} = count of clinician-modified teeth</comment>
+  </data>
+  <data name="SummaryReport_StatusPreliminaryAi" xml:space="preserve">
+    <value>Preliminary AI analysis (unverified)</value>
+  </data>
+  <data name="SummaryReport_UnannotatedRadiographHeading" xml:space="preserve">
+    <value>Original Panoramic Radiograph (Unannotated)</value>
+  </data>
+
+  <!-- Anatomical Permanent Tooth Names (ISO 3950 / FDI) -->
+  <data name="ToothName_ArchMandibular" xml:space="preserve">
+    <value>mandibular</value>
+  </data>
+  <data name="ToothName_ArchMaxillary" xml:space="preserve">
+    <value>maxillary</value>
+  </data>
+  <data name="ToothName_Fallback" xml:space="preserve">
+    <value>Permanent tooth {0}</value>
+    <comment>{0} = FDI tooth code</comment>
+  </data>
+  <data name="ToothName_Pattern" xml:space="preserve">
+    <value>Permanent {1} {2} {0}</value>
+    <comment>{0} = anatomical tooth type, {1} = maxillary/mandibular arch, {2} = right/left side</comment>
+  </data>
+  <data name="ToothName_SideLeft" xml:space="preserve">
+    <value>left</value>
+  </data>
+  <data name="ToothName_SideRight" xml:space="preserve">
+    <value>right</value>
+  </data>
+  <data name="ToothName_Type1" xml:space="preserve">
+    <value>central incisor</value>
+  </data>
+  <data name="ToothName_Type2" xml:space="preserve">
+    <value>lateral incisor</value>
+  </data>
+  <data name="ToothName_Type3" xml:space="preserve">
+    <value>canine</value>
+  </data>
+  <data name="ToothName_Type4" xml:space="preserve">
+    <value>first premolar</value>
+  </data>
+  <data name="ToothName_Type5" xml:space="preserve">
+    <value>second premolar</value>
+  </data>
+  <data name="ToothName_Type6" xml:space="preserve">
+    <value>first molar</value>
+  </data>
+  <data name="ToothName_Type7" xml:space="preserve">
+    <value>second molar</value>
+  </data>
+  <data name="ToothName_Type8" xml:space="preserve">
+    <value>third molar</value>
+  </data>
+
+  <!-- Browser Compatibility Banner -->
+  <data name="BrowserCompat_BannerAriaLabel" xml:space="preserve">
+    <value>Browser compatibility notice</value>
+  </data>
+  <data name="BrowserCompat_DismissTooltip" xml:space="preserve">
+    <value>Dismiss browser compatibility notice</value>
+  </data>
+  <data name="BrowserCompat_MissingFeaturesBody" xml:space="preserve">
+    <value>Missing required capabilities: {0}. DentalAI requires a modern browser with WebAssembly SIMD (Microsoft Edge 113+, Google Chrome 113+, Mozilla Firefox 115+, or Safari 16.4+).</value>
+    <comment>{0} = comma-separated list of missing required web capabilities</comment>
+  </data>
+  <data name="BrowserCompat_MissingFeaturesTitle" xml:space="preserve">
+    <value>Browser missing required features</value>
+  </data>
+  <data name="BrowserCompat_OutdatedBody" xml:space="preserve">
+    <value>You are using {0} v{1} (minimum recommended: v{2}+). Please update your browser for reliable AI inference and PDF printing.</value>
+    <comment>{0} = browser name, {1} = detected major version, {2} = minimum recommended major version</comment>
+  </data>
+  <data name="BrowserCompat_OutdatedTitle" xml:space="preserve">
+    <value>Outdated browser detected</value>
+  </data>
+  <data name="BrowserCompat_UnsupportedBody" xml:space="preserve">
+    <value>Detected {0}. DentalAI is officially tested on Microsoft Edge 113+, Google Chrome 113+, Mozilla Firefox 115+, and Safari 16.4+. Core WebAssembly features appear available, so you may continue or switch browsers if issues occur.</value>
+    <comment>{0} = detected browser name</comment>
+  </data>
+  <data name="BrowserCompat_UnsupportedTitle" xml:space="preserve">
+    <value>Unverified browser detected</value>
+  </data>
 
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">

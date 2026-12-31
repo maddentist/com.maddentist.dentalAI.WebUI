@@ -5,6 +5,7 @@ using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
 using com.maddentist.dentalAI.SharedUI.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Pages
@@ -88,11 +89,34 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>True while models are loading, an image is decoding, or ONNX inference is running.</summary>
         private bool _busy;
 
-        /// <summary>Controls visibility of the HL7 FHIR R4 Export &amp; Share modal dialog.</summary>
+        /// <summary>Reference to the Share dropdown trigger button used for viewport-clamped menu placement.</summary>
+        private ElementReference _shareTriggerBtn;
+
+        /// <summary>Controls visibility of the unified Share rolldown menu in the toolbar.</summary>
+        private bool _shareMenuOpen;
+
+        /// <summary>Viewport-clamped fixed CSS position for the open Share rolldown menu panel.</summary>
+        private DropdownPosition? _shareMenuPosition;
+
+        /// <summary>DTO returned by <c>appInterop.measureDropdownPosition</c>.</summary>
+        private sealed record DropdownPosition(int Left, int Top, int Width);
+
+        /// <summary>Inline fixed positioning style keeping the Share rolldown strictly inside viewport bounds.</summary>
+        private string ShareMenuPanelStyle => _shareMenuPosition is { } pos
+            ? string.Create(CultureInfo.InvariantCulture, $"top:{pos.Top}px;left:{pos.Left}px;width:{pos.Width}px;")
+            : string.Empty;
+
+        /// <summary>Controls visibility of the HL7 FHIR R4/R5 Export &amp; Share modal dialog.</summary>
         private bool _fhirShareOpen;
 
         /// <summary>Latest analysis snapshot passed to <c>FhirShareDialog</c> when opened.</summary>
         private FhirExportInput? _fhirExportInput;
+
+        /// <summary>Controls visibility of the Printable / PDF Clinical Summary Sheet dialog.</summary>
+        private bool _clinicalSummaryOpen;
+
+        /// <summary>Latest analysis and canvas snapshot passed to <c>ClinicalSummaryDialog</c> when opened.</summary>
+        private ClinicalSummaryInput? _clinicalSummaryInput;
 
         /// <summary>Localized progress message displayed inside the foreground Material 3 busy pill.</summary>
         private string? _busyMessage;
@@ -1050,12 +1074,59 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         private static string ComputeSha256Hex(byte[] bytes) =>
             Convert.ToHexStringLower(SHA256.HashData(bytes));
 
+        /// <summary>Toggles the unified Share rolldown menu and computes its viewport-clamped screen coordinates.</summary>
+        private async Task ToggleShareMenuAsync()
+        {
+            if (_results.Count == 0 || _busy)
+            {
+                _shareMenuOpen = false;
+                return;
+            }
+
+            if (_shareMenuOpen)
+            {
+                _shareMenuOpen = false;
+                return;
+            }
+
+            try
+            {
+                _shareMenuPosition = await JS.InvokeAsync<DropdownPosition?>(
+                    "appInterop.measureDropdownPosition",
+                    _shareTriggerBtn,
+                    330);
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                _shareMenuPosition = null;
+            }
+
+            if (!_disposed)
+            {
+                _shareMenuOpen = true;
+            }
+        }
+
+        /// <summary>Closes the unified Share rolldown menu.</summary>
+        private void CloseShareMenu() => _shareMenuOpen = false;
+
+        /// <summary>Dismisses the unified Share rolldown menu when Escape is pressed.</summary>
+        /// <param name="e">Keyboard event arguments.</param>
+        private void OnShareMenuKeyDown(KeyboardEventArgs e)
+        {
+            if (string.Equals(e.Key, "Escape", StringComparison.Ordinal))
+            {
+                _shareMenuOpen = false;
+            }
+        }
+
         /// <summary>
         /// Captures the current 32-tooth chart (including any clinician edits) and opens the
-        /// adaptive HL7 FHIR R4 Export &amp; Share dialog.
+        /// adaptive HL7 FHIR R4/R5 Export &amp; Share dialog.
         /// </summary>
         private void OpenFhirShareDialog()
         {
+            _shareMenuOpen = false;
             if (_results.Count == 0)
             {
                 return;
@@ -1071,8 +1142,56 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _fhirShareOpen = true;
         }
 
-        /// <summary>Closes the HL7 FHIR R4 Export &amp; Share dialog.</summary>
+        /// <summary>Closes the HL7 FHIR R4/R5 Export &amp; Share dialog.</summary>
         private void CloseFhirShareDialog() => _fhirShareOpen = false;
+
+        /// <summary>
+        /// Captures a compact JPEG snapshot of the live radiograph canvas along with the current
+        /// 32-tooth chart and opens the Printable / PDF Clinical Summary Sheet dialog.
+        /// </summary>
+        private async Task OpenClinicalSummaryDialogAsync()
+        {
+            _shareMenuOpen = false;
+            if (_results.Count == 0 || _disposed)
+            {
+                return;
+            }
+
+            string? snapshotUrl = null;
+            if (_imageLoaded)
+            {
+                try
+                {
+                    snapshotUrl = await JS.InvokeAsync<string?>(
+                        "appInterop.captureCanvasDataUrl",
+                        _canvas,
+                        1400,
+                        0.88);
+                }
+                catch (Exception ex) when (ex is JSException or InvalidOperationException)
+                {
+                    snapshotUrl = null;
+                }
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            _clinicalSummaryInput = new ClinicalSummaryInput(
+                Teeth: _results,
+                AppVersion: AppReleaseManifest.CurrentVersion,
+                RadiographFileName: _currentFileName,
+                ImageHash: _currentImageHash,
+                ImageWidth: _imageWidth,
+                ImageHeight: _imageHeight,
+                RadiographDataUrl: snapshotUrl);
+            _clinicalSummaryOpen = true;
+        }
+
+        /// <summary>Closes the Printable / PDF Clinical Summary Sheet dialog.</summary>
+        private void CloseClinicalSummaryDialog() => _clinicalSummaryOpen = false;
 
         /// <summary>Unsubscribes service events, suppresses finalization, and cleans up any active JS drawing session.</summary>
         public async ValueTask DisposeAsync()

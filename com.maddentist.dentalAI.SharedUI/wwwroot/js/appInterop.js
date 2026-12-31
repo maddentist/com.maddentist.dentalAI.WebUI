@@ -18,6 +18,18 @@ const ANNOTATIONS_IMAGE_STORE_NAME = 'images';
 /** Cached open IndexedDB connection promise to avoid leaking handles across repeated edits. */
 let annotationsDbPromise = null;
 
+/** Active cleanup callback for an in-flight `printClinicalSummary` call, if any. */
+let activePrintCleanup = null;
+
+/**
+ * Minimal 31-byte valid WebAssembly 128-bit SIMD module (`v128.const`) used by
+ * `probeBrowserCapabilities` to verify live WASM SIMD support required by ONNX Runtime Web.
+ */
+const WASM_SIMD_PROBE_BYTES = new Uint8Array([
+    0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123,
+    3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
+]);
+
 /**
  * Opens (and caches) the IndexedDB database storing edited study records and images.
  * Version 2 introduces the separate `images` store so listing summaries never touches large image Blobs.
@@ -287,6 +299,250 @@ window.appInterop = {
             }
             return { succeeded: false, cancelled: false, detail: err?.message || String(err) };
         }
+    },
+
+    /**
+     * Measures the viewport-safe fixed screen position for a dropdown menu anchored to `triggerEl`,
+     * preventing horizontal overflow on either the left or right edge of narrow/wrapped toolbars
+     * and escaping ancestor `overflow: hidden` containers.
+     * @param {HTMLElement|null} triggerEl Anchor button element that opened the dropdown.
+     * @param {number} [preferredWidth=330] Desired menu panel width in CSS pixels.
+     * @returns {{left: number, top: number, width: number}|null}
+     */
+    measureDropdownPosition(triggerEl, preferredWidth = 330) {
+        try {
+            if (!triggerEl || typeof triggerEl.getBoundingClientRect !== 'function') return null;
+
+            const margin = 12;
+            const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+            const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+            const rect = triggerEl.getBoundingClientRect();
+            const width = Math.min(Math.max(220, Number(preferredWidth) || 330), Math.max(220, vw - margin * 2));
+
+            // Prefer aligning the panel's right edge with the trigger button, then clamp strictly inside viewport bounds.
+            const idealLeft = rect.right - width;
+            const clampedLeft = Math.max(margin, Math.min(idealLeft, vw - width - margin));
+
+            // Open below the button unless too close to the bottom edge of the viewport.
+            const estimatedHeight = 165;
+            const openBelowTop = rect.bottom + 6;
+            const openAboveTop = Math.max(margin, rect.top - estimatedHeight - 6);
+            const top = (openBelowTop + estimatedHeight <= vh - margin) ? openBelowTop : openAboveTop;
+
+            return {
+                left: Math.round(clampedLeft),
+                top: Math.round(top),
+                width: Math.round(width)
+            };
+        } catch {
+            return null;
+        }
+    },
+
+    /**
+     * Captures the currently rendered panoramic radiograph canvas as a compact JPEG data URL
+     * suitable for embedding in the printable / PDF Clinical Summary Sheet.
+     * Scales down large images proportionally so the exported PDF stays fast and lightweight.
+     * @param {HTMLCanvasElement|null} canvas Source radiograph canvas element.
+     * @param {number} [maxWidth=1400] Maximum output pixel width (aspect ratio preserved).
+     * @param {number} [quality=0.88] JPEG encoder quality between 0 and 1.
+     * @returns {string|null} Base64 `data:image/jpeg;base64,...` string, or null if unavailable.
+     */
+    captureCanvasDataUrl(canvas, maxWidth = 1400, quality = 0.88) {
+        try {
+            const source = (canvas && canvas.width && canvas.height)
+                ? canvas
+                : document.querySelector('canvas.radiograph-canvas');
+            if (!source || !source.width || !source.height) return null;
+
+            const targetMax = Math.max(320, Number(maxWidth) || 1400);
+            const scale = source.width > targetMax ? targetMax / source.width : 1;
+            const outW = Math.max(1, Math.round(source.width * scale));
+            const outH = Math.max(1, Math.round(source.height * scale));
+
+            // Step 1: Paint onto an off-screen canvas with a dark radiograph background.
+            const offscreen = document.createElement('canvas');
+            offscreen.width = outW;
+            offscreen.height = outH;
+            const ctx = offscreen.getContext('2d');
+            if (!ctx) return null;
+
+            ctx.fillStyle = '#080c0c';
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(source, 0, 0, outW, outH);
+
+            // Step 2: Encode as compact JPEG data URL.
+            return offscreen.toDataURL('image/jpeg', Math.min(1, Math.max(0.5, Number(quality) || 0.88)));
+        } catch {
+            return null;
+        }
+    },
+
+    /**
+     * Mounts the printable Clinical Summary HTML fragment inside `#dentalai-print-root`
+     * and activates `body.dentalai-printing` so `@media print` (used by both `window.print()`
+     * and WinUI `CoreWebView2.PrintToPdfAsync`) renders exclusively the white A4 summary sheet.
+     * Waits for embedded images to decode and two animation frames before resolving.
+     * @param {string} htmlFragment Self-contained HTML/CSS/SVG summary markup.
+     * @returns {Promise<void>}
+     */
+    async mountPrintSheet(htmlFragment) {
+        // Step 1: Replace or create the dedicated print-only root element on document.body.
+        let root = document.getElementById('dentalai-print-root');
+        if (!root) {
+            root = document.createElement('div');
+            root.id = 'dentalai-print-root';
+            document.body.appendChild(root);
+        }
+
+        root.innerHTML = htmlFragment || '';
+        document.body.classList.add('dentalai-printing');
+
+        // Step 2: Ensure any embedded radiograph <img> has decoded before print/PDF capture.
+        const imgs = Array.from(root.querySelectorAll('img'));
+        await Promise.all(imgs.map((img) => {
+            if (img.complete) return Promise.resolve();
+            if (typeof img.decode === 'function') {
+                return img.decode().catch(() => { /* proceed even if decode rejects */ });
+            }
+            return new Promise((resolve) => {
+                img.addEventListener('load', resolve, { once: true });
+                img.addEventListener('error', resolve, { once: true });
+            });
+        }));
+
+        // Step 3: Wait two animation frames so Chromium/WebView2 finishes style & layout calculation.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    },
+
+    /**
+     * Removes the temporary `#dentalai-print-root` element and restores normal screen-only DOM state,
+     * also detaching any pending `afterprint` or `matchMedia('print')` listeners.
+     */
+    unmountPrintSheet() {
+        if (typeof activePrintCleanup === 'function') {
+            const fn = activePrintCleanup;
+            activePrintCleanup = null;
+            fn();
+            return;
+        }
+
+        document.body.classList.remove('dentalai-printing');
+        const root = document.getElementById('dentalai-print-root');
+        if (root && root.parentNode) {
+            root.parentNode.removeChild(root);
+        }
+    },
+
+    /**
+     * Mounts the Clinical Summary Sheet into `#dentalai-print-root`, triggers the native browser or
+     * WebView2 print preview (`window.print()`), and cleans up safely across Chromium, Firefox (Linux/Windows),
+     * and WebKit (iOS Safari) using `afterprint` and `matchMedia('print')` transitions instead of a
+     * fixed short timeout that could clear the sheet prematurely while an async print sheet is open.
+     * @param {string} htmlFragment Self-contained HTML/CSS/SVG summary markup.
+     * @returns {Promise<boolean>} True once the print dialog was triggered.
+     */
+    async printClinicalSummary(htmlFragment) {
+        try {
+            // Detach any prior print listeners before mounting fresh markup.
+            this.unmountPrintSheet();
+            await this.mountPrintSheet(htmlFragment);
+
+            let cleanedUp = false;
+            const printMedia = typeof window.matchMedia === 'function'
+                ? window.matchMedia('print')
+                : null;
+            let sawPrintMedia = !!(printMedia && printMedia.matches);
+
+            const removeDom = () => {
+                document.body.classList.remove('dentalai-printing');
+                const root = document.getElementById('dentalai-print-root');
+                if (root && root.parentNode) {
+                    root.parentNode.removeChild(root);
+                }
+            };
+
+            const onMediaChange = (e) => {
+                if (e.matches) {
+                    sawPrintMedia = true;
+                } else if (sawPrintMedia) {
+                    cleanup();
+                }
+            };
+
+            const cleanup = () => {
+                if (cleanedUp) return;
+                cleanedUp = true;
+                if (activePrintCleanup === cleanup) {
+                    activePrintCleanup = null;
+                }
+                window.removeEventListener('afterprint', cleanup);
+                if (printMedia) {
+                    if (typeof printMedia.removeEventListener === 'function') {
+                        printMedia.removeEventListener('change', onMediaChange);
+                    } else if (typeof printMedia.removeListener === 'function') {
+                        printMedia.removeListener(onMediaChange);
+                    }
+                }
+                removeDom();
+            };
+
+            activePrintCleanup = cleanup;
+            window.addEventListener('afterprint', cleanup, { once: true });
+            if (printMedia) {
+                if (typeof printMedia.addEventListener === 'function') {
+                    printMedia.addEventListener('change', onMediaChange);
+                } else if (typeof printMedia.addListener === 'function') {
+                    printMedia.addListener(onMediaChange);
+                }
+            }
+
+            window.print();
+            return true;
+        } catch {
+            this.unmountPrintSheet();
+            return false;
+        }
+    },
+
+    /**
+     * Probes real browser runtime capabilities required by DentalAI (WebAssembly, 128-bit WASM SIMD,
+     * Canvas 2D, IndexedDB, optional WebGPU, and optional File System Access API) alongside the
+     * browser User-Agent string for minimum-version diagnostics.
+     * @returns {{userAgent: string, supportsWebAssembly: boolean, supportsWasmSimd: boolean, supportsCanvas2D: boolean, supportsIndexedDb: boolean, supportsWebGpu: boolean, supportsDirectoryPicker: boolean}}
+     */
+    probeBrowserCapabilities() {
+        const supportsWebAssembly = typeof WebAssembly === 'object'
+            && typeof WebAssembly.validate === 'function';
+
+        let supportsWasmSimd = false;
+        if (supportsWebAssembly) {
+            try {
+                supportsWasmSimd = WebAssembly.validate(WASM_SIMD_PROBE_BYTES);
+            } catch {
+                supportsWasmSimd = false;
+            }
+        }
+
+        let supportsCanvas2D = false;
+        try {
+            const c = document.createElement('canvas');
+            c.width = 1;
+            c.height = 1;
+            supportsCanvas2D = !!c.getContext('2d');
+        } catch {
+            supportsCanvas2D = false;
+        }
+
+        return {
+            userAgent: typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '',
+            supportsWebAssembly,
+            supportsWasmSimd,
+            supportsCanvas2D,
+            supportsIndexedDb: typeof indexedDB !== 'undefined',
+            supportsWebGpu: typeof navigator !== 'undefined' && !!navigator.gpu,
+            supportsDirectoryPicker: typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'
+        };
     },
 
     /**

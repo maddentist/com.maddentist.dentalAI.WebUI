@@ -10,4 +10,12 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
     }
+
+    /// <summary>
+    /// Exposes the underlying WinUI 3 <see cref="Microsoft.UI.Xaml.Controls.WebView2"/> instance
+    /// hosting DentalAI's Blazor UI so native desktop services (such as direct A4 PDF export via
+    /// <c>CoreWebView2.PrintToPdfAsync</c>) can operate without external PDF dependencies.
+    /// </summary>
+    public Microsoft.UI.Xaml.Controls.WebView2? NativeWebView =>
+        blazorWebView.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.WebView2;
 }

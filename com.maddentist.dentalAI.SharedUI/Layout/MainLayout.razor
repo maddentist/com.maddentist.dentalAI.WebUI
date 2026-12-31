@@ -10,6 +10,7 @@
 @inject IAppSettingsService AppSettings
 @inject ILocalizationService L
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -116,6 +117,44 @@
             }
         </div>
     </header>
+
+    @if (!_browserBannerDismissed && _browserReport is { Status: not BrowserSupportStatus.Supported } compat)
+    {
+        var isCritical = compat.Status == BrowserSupportStatus.MissingCriticalFeatures;
+        var bannerTitle = compat.Status switch
+        {
+            BrowserSupportStatus.MissingCriticalFeatures => L["BrowserCompat_MissingFeaturesTitle"],
+            BrowserSupportStatus.OutdatedBrowser => L["BrowserCompat_OutdatedTitle"],
+            _ => L["BrowserCompat_UnsupportedTitle"]
+        };
+        var bannerBody = compat.Status switch
+        {
+            BrowserSupportStatus.MissingCriticalFeatures => L.Format("BrowserCompat_MissingFeaturesBody", string.Join(", ", compat.MissingFeatures)),
+            BrowserSupportStatus.OutdatedBrowser => L.Format("BrowserCompat_OutdatedBody", compat.BrowserName, compat.MajorVersion?.ToString(CultureInfo.InvariantCulture) ?? "?", compat.MinimumVersion?.ToString(CultureInfo.InvariantCulture) ?? "?"),
+            _ => L.Format("BrowserCompat_UnsupportedBody", compat.BrowserName)
+        };
+        <div class="browser-compat-banner @(isCritical ? "is-critical" : "is-warning")"
+             role="alert"
+             aria-label="@L["BrowserCompat_BannerAriaLabel"]">
+            <span class="material-symbols-rounded browser-compat-icon" aria-hidden="true">
+                @(isCritical ? "error" : "warning")
+            </span>
+            <div class="browser-compat-text">
+                <strong>@bannerTitle:</strong>
+                <span>@bannerBody</span>
+            </div>
+            @if (!isCritical)
+            {
+                <button type="button"
+                        class="md-icon-btn browser-compat-close"
+                        title="@L["BrowserCompat_DismissTooltip"]"
+                        aria-label="@L["BrowserCompat_DismissTooltip"]"
+                        @onclick="DismissBrowserBanner">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            }
+        </div>
+    }
 
     <main class="md-main-content">
         <CascadingValue Value="_isFullscreen" Name="IsFullscreen">
@@ -259,6 +298,25 @@
     /// <summary>Cached list of studied radiographs that currently have saved pending modifications.</summary>
     private IReadOnlyList<RadiographRecordSummary> _pendingRecords = [];
 
+    /// <summary>Browser runtime compatibility report evaluated once on WebAssembly startup (null on WinUI).</summary>
+    private BrowserCompatibilityReport? _browserReport;
+
+    /// <summary>Set when the user dismisses a non-critical browser compatibility advisory banner.</summary>
+    private bool _browserBannerDismissed;
+
+    /// <summary>DTO matching the return shape of <c>appInterop.probeBrowserCapabilities</c>.</summary>
+    private sealed record JsBrowserProbe(
+        string UserAgent,
+        bool SupportsWebAssembly,
+        bool SupportsWasmSimd,
+        bool SupportsCanvas2D,
+        bool SupportsIndexedDb,
+        bool SupportsWebGpu,
+        bool SupportsDirectoryPicker);
+
+    /// <summary>Dismisses the non-critical browser compatibility advisory banner for the current session.</summary>
+    private void DismissBrowserBanner() => _browserBannerDismissed = true;
+
     /// <summary>Toggles between dark and light Material 3 themes.</summary>
     private void ToggleTheme() => _isDarkTheme = !_isDarkTheme;
 
@@ -283,6 +341,12 @@
             await L.InitializeAsync();
             await FullscreenService.InitializeAsync();
             await RefreshPendingRecordsAsync();
+
+            // Probe browser runtime capabilities on WebAssembly (WinUI bundles Edge WebView2 so no browser check is needed).
+            if (!FullscreenService.HasWindowControls)
+            {
+                await EvaluateBrowserCompatibilityAsync();
+            }
 
             // Check whether the user has already acknowledged the current version of the startup notice,
             // and whether the xx (AI) or yy (UI) version segments changed since last launch.
@@ -312,6 +376,41 @@
                 _whatsNewDialogOpen = true;
                 await InvokeAsync(StateHasChanged);
             }
+        }
+    }
+
+    /// <summary>
+    /// Probes browser features (WebAssembly, 128-bit WASM SIMD, Canvas 2D, WebGPU, File System Access)
+    /// via <c>appInterop.probeBrowserCapabilities</c> and evaluates minimum Edge/Chrome/Firefox/Safari support.
+    /// </summary>
+    private async Task EvaluateBrowserCompatibilityAsync()
+    {
+        try
+        {
+            var probe = await JS.InvokeAsync<JsBrowserProbe>("appInterop.probeBrowserCapabilities");
+            if (_disposed || probe is null)
+            {
+                return;
+            }
+
+            _browserReport = BrowserCompatibilityEvaluator.Evaluate(new BrowserProbeSnapshot(
+                IsWebHost: true,
+                UserAgent: probe.UserAgent,
+                SupportsWebAssembly: probe.SupportsWebAssembly,
+                SupportsWasmSimd: probe.SupportsWasmSimd,
+                SupportsCanvas2D: probe.SupportsCanvas2D,
+                SupportsIndexedDb: probe.SupportsIndexedDb,
+                SupportsWebGpu: probe.SupportsWebGpu,
+                SupportsDirectoryPicker: probe.SupportsDirectoryPicker));
+
+            if (_browserReport.Status != BrowserSupportStatus.Supported)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // Ignore probe errors if the JS runtime is unavailable.
         }
     }
 

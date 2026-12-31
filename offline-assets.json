@@ -10,6 +10,7 @@
     "materialSymbolIcons": [
       "add_photo_alternate",
       "arrow_back",
+      "arrow_drop_down",
       "arrow_upward",
       "check",
       "check_circle",
@@ -39,6 +40,8 @@
       "new_releases",
       "open_in_new",
       "photo_library",
+      "picture_as_pdf",
+      "print",
       "radiology",
       "remove",
       "restart_alt",

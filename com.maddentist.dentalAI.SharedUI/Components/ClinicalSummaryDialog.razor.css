@@ -1,0 +1,317 @@
+/* Material 3 Modal Dialog for Printable / PDF Clinical Summary Sheet */
+.summary-dialog-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(10, 16, 16, 0.66);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.summary-dialog {
+    width: min(920px, 100%);
+    max-height: min(92vh, 920px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-dialog-shadow);
+}
+
+.summary-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+.summary-dialog-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.summary-dialog-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.summary-dialog-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.summary-dialog-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.summary-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.summary-dialog-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.summary-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Options & Clinician Note Card */
+.summary-options-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.summary-options-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.summary-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    user-select: none;
+}
+
+.summary-checkbox.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.summary-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--md-sys-color-primary);
+}
+
+.summary-patient-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 2px;
+}
+
+.summary-patient-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+}
+
+.summary-note-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.summary-note-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.summary-note-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: 0.82rem;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 140ms var(--md-sys-motion-standard);
+}
+
+.summary-note-input:focus {
+    border-color: var(--md-sys-color-primary);
+}
+
+/* Adaptive Export Action Tiles */
+.summary-section-heading {
+    margin: 0 0 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.summary-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+}
+
+.summary-action-tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--md-sys-shape-corner-large);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 140ms var(--md-sys-motion-standard),
+                background-color 140ms var(--md-sys-motion-standard),
+                transform 120ms var(--md-sys-motion-standard);
+}
+
+.summary-action-tile:hover:not(:disabled) {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-surface-container);
+    transform: translateY(-1px);
+}
+
+.summary-action-tile:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.summary-action-primary {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.summary-action-primary:hover:not(:disabled) {
+    background-color: var(--md-sys-color-primary-container);
+    filter: brightness(1.05);
+}
+
+.summary-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.summary-action-primary .summary-action-icon {
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+
+.summary-action-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.summary-action-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.summary-action-desc {
+    font-size: 0.72rem;
+    line-height: 1.35;
+    opacity: 0.84;
+}
+
+/* Feedback Banner */
+.summary-status-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.summary-status-banner.is-success {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.summary-status-banner.is-error {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+}
+
+/* Live A4 Paper Preview Frame */
+.summary-preview-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.summary-paper-frame {
+    padding: 14px;
+    overflow-x: auto;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.summary-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}

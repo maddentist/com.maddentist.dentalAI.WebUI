@@ -107,15 +107,56 @@
 
             @if (_results.Count > 0)
             {
-                <button type="button"
-                        class="md-btn md-btn-outlined @(IsFullscreen ? "md-btn-compact" : "")"
-                        title="@L["Home_ExportFhirTooltip"]"
-                        aria-label="@L["Home_ExportFhirTooltip"]"
-                        @onclick="OpenFhirShareDialog"
-                        disabled="@_busy">
-                    <span class="material-symbols-rounded" aria-hidden="true">share</span>
-                    <span>@L["Home_ExportFhir"]</span>
-                </button>
+                <div class="share-menu-anchor" @onkeydown="OnShareMenuKeyDown">
+                    <button type="button"
+                            @ref="_shareTriggerBtn"
+                            class="md-btn md-btn-outlined share-menu-trigger @(IsFullscreen ? "md-btn-compact" : "") @(_shareMenuOpen ? "is-open" : "")"
+                            title="@L["Home_ShareTooltip"]"
+                            aria-label="@L["Home_ShareTooltip"]"
+                            aria-haspopup="menu"
+                            aria-expanded="@_shareMenuOpen"
+                            @onclick="ToggleShareMenuAsync"
+                            disabled="@_busy">
+                        <span class="material-symbols-rounded" aria-hidden="true">share</span>
+                        <span>@L["Home_Share"]</span>
+                        <span class="material-symbols-rounded share-menu-chevron" aria-hidden="true">arrow_drop_down</span>
+                    </button>
+
+                    @if (_shareMenuOpen)
+                    {
+                        <div class="share-menu-backdrop" @onclick="CloseShareMenu" aria-hidden="true"></div>
+                        <div class="share-menu-panel"
+                             style="@ShareMenuPanelStyle"
+                             role="menu"
+                             aria-label="@L["ShareMenu_Label"]">
+                            <button type="button"
+                                    class="share-menu-item"
+                                    role="menuitem"
+                                    @onclick="OpenClinicalSummaryDialogAsync">
+                                <span class="share-menu-item-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">print</span>
+                                </span>
+                                <span class="share-menu-item-text">
+                                    <strong class="share-menu-item-title">@L["ShareMenu_ClinicalSummaryTitle"]</strong>
+                                    <span class="share-menu-item-desc">@L["ShareMenu_ClinicalSummaryDesc"]</span>
+                                </span>
+                            </button>
+
+                            <button type="button"
+                                    class="share-menu-item"
+                                    role="menuitem"
+                                    @onclick="OpenFhirShareDialog">
+                                <span class="share-menu-item-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">code</span>
+                                </span>
+                                <span class="share-menu-item-text">
+                                    <strong class="share-menu-item-title">@L["ShareMenu_FhirTitle"]</strong>
+                                    <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
+                                </span>
+                            </button>
+                        </div>
+                    }
+                </div>
             }
 
             <button type="button"
@@ -716,6 +757,10 @@
 <FhirShareDialog IsOpen="_fhirShareOpen"
                  ExportInput="_fhirExportInput"
                  OnClose="CloseFhirShareDialog" />
+
+<ClinicalSummaryDialog IsOpen="_clinicalSummaryOpen"
+                       SummaryInput="_clinicalSummaryInput"
+                       OnClose="CloseClinicalSummaryDialog" />
 
 @code {
     /// <summary>

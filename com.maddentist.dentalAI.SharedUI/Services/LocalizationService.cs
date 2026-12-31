@@ -107,6 +107,44 @@ public sealed class LocalizationService : ILocalizationService
     } : string.Empty;
 
     /// <inheritdoc />
+    public string GetToothName(string fdi)
+    {
+        if (string.IsNullOrWhiteSpace(fdi) || fdi.Length != 2)
+        {
+            return Format("ToothName_Fallback", fdi ?? string.Empty);
+        }
+
+        var (archKey, sideKey) = fdi[0] switch
+        {
+            '1' => ("ToothName_ArchMaxillary", "ToothName_SideRight"),
+            '2' => ("ToothName_ArchMaxillary", "ToothName_SideLeft"),
+            '3' => ("ToothName_ArchMandibular", "ToothName_SideLeft"),
+            '4' => ("ToothName_ArchMandibular", "ToothName_SideRight"),
+            _ => (null, null)
+        };
+
+        var typeKey = fdi[1] switch
+        {
+            '1' => "ToothName_Type1",
+            '2' => "ToothName_Type2",
+            '3' => "ToothName_Type3",
+            '4' => "ToothName_Type4",
+            '5' => "ToothName_Type5",
+            '6' => "ToothName_Type6",
+            '7' => "ToothName_Type7",
+            '8' => "ToothName_Type8",
+            _ => null
+        };
+
+        if (archKey is null || sideKey is null || typeKey is null)
+        {
+            return Format("ToothName_Fallback", fdi);
+        }
+
+        return Format("ToothName_Pattern", this[typeKey], this[archKey], this[sideKey]);
+    }
+
+    /// <inheritdoc />
     public async Task InitializeAsync()
     {
         if (_initialized) return;

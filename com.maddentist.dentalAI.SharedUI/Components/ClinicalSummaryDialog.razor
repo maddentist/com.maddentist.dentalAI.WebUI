@@ -1,0 +1,216 @@
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Services
+@inject ILocalizationService L
+@inject IShareExportService ShareExportService
+@inject IJSRuntime JS
+
+@if (IsOpen && SummaryInput is not null)
+{
+    <div class="summary-dialog-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="summary-dialog-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="CloseAsync">
+        <div class="summary-dialog" @onclick:stopPropagation="true">
+            <header class="summary-dialog-header">
+                <div class="summary-dialog-title-group">
+                    <span class="summary-dialog-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">print</span>
+                    </span>
+                    <div>
+                        <div class="summary-dialog-title-row">
+                            <h2 id="summary-dialog-title" class="summary-dialog-title">@L["SummaryReport_DialogTitle"]</h2>
+                            <span class="summary-badge">A4 · PDF</span>
+                        </div>
+                        <p class="summary-dialog-subtitle">@L["SummaryReport_DialogSubtitle"]</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="md-icon-btn"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
+                        @onclick="CloseAsync">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </header>
+
+            <div class="summary-dialog-body">
+                <!-- Section 1: Sheet Content Options & Optional Non-Identifying Note -->
+                <section class="summary-options-card">
+                    <div class="summary-options-toggles">
+                        <label class="summary-checkbox @(!HasRadiographSnapshot ? "is-disabled" : "")">
+                            <input type="checkbox"
+                                   checked="@(_includeRadiograph && HasRadiographSnapshot)"
+                                   disabled="@(!HasRadiographSnapshot)"
+                                   @onchange="OnIncludeRadiographChanged" />
+                            <span>@L["SummaryReport_IncludeRadiograph"]</span>
+                        </label>
+                        <label class="summary-checkbox @(!HasRadiographSnapshot ? "is-disabled" : "")">
+                            <input type="checkbox"
+                                   checked="@(_includeUnannotatedRadiograph && HasRadiographSnapshot)"
+                                   disabled="@(!HasRadiographSnapshot)"
+                                   @onchange="OnIncludeUnannotatedRadiographChanged" />
+                            <span>@L["SummaryReport_IncludeUnannotatedRadiograph"]</span>
+                        </label>
+                        <label class="summary-checkbox">
+                            <input type="checkbox"
+                                   checked="@_includeAllTeeth"
+                                   @onchange="OnIncludeAllTeethChanged" />
+                            <span>@L["SummaryReport_IncludeAllTeeth"]</span>
+                        </label>
+                    </div>
+
+                    <!-- Ephemeral print-only patient identification (never saved to disk or browser storage) -->
+                    <div class="summary-patient-section">
+                        <span class="summary-note-label">@L["SummaryReport_PatientSectionHeading"]</span>
+                        <div class="summary-patient-grid">
+                            <input id="summary-patient-family"
+                                   type="text"
+                                   class="summary-note-input"
+                                   maxlength="80"
+                                   autocomplete="off"
+                                   placeholder="@L["SummaryReport_PatientFamilyName"]"
+                                   aria-label="@L["SummaryReport_PatientFamilyName"]"
+                                   value="@_patientFamilyName"
+                                   @oninput="OnPatientFamilyNameInput" />
+                            <input id="summary-patient-first"
+                                   type="text"
+                                   class="summary-note-input"
+                                   maxlength="80"
+                                   autocomplete="off"
+                                   placeholder="@L["SummaryReport_PatientFirstName"]"
+                                   aria-label="@L["SummaryReport_PatientFirstName"]"
+                                   value="@_patientFirstName"
+                                   @oninput="OnPatientFirstNameInput" />
+                            <input id="summary-patient-dob"
+                                   type="date"
+                                   class="summary-note-input"
+                                   autocomplete="off"
+                                   title="@L["SummaryReport_PatientDob"]"
+                                   aria-label="@L["SummaryReport_PatientDob"]"
+                                   value="@_patientDob"
+                                   @onchange="OnPatientDobChanged" />
+                            <input id="summary-patient-id"
+                                   type="text"
+                                   class="summary-note-input"
+                                   maxlength="60"
+                                   autocomplete="off"
+                                   placeholder="@L["SummaryReport_PatientId"]"
+                                   aria-label="@L["SummaryReport_PatientId"]"
+                                   value="@_patientId"
+                                   @oninput="OnPatientIdInput" />
+                        </div>
+                    </div>
+
+                    <div class="summary-note-field">
+                        <label class="summary-note-label" for="summary-clinician-note">@L["SummaryReport_NotesHeading"]</label>
+                        <input id="summary-clinician-note"
+                               type="text"
+                               class="summary-note-input"
+                               maxlength="400"
+                               placeholder="@L["SummaryReport_NotesPlaceholder"]"
+                               value="@_clinicianNote"
+                               @oninput="OnClinicianNoteInput" />
+                    </div>
+                </section>
+
+                <!-- Section 2: Adaptive Print, PDF & Share Targets -->
+                <section class="summary-actions-section">
+                    <h3 class="summary-section-heading">@L["SummaryReport_ActionsHeading"]</h3>
+                    <div class="summary-actions-grid">
+                        <!-- Always available on both WebAssembly and WinUI -->
+                        <button type="button"
+                                class="summary-action-tile summary-action-primary"
+                                disabled="@_actionBusy"
+                                @onclick="PrintSummaryAsync">
+                            <span class="summary-action-icon" aria-hidden="true">
+                                <span class="material-symbols-rounded">print</span>
+                            </span>
+                            <span class="summary-action-text">
+                                <strong class="summary-action-title">@L["SummaryReport_PrintTitle"]</strong>
+                                <span class="summary-action-desc">@L["SummaryReport_PrintDesc"]</span>
+                            </span>
+                        </button>
+
+                        <!-- Native direct A4 PDF file export (WinUI 3 desktop only) -->
+                        @if (_capabilities.CanSavePdf)
+                        {
+                            <button type="button"
+                                    class="summary-action-tile"
+                                    disabled="@_actionBusy"
+                                    @onclick="SavePdfAsync">
+                                <span class="summary-action-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">picture_as_pdf</span>
+                                </span>
+                                <span class="summary-action-text">
+                                    <strong class="summary-action-title">@L["SummaryReport_SavePdfTitle"]</strong>
+                                    <span class="summary-action-desc">@L["SummaryReport_SavePdfDesc"]</span>
+                                </span>
+                            </button>
+                        }
+
+                        <!-- Native Windows Share sheet with generated A4 PDF attachment (WinUI 3 desktop only) -->
+                        @if (_capabilities.CanSharePdf)
+                        {
+                            <button type="button"
+                                    class="summary-action-tile"
+                                    disabled="@_actionBusy"
+                                    @onclick="SharePdfAsync">
+                                <span class="summary-action-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">share</span>
+                                </span>
+                                <span class="summary-action-text">
+                                    <strong class="summary-action-title">@L["SummaryReport_SharePdfTitle"]</strong>
+                                    <span class="summary-action-desc">@L["SummaryReport_SharePdfDesc"]</span>
+                                </span>
+                            </button>
+                        }
+
+                        <!-- Always available plain-text clinical summary clipboard copy -->
+                        <button type="button"
+                                class="summary-action-tile"
+                                disabled="@_actionBusy"
+                                @onclick="CopyTextSummaryAsync">
+                            <span class="summary-action-icon" aria-hidden="true">
+                                <span class="material-symbols-rounded">content_copy</span>
+                            </span>
+                            <span class="summary-action-text">
+                                <strong class="summary-action-title">@L["SummaryReport_CopyTextTitle"]</strong>
+                                <span class="summary-action-desc">@L["SummaryReport_CopyTextDesc"]</span>
+                            </span>
+                        </button>
+                    </div>
+                </section>
+
+                @if (!string.IsNullOrWhiteSpace(_statusMessage))
+                {
+                    <div class="summary-status-banner @(_statusIsError ? "is-error" : "is-success")" role="status" aria-live="polite">
+                        <span class="material-symbols-rounded" aria-hidden="true">
+                            @(_statusIsError ? "error" : "check_circle")
+                        </span>
+                        <span>@_statusMessage</span>
+                    </div>
+                }
+
+                <!-- Section 3: Live A4 Print Sheet Preview -->
+                <section class="summary-preview-section">
+                    <h3 class="summary-section-heading">@L["SummaryReport_PreviewHeading"]</h3>
+                    <div class="summary-paper-frame">
+                        @((MarkupString)_renderedHtml)
+                    </div>
+                </section>
+            </div>
+
+            <footer class="summary-dialog-footer">
+                <button type="button"
+                        class="md-btn md-btn-tonal"
+                        @onclick="CloseAsync">
+                    @L["Window_Close"]
+                </button>
+            </footer>
+        </div>
+    </div>
+}

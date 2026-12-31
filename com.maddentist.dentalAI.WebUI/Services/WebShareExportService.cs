@@ -29,11 +29,14 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
             canNativeShare = false;
         }
 
-        // File saving is intentionally disabled in the WebAssembly host (WinUI desktop only).
+        // File saving and direct PDF generation are reserved for the WinUI desktop host
+        // (WebAssembly users print or save as PDF directly via the browser Print dialog).
         return new ShareExportCapabilities(
             CanCopyToClipboard: true,
             CanSaveToFile: false,
-            CanNativeShare: canNativeShare);
+            CanNativeShare: canNativeShare,
+            CanSavePdf: false,
+            CanSharePdf: false);
     }
 
     /// <inheritdoc />
@@ -72,4 +75,12 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
+
+    /// <inheritdoc />
+    public Task<ShareExportResult> SavePdfFromPrintRootAsync(string suggestedFileName) =>
+        Task.FromResult(new ShareExportResult(false, Cancelled: false, Detail: "Direct PDF file saving is available only in the WinUI desktop app. Use Print / Save as PDF instead."));
+
+    /// <inheritdoc />
+    public Task<ShareExportResult> SharePdfFromPrintRootAsync(string suggestedFileName, string title) =>
+        Task.FromResult(new ShareExportResult(false, Cancelled: false, Detail: "Direct PDF sharing is available only in the WinUI desktop app."));
 }

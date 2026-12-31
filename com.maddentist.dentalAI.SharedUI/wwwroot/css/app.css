@@ -545,3 +545,44 @@ h1:focus {
         transform: scale(0.75);
     }
 }
+
+/* ==========================================================================
+   Clinical Summary Sheet Print & Native WebView2 PDF Export Isolation
+   ========================================================================== */
+#dentalai-print-root {
+    display: none;
+}
+
+@media print {
+    /* Zero @page margin suppresses browser/WebView2 auto-generated URL (https://0.0.0.1),
+       date, title, and page-counter chrome; visual page margins are applied inside .cs-page. */
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        color: #161d1d !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    body.dentalai-printing > *:not(#dentalai-print-root) {
+        display: none !important;
+    }
+
+    body.dentalai-printing #dentalai-print-root {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #161d1d !important;
+    }
+}
