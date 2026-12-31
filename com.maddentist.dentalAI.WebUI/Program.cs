@@ -16,10 +16,11 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // Base HTTP client for fetching static assets (such as ONNX models in wwwroot/models/).
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
-// Browser localStorage settings store + .resx runtime localization service + on-demand SPDX license fetcher.
+// Browser localStorage settings store + .resx runtime localization service + on-demand SPDX license & GitHub contributor fetchers.
 builder.Services.AddScoped<IAppSettingsService, WebAppSettingsService>();
 builder.Services.AddScoped<ILocalizationService, LocalizationService>();
 builder.Services.AddScoped<ILicenseTextService, LicenseTextService>();
+builder.Services.AddScoped<IGitHubContributorsService, GitHubContributorsService>();
 
 // IndexedDB per-radiograph annotation & study image cache store.
 builder.Services.AddScoped<IRadiographAnnotationStore, WebRadiographAnnotationStore>();

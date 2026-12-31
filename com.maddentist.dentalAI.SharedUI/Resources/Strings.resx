@@ -710,6 +710,25 @@
     <value>Click to view {0} license text</value>
     <comment>{0} = license display name (e.g. Apache License 2.0, MIT)</comment>
   </data>
+  <data name="About_ContributorAreaAi" xml:space="preserve">
+    <value>AI &amp; model training</value>
+  </data>
+  <data name="About_ContributorAreaUi" xml:space="preserve">
+    <value>UI &amp; application</value>
+  </data>
+  <data name="About_ContributorsLoading" xml:space="preserve">
+    <value>Loading contributors from GitHub...</value>
+  </data>
+  <data name="About_ContributorsPrivacyNote" xml:space="preserve">
+    <value>Other contributors are credited solely by their GitHub username to preserve anonymity.</value>
+  </data>
+  <data name="About_ContributorsSectionTitle" xml:space="preserve">
+    <value>Contributors (GitHub)</value>
+  </data>
+  <data name="About_VisitContributorProfile" xml:space="preserve">
+    <value>Open {0} on GitHub</value>
+    <comment>{0} = contributor display name or GitHub username</comment>
+  </data>
   <data name="About_LicenseFallbackAgpl3" xml:space="preserve">
     <value>Strong copyleft license: closed-source commercial deployment requires an Ultralytics Enterprise License or releasing the complete application source under AGPL-3.0.</value>
   </data>

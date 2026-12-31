@@ -183,6 +183,132 @@
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/* GitHub Contributors Chips */
+.contributors-loading-hint {
+    font-size: 0.72rem;
+    color: var(--md-sys-color-on-surface-variant);
+    font-style: italic;
+}
+
+.contributors-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.contributor-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 11px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+        border-color 140ms var(--md-sys-motion-standard),
+        background-color 140ms var(--md-sys-motion-standard),
+        filter 140ms var(--md-sys-motion-standard);
+}
+
+.contributor-chip.is-lead {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+    font-weight: 600;
+}
+
+.contributor-chip:hover {
+    border-color: var(--md-sys-color-primary);
+    filter: brightness(1.05);
+}
+
+.contributor-chip:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.contributor-chip-icon {
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+.contributor-area-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.contributor-area-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--md-sys-shape-corner-full);
+}
+
+.contributor-area-badge .material-symbols-rounded {
+    font-size: 14px;
+}
+
+.contributor-area-badge.is-ai {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+    color: var(--md-sys-color-primary);
+}
+
+.contributor-chip.is-lead .contributor-area-badge.is-ai {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.contributor-area-badge.is-ui {
+    background-color: color-mix(in srgb, var(--md-sys-color-tertiary) 20%, transparent);
+    color: var(--md-sys-color-tertiary);
+}
+
+.contributor-chip.is-lead .contributor-area-badge.is-ui {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 14%, transparent);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.contributors-meta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.contributors-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.72rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.contributors-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.contributors-legend-item .material-symbols-rounded {
+    font-size: 14px;
+    color: var(--md-sys-color-primary);
+}
+
+.contributors-privacy-note {
+    margin: 0;
+    font-size: 0.73rem;
+    line-height: 1.4;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
 /* Scientific Citations */
 .citation-list {
     display: flex;

@@ -1,5 +1,5 @@
 {
-  "curatedThroughCommit": "95b3514c7defcc642d8a19128ef3f2ae4b445e88",
+  "curatedThroughCommit": "2b17f9e1774d79887d84f55dcc698bae02941c11",
   "currentHighlights": [
     {
       "category": "Ui",
@@ -12,10 +12,10 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
-      "titleEn": "Clinical Disclaimer, Authorship & Interactive License Viewer",
-      "titleFr": "Avertissement clinique, auteur & lecteur de licences",
-      "summaryEn": "Added a startup non-diagnostic regulatory notice (with persistent opt-out), a top-bar Info dialog with authorship and scientific citations (DENTEX & MICCAI 2023), clickable SPDX license pills that fetch full license texts, and direct webpage links.",
-      "summaryFr": "Ajout d'un avertissement réglementaire au démarrage (avec option « Ne plus afficher »), d'une fenêtre d'information avec auteur et citations scientifiques (DENTEX & MICCAI 2023), de pastilles de licences SPDX cliquables affichant le texte intégral et de liens directs vers les sites des projets."
+      "titleEn": "Clinical Disclaimer, Contributors & Interactive License Viewer",
+      "titleFr": "Avertissement clinique, contributeurs & lecteur de licences",
+      "summaryEn": "Added a startup non-diagnostic regulatory notice (with persistent opt-out), a top-bar Info dialog with authorship, GitHub contributors with AI/UI contribution icons (preserving contributor anonymity via usernames), scientific citations (DENTEX & MICCAI 2023), clickable SPDX license pills, and direct webpage links.",
+      "summaryFr": "Ajout d'un avertissement réglementaire au démarrage (avec option « Ne plus afficher »), d'une fenêtre d'information avec auteur, liste des contributeurs GitHub avec icônes IA/Interface (préservant leur anonymat par pseudonyme), citations scientifiques (DENTEX & MICCAI 2023), pastilles de licences SPDX cliquables et liens directs."
     },
     {
       "category": "Ui",

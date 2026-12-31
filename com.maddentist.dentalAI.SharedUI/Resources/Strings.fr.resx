@@ -696,6 +696,25 @@
     <value>Cliquer pour afficher le texte de la licence {0}</value>
     <comment>{0} = nom de la licence (ex. Licence Apache 2.0, MIT)</comment>
   </data>
+  <data name="About_ContributorAreaAi" xml:space="preserve">
+    <value>IA &amp; entraînement des modèles</value>
+  </data>
+  <data name="About_ContributorAreaUi" xml:space="preserve">
+    <value>Interface &amp; application</value>
+  </data>
+  <data name="About_ContributorsLoading" xml:space="preserve">
+    <value>Chargement des contributeurs depuis GitHub...</value>
+  </data>
+  <data name="About_ContributorsPrivacyNote" xml:space="preserve">
+    <value>Les autres contributeurs sont crédités uniquement sous leur pseudonyme GitHub afin de préserver leur anonymat.</value>
+  </data>
+  <data name="About_ContributorsSectionTitle" xml:space="preserve">
+    <value>Contributeurs (GitHub)</value>
+  </data>
+  <data name="About_VisitContributorProfile" xml:space="preserve">
+    <value>Ouvrir le profil GitHub de {0}</value>
+    <comment>{0} = nom affiché ou pseudonyme GitHub du contributeur</comment>
+  </data>
   <data name="About_LicenseFallbackAgpl3" xml:space="preserve">
     <value>Licence copyleft forte : un déploiement commercial propriétaire nécessite une licence Ultralytics Enterprise ou la publication intégrale du code source sous AGPL-3.0.</value>
   </data>

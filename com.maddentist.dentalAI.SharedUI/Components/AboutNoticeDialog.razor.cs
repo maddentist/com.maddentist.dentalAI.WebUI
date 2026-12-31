@@ -31,6 +31,18 @@ public partial class AboutNoticeDialog : IDisposable
     /// <summary>Cancellation source used to abort an in-flight license text request if the user navigates away.</summary>
     private CancellationTokenSource? _licenseFetchCts;
 
+    /// <summary>Privacy-preserving GitHub contributors list, seeded immediately with the lead author fallback.</summary>
+    private IReadOnlyList<ContributorEntry> _contributors = ContributorCatalog.FallbackContributors;
+
+    /// <summary>True while querying GitHub's Contributors API for the first time in this session.</summary>
+    private bool _isLoadingContributors;
+
+    /// <summary>True once GitHub contributors have been loaded for this dialog lifecycle.</summary>
+    private bool _contributorsLoaded;
+
+    /// <summary>Cancellation source used to abort an in-flight GitHub contributors request on disposal.</summary>
+    private CancellationTokenSource? _contributorsFetchCts;
+
     /// <summary>Guards async continuations against mutating component state after disposal.</summary>
     private bool _disposed;
 
@@ -65,7 +77,8 @@ public partial class AboutNoticeDialog : IDisposable
 
     /// <summary>
     /// Resets the license viewer sub-view whenever the parent hides the dialog so reopening
-    /// always lands on the primary Notice &amp; Attributions view.
+    /// always lands on the primary Notice &amp; Attributions view, and triggers a non-blocking
+    /// GitHub contributors lookup the first time the dialog opens.
     /// </summary>
     protected override void OnParametersSet()
     {
@@ -73,6 +86,67 @@ public partial class AboutNoticeDialog : IDisposable
         {
             CloseLicenseViewer();
         }
+
+        if (IsOpen && !_contributorsLoaded && !_isLoadingContributors)
+        {
+            _ = LoadContributorsAsync();
+        }
+    }
+
+    /// <summary>
+    /// Fetches merged GitHub contributors asynchronously without blocking initial dialog rendering.
+    /// </summary>
+    private async Task LoadContributorsAsync()
+    {
+        CancelPendingContributorsFetch();
+        var cts = new CancellationTokenSource();
+        _contributorsFetchCts = cts;
+        _isLoadingContributors = true;
+
+        try
+        {
+            var fetched = await ContributorsService.GetContributorsAsync(cts.Token);
+            if (_disposed || cts.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _contributors = fetched;
+            _contributorsLoaded = true;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            if (!_disposed && ReferenceEquals(_contributorsFetchCts, cts))
+            {
+                _isLoadingContributors = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    /// <summary>Cancels and disposes any active <see cref="_contributorsFetchCts"/> instance.</summary>
+    private void CancelPendingContributorsFetch()
+    {
+        if (_contributorsFetchCts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _contributorsFetchCts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already disposed on a prior cleanup pass.
+        }
+
+        _contributorsFetchCts.Dispose();
+        _contributorsFetchCts = null;
     }
 
     /// <summary>
@@ -231,12 +305,13 @@ public partial class AboutNoticeDialog : IDisposable
     }
 
     /// <summary>
-    /// Cancels any pending license download and releases managed resources.
+    /// Cancels any pending license or contributor downloads and releases managed resources.
     /// </summary>
     public void Dispose()
     {
         _disposed = true;
         CancelPendingLicenseFetch();
+        CancelPendingContributorsFetch();
         GC.SuppressFinalize(this);
     }
 }

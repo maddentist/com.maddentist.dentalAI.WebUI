@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ILocalizationService L
 @inject ILicenseTextService LicenseTextService
+@inject IGitHubContributorsService ContributorsService
 
 @if (IsOpen)
 {
@@ -190,7 +191,72 @@
                         <p class="notice-body-text">@L["About_LicenseSummary"]</p>
                     </section>
 
-                    <!-- Section 3: Scientific & Dataset Attributions -->
+                    <!-- Section 3: GitHub Contributors (Lead Author + Anonymous GitHub Usernames) -->
+                    <section class="notice-section">
+                        <div class="notice-section-header">
+                            <div class="notice-section-title-wrap">
+                                <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">group</span>
+                                <h3 class="notice-section-title">@L["About_ContributorsSectionTitle"]</h3>
+                            </div>
+                            @if (_isLoadingContributors)
+                            {
+                                <span class="contributors-loading-hint" role="status" aria-live="polite">
+                                    @L["About_ContributorsLoading"]
+                                </span>
+                            }
+                        </div>
+
+                        <div class="contributors-chips">
+                            @foreach (var contributor in _contributors)
+                            {
+                                <a class="contributor-chip @(contributor.IsLeadAuthor ? "is-lead" : "")"
+                                   href="@contributor.ProfileUrl"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   title="@L.Format("About_VisitContributorProfile", contributor.DisplayName)">
+                                    <span>@contributor.DisplayName</span>
+                                    @if (contributor.ContributedToAi || contributor.ContributedToUi)
+                                    {
+                                        <span class="contributor-area-icons">
+                                            @if (contributor.ContributedToAi)
+                                            {
+                                                <span class="contributor-area-badge is-ai"
+                                                      title="@L["About_ContributorAreaAi"]"
+                                                      aria-label="@L["About_ContributorAreaAi"]">
+                                                    <span class="material-symbols-rounded" aria-hidden="true">neurology</span>
+                                                </span>
+                                            }
+                                            @if (contributor.ContributedToUi)
+                                            {
+                                                <span class="contributor-area-badge is-ui"
+                                                      title="@L["About_ContributorAreaUi"]"
+                                                      aria-label="@L["About_ContributorAreaUi"]">
+                                                    <span class="material-symbols-rounded" aria-hidden="true">dashboard</span>
+                                                </span>
+                                            }
+                                        </span>
+                                    }
+                                    <span class="material-symbols-rounded contributor-chip-icon" aria-hidden="true">open_in_new</span>
+                                </a>
+                            }
+                        </div>
+
+                        <div class="contributors-meta-row">
+                            <span class="contributors-legend">
+                                <span class="contributors-legend-item">
+                                    <span class="material-symbols-rounded" aria-hidden="true">neurology</span>
+                                    <span>@L["About_ContributorAreaAi"]</span>
+                                </span>
+                                <span class="contributors-legend-item">
+                                    <span class="material-symbols-rounded" aria-hidden="true">dashboard</span>
+                                    <span>@L["About_ContributorAreaUi"]</span>
+                                </span>
+                            </span>
+                            <p class="contributors-privacy-note">@L["About_ContributorsPrivacyNote"]</p>
+                        </div>
+                    </section>
+
+                    <!-- Section 4: Scientific & Dataset Attributions -->
                     <section class="notice-section">
                         <div class="notice-section-header">
                             <div class="notice-section-title-wrap">
