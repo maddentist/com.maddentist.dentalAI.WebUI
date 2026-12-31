@@ -229,7 +229,7 @@ public static class ModelEvaluationInterpreter
     public const float MinSafeConfThreshold = 0.10f;
 
     /// <summary>Default maximum allowed per-class confidence threshold after safety clamping.</summary>
-    public const float MaxSafeConfThreshold = 0.75f;
+    public const float MaxSafeConfThreshold = 0.90f;
 
     /// <summary>
     /// Resolves an ordered per-class confidence threshold array matching <paramref name="classNames"/>
