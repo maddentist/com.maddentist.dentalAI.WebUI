@@ -129,6 +129,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>User toggle controlling whether FDI label badges are visible on the SVG overlay.</summary>
         private bool _showLabels = true;
 
+        /// <summary>User toggle controlling whether Tier 3 Grad-CAM lesion activation heatmaps are visible on the SVG overlay.</summary>
+        private bool _showHeatmaps = true;
+
         /// <summary>Controls visibility of the Material 3 <c>RadiographBrowserDialog</c>.</summary>
         private bool _browserOpen;
 
@@ -161,6 +164,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>True when at least one of the 32 FDI slots is currently Absent (available for adding a tooth).</summary>
         private bool HasAbsentTeeth => _results.Any(t => !t.IsPresent);
+
+        /// <summary>True when any detected tooth finding includes a Grad-CAM spatial lesion heatmap.</summary>
+        private bool HasAnyLesionHeatmap => _results.Any(t => t.Pathologies.Any(p => p.Heatmap is not null));
 
         /// <summary>True when the floating Hide/Show overlay button should appear on the radiograph stage.</summary>
         private bool CanToggleEditingOverlay =>

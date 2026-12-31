@@ -1,43 +1,52 @@
 {
   "pipeline": "disease_crop",
   "mode": "tooth_crop",
-  "imgsz": 224,
-  "trained_at_utc": "2026-12-31T00:31:47.087340+00:00",
+  "imgsz": 260,
+  "trained_at_utc": "2026-12-31T02:20:39.609406+00:00",
   "val_tooth_crops": 3428,
   "box": {
-    "mAP50": 0.663,
-    "mAP50_95": 0.663,
-    "precision": 0.7263,
-    "recall": 0.6003
+    "mAP50": 0.6709,
+    "mAP50_95": 0.6709,
+    "precision": 0.6544,
+    "recall": 0.6722
   },
   "per_class_box_ap50": {
-    "Impacted": 0.9025,
-    "Caries": 0.6715,
-    "Periapical Lesion": 0.4817,
-    "Deep Caries": 0.5962
+    "Impacted": 0.8991,
+    "Caries": 0.6564,
+    "Periapical Lesion": 0.55,
+    "Deep Caries": 0.578
   },
   "optimal_conf_thresholds": {
     "Impacted": {
-      "best_f1": 0.8708,
-      "best_conf": 0.6153
+      "best_f1": 0.8889,
+      "best_conf": 0.9455
     },
     "Caries": {
-      "best_f1": 0.6321,
-      "best_conf": 0.6018
+      "best_f1": 0.6194,
+      "best_conf": 0.7058
     },
     "Periapical Lesion": {
-      "best_f1": 0.5231,
-      "best_conf": 0.6063
+      "best_f1": 0.5789,
+      "best_conf": 0.8008
     },
     "Deep Caries": {
-      "best_f1": 0.5545,
-      "best_conf": 0.8234
+      "best_f1": 0.5532,
+      "best_conf": 0.5701
     },
     "_macro": {
-      "mean_best_f1": 0.6451,
-      "mean_best_conf": 0.6617
+      "mean_best_f1": 0.6601,
+      "mean_best_conf": 0.7555
     }
   },
   "backbone": "efficientnet_b2",
+  "loss_type": "asl",
+  "val_flip_tta": true,
+  "crop_padding": {
+    "mode": "directional_apical",
+    "pad_x": 0.25,
+    "pad_y": 0.3,
+    "pad_apical": 0.5,
+    "pad_occlusal": 0.15
+  },
   "weights": "/tmp/runs/segment/dentex_disease_crop_cls/weights/best.pt"
 }

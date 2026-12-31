@@ -201,6 +201,18 @@
                     }
                     @L["Overlay_Labels"]
                 </button>
+                @if (HasAnyLesionHeatmap)
+                {
+                    <button type="button"
+                            class="md-chip @(_showHeatmaps ? "is-selected" : "")"
+                            @onclick="() => _showHeatmaps = !_showHeatmaps">
+                        @if (_showHeatmaps)
+                        {
+                            <span class="material-symbols-rounded">check</span>
+                        }
+                        @L["Overlay_LesionHeatmap"]
+                    </button>
+                }
             </div>
         </div>
     }
@@ -264,6 +276,7 @@
                             var hideForEdit = IsEditorActive && !_isDrawingContour && _hideEditingOverlay;
                             var showContourForTooth = _showContours && !hideForEdit && t.Polygon.Count >= 3 && (!zoomed || isSelected);
                             var showBoxForTooth = _showBoxes && !hideForEdit && (!zoomed || isSelected);
+                            var showHeatmapForTooth = _showHeatmaps && !hideForEdit && (!zoomed || isSelected);
                             var badgeH = fontSize * 1.45f;
                             var badgeW = EstimateBadgeWidth(label, t.IsModified, fontSize);
                             var badgeX = MathF.Min(t.X1, MathF.Max(0f, _imageWidth - badgeW));
@@ -271,6 +284,23 @@
 
                             <g class="tooth-overlay-group @(isDimmed ? "is-dimmed" : "")"
                                @onclick="() => ToggleSelectTooth(t.Fdi)">
+                                @if (showHeatmapForTooth)
+                                {
+                                    @foreach (var pathology in t.Pathologies)
+                                    {
+                                        @if (pathology.Heatmap is { } hm)
+                                        {
+                                            <image href="@hm.DataUrl"
+                                                   x="@F(hm.X1)"
+                                                   y="@F(hm.Y1)"
+                                                   width="@F(hm.X2 - hm.X1)"
+                                                   height="@F(hm.Y2 - hm.Y1)"
+                                                   preserveAspectRatio="none"
+                                                   class="svg-lesion-heatmap" />
+                                        }
+                                    }
+                                }
+
                                 @if (showContourForTooth)
                                 {
                                     <polygon points="@FormatPolygonPoints(t.Polygon)"

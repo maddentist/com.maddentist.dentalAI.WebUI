@@ -89,7 +89,10 @@ public sealed class DentalInferenceMergeTests
             // Tooth 11: all scores below cutoffs -> Sound
             new("11", [0.40f, 0.10f, 0.15f, 0.20f]),
             // Tooth 46: Deep Caries (0.72 >= 0.30) AND Periapical Lesion (0.51 >= 0.25); Impacted (0.35 < 0.60) excluded
-            new("46", [0.35f, 0.12f, 0.51f, 0.72f])
+            new("46", [0.35f, 0.12f, 0.51f, 0.72f], [
+                new CropHeatmapResult(3, 400, 480, 550, 740, "data:image/png;base64,AAAA"),
+                new CropHeatmapResult(2, 400, 480, 550, 740, "data:image/png;base64,BBBB")
+            ])
         };
 
         float[] thresholds = [0.60f, 0.20f, 0.25f, 0.30f];
@@ -107,7 +110,11 @@ public sealed class DentalInferenceMergeTests
         Assert.False(tooth46.IsSound);
         Assert.Equal(2, tooth46.Pathologies.Count);
         Assert.Equal(PathologyKind.DeepCaries, tooth46.Pathologies[0].Kind);
+        Assert.NotNull(tooth46.Pathologies[0].Heatmap);
+        Assert.Equal("data:image/png;base64,AAAA", tooth46.Pathologies[0].Heatmap!.DataUrl);
         Assert.Equal(PathologyKind.PeriapicalLesion, tooth46.Pathologies[1].Kind);
+        Assert.NotNull(tooth46.Pathologies[1].Heatmap);
+        Assert.Equal("data:image/png;base64,BBBB", tooth46.Pathologies[1].Heatmap!.DataUrl);
 
         Assert.False(merged.Single(t => t.Fdi == "38").IsPresent);
     }

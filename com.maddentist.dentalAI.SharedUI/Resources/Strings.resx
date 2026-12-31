@@ -148,6 +148,9 @@
   <data name="Overlay_Labels" xml:space="preserve">
     <value>Labels</value>
   </data>
+  <data name="Overlay_LesionHeatmap" xml:space="preserve">
+    <value>Lesion heatmap</value>
+  </data>
   <data name="Overlay_OverlayLayers" xml:space="preserve">
     <value>Overlay layers</value>
   </data>
@@ -519,6 +522,9 @@
   </data>
   <data name="ModelInfo_DiseaseSectionTitle" xml:space="preserve">
     <value>Dental Pathology Detection (4 classes)</value>
+  </data>
+  <data name="ModelInfo_FdiConditionedBadge" xml:space="preserve">
+    <value>FDI-conditioned · Grad-CAM</value>
   </data>
   <data name="ModelInfo_FdiSectionTitle" xml:space="preserve">
     <value>FDI Tooth Detection (32 teeth)</value>

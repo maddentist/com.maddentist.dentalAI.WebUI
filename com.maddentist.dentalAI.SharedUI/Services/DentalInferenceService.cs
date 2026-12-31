@@ -208,7 +208,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                     "yoloInterop.classifyToothCropsFromCanvas",
                     DiseaseCropModelKey, canvas, uniqueToothBoxes, cropSize,
                     padX, padY, ToothCropClaheClip, true,
-                    directionalApical, padApical, padOcclusal
+                    directionalApical, padApical, padOcclusal, cropThresholds
                 );
             }
             else
@@ -268,7 +268,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         var bestToothByFdi = DeduplicateTeethByFdi(teeth);
         var predsByFdi = cropPredictions
             .GroupBy(p => p.Fdi, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Probabilities, StringComparer.Ordinal);
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
         var merged = new List<ToothResult>(FdiClasses.Length);
 
@@ -290,15 +290,24 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
             }
 
             var pathologies = new List<ToothPathology>();
-            if (predsByFdi.TryGetValue(fdi, out var probs) && probs is not null)
+            if (predsByFdi.TryGetValue(fdi, out var pred) && pred.Probabilities is { } probs)
             {
+                var heatmapsByClass = pred.Heatmaps?
+                    .Where(h => !string.IsNullOrWhiteSpace(h.DataUrl) && h.X2 > h.X1 && h.Y2 > h.Y1)
+                    .GroupBy(h => h.ClassId)
+                    .ToDictionary(g => g.Key, g => g.First());
+
                 int count = Math.Min(DiseaseClasses.Length, probs.Length);
                 for (int c = 0; c < count; c++)
                 {
                     float cutoff = c < perClassThresholds.Length ? perClassThresholds[c] : ConfThreshold;
                     if (probs[c] >= cutoff)
                     {
-                        pathologies.Add(new ToothPathology((PathologyKind)c, DiseaseClasses[c], probs[c]));
+                        LesionHeatmap? heatmap = heatmapsByClass is not null
+                            && heatmapsByClass.TryGetValue(c, out var hm)
+                            ? new LesionHeatmap(hm.X1, hm.Y1, hm.X2, hm.Y2, hm.DataUrl)
+                            : null;
+                        pathologies.Add(new ToothPathology((PathologyKind)c, DiseaseClasses[c], probs[c], false, heatmap));
                     }
                 }
                 pathologies.Sort((a, b) => b.Score.CompareTo(a.Score));

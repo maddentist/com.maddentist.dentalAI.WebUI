@@ -160,6 +160,14 @@ public sealed record ModelEvalReport
     [JsonPropertyName("crop_padding")]
     public CropPaddingInfo? CropPadding { get; init; }
 
+    /// <summary>True when the Tier 3 tooth-crop classifier uses 9-dim FDI tooth-position conditioning.</summary>
+    [JsonPropertyName("fdi_conditioned")]
+    public bool FdiConditioned { get; init; }
+
+    /// <summary>True when the exported ONNX model outputs exact spatial Grad-CAM lesion activation maps.</summary>
+    [JsonPropertyName("has_gradcam")]
+    public bool HasGradCam { get; init; }
+
     /// <summary>Path to the PyTorch <c>best.pt</c> checkpoint evaluated during training.</summary>
     [JsonPropertyName("weights")]
     public string? Weights { get; init; }
@@ -203,12 +211,34 @@ public sealed record ModelEvalReport
 public sealed record ClassPerformanceEntry(string ClassKey, double Ap50, double? OptimalConf);
 
 /// <summary>
-/// Per-tooth multi-label pathology probabilities returned by <c>yoloInterop.classifyToothCropsFromCanvas</c>
-/// for the Tier 2 native-resolution tooth-crop classifier (<c>disease_crop_cls.onnx</c>).
+/// Single rendered Grad-CAM heatmap returned from <c>yoloInterop.classifyToothCropsFromCanvas</c>
+/// for one triggered pathology on a tooth crop.
+/// </summary>
+/// <param name="ClassId">Pathology class index (`0..3`) matching <see cref="PathologyKind"/>.</param>
+/// <param name="X1">Left edge of the heatmap box in native radiograph pixels.</param>
+/// <param name="Y1">Top edge of the heatmap box in native radiograph pixels.</param>
+/// <param name="X2">Right edge of the heatmap box in native radiograph pixels.</param>
+/// <param name="Y2">Bottom edge of the heatmap box in native radiograph pixels.</param>
+/// <param name="DataUrl">Semi-transparent thermal PNG data URL.</param>
+public sealed record CropHeatmapResult(
+    int ClassId,
+    float X1,
+    float Y1,
+    float X2,
+    float Y2,
+    string DataUrl);
+
+/// <summary>
+/// Per-tooth multi-label pathology probabilities and optional Grad-CAM lesion heatmaps returned by
+/// <c>yoloInterop.classifyToothCropsFromCanvas</c> for the Tier 2/3 tooth-crop classifier.
 /// </summary>
 /// <param name="Fdi">Two-digit FDI code of the classified tooth.</param>
 /// <param name="Probabilities">Post-sigmoid probabilities ordered as <c>[Impacted, Caries, Periapical Lesion, Deep Caries]</c>.</param>
-public sealed record ToothCropPrediction(string Fdi, float[] Probabilities);
+/// <param name="Heatmaps">Optional Grad-CAM lesion heatmaps rendered for triggered pathologies on this tooth.</param>
+public sealed record ToothCropPrediction(
+    string Fdi,
+    float[] Probabilities,
+    IReadOnlyList<CropHeatmapResult>? Heatmaps = null);
 
 /// <summary>
 /// Combined model version metadata and optional evaluation reports loaded from <c>wwwroot/models/</c>.

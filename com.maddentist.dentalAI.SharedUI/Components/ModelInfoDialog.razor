@@ -169,6 +169,10 @@
                                 @if (ModelInfo.UsesToothCropDiseaseReport)
                                 {
                                     <span class="meta-pill meta-pill-version">@L["ModelInfo_ToothCropModeBadge"]</span>
+                                    @if (activeDiseaseReport is { FdiConditioned: true })
+                                    {
+                                        <span class="meta-pill meta-pill-version">@L["ModelInfo_FdiConditionedBadge"]</span>
+                                    }
                                 }
                                 @if (activeDiseaseReport is { } disHdr)
                                 {

@@ -1,8 +1,8 @@
 {
     "kernel":  "mathieuderbanne/dentalai",
-    "version":  9,
-    "trainedAtUtc":  "2026-12-31T00:31:47.0873400+00:00",
-    "syncedAtUtc":  "2026-12-31T00:54:15.2316898+00:00",
+    "version":  10,
+    "trainedAtUtc":  "2026-12-31T02:20:39.6094060+00:00",
+    "syncedAtUtc":  "2026-12-31T09:06:53.0244962+00:00",
     "fdiReportFile":  "fdi_eval_report.json",
     "diseaseReportFile":  "disease_eval_report.json",
     "diseaseCropReportFile":  "disease_crop_eval_report.json",

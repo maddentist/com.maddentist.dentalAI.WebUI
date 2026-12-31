@@ -621,6 +621,11 @@
     opacity: 0.22;
 }
 
+.svg-lesion-heatmap {
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
 .empty-stage {
     display: flex;
     flex-direction: column;

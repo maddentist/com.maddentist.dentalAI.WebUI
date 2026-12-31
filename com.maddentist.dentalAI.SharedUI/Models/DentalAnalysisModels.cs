@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace com.maddentist.dentalAI.SharedUI.Models;
 
 /// <summary>
 /// Enumeration of dental pathologies detected by the secondary pathology segmentation model
-/// (<c>disease_seg.onnx</c>). The integer values match the exact class indices exported from
-/// the DENTEX YOLO11-seg training pipeline.
+/// (<c>disease_seg.onnx</c>) or Tier 2/3 tooth-crop classifier (<c>disease_crop_cls.onnx</c>).
+/// The integer values match the exact class indices exported from the DENTEX training pipeline.
 /// </summary>
 public enum PathologyKind
 {
@@ -21,6 +23,22 @@ public enum PathologyKind
 }
 
 /// <summary>
+/// Spatial Grad-CAM lesion activation overlay aligned to a tooth's native radiograph crop region,
+/// highlighting where on the crown or periapical root area the classifier detected the pathology.
+/// </summary>
+/// <param name="X1">Left edge of the heatmap overlay in native radiograph pixels.</param>
+/// <param name="Y1">Top edge of the heatmap overlay in native radiograph pixels.</param>
+/// <param name="X2">Right edge of the heatmap overlay in native radiograph pixels.</param>
+/// <param name="Y2">Bottom edge of the heatmap overlay in native radiograph pixels.</param>
+/// <param name="DataUrl">Semi-transparent PNG data URL rendered inside the radiograph SVG overlay.</param>
+public sealed record LesionHeatmap(
+    float X1,
+    float Y1,
+    float X2,
+    float Y2,
+    string DataUrl);
+
+/// <summary>
 /// Represents a single pathology finding associated with a tooth, originating either from
 /// AI inference or from a clinician's manual override in Editor Mode.
 /// </summary>
@@ -28,11 +46,13 @@ public enum PathologyKind
 /// <param name="Name">Neutral English label (used for serialization/fallback; UI uses <c>ILocalizationService</c>).</param>
 /// <param name="Score">Model confidence in <c>[0..1]</c> for AI findings, or <c>1.0</c> for manual additions.</param>
 /// <param name="IsManual">True when the pathology was manually added by the clinician rather than inferred by the model.</param>
+/// <param name="Heatmap">Optional Grad-CAM spatial lesion heatmap (omitted from persisted annotation storage).</param>
 public sealed record ToothPathology(
     PathologyKind Kind,
     string Name,
     float Score,
-    bool IsManual = false);
+    bool IsManual = false,
+    [property: JsonIgnore] LesionHeatmap? Heatmap = null);
 
 /// <summary>
 /// Natural pixel dimensions and optional identity metadata of a radiograph drawn onto the HTML canvas.

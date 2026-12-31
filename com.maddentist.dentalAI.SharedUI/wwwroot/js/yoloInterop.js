@@ -138,7 +138,9 @@ window.yoloInterop = {
      *   lower Q3/Q4 teeth, and `+padOcclusal` on the crown side).
      * @param {number} [padApical=0.50] Fractional root-apex margin when `directionalApical=true`.
      * @param {number} [padOcclusal=0.15] Fractional occlusal/crown margin when `directionalApical=true`.
-     * @returns {Promise<Array<{fdi: string, probabilities: number[]}>>}
+     * @param {Array<number>|null} [perClassThresholds=null] Optional per-class probability cutoffs
+     *   used to render Grad-CAM lesion heatmaps ONLY for pathologies that exceed their active cutoff.
+     * @returns {Promise<Array<{fdi: string, probabilities: number[], heatmaps: Array<{classId: number, x1: number, y1: number, x2: number, y2: number, dataUrl: string}>}>>}
      */
     async classifyToothCropsFromCanvas(
         modelKey,
@@ -151,7 +153,8 @@ window.yoloInterop = {
         enableFlipTta = true,
         directionalApical = false,
         padApical = 0.50,
-        padOcclusal = 0.15
+        padOcclusal = 0.15,
+        perClassThresholds = null
     ) {
         const session = sessions[modelKey];
         if (!session) {
@@ -162,6 +165,13 @@ window.yoloInterop = {
         const origW = canvasElement.width;
         const origH = canvasElement.height;
         if (origW === 0 || origH === 0) return [];
+
+        // Auto-detect Tier 3 FDI-conditioning input (`fdi_pos`) and Grad-CAM output (`cams`)
+        // so legacy Tier 2 / 2.5 ONNX models continue working with zero breaking changes.
+        const imgInputName = session.inputNames[0];
+        const fdiInputName = session.inputNames.length >= 2 ? session.inputNames[1] : null;
+        const probsOutputName = session.outputNames[0];
+        const camsOutputName = session.outputNames.length >= 2 ? session.outputNames[1] : null;
 
         // Reuse one offscreen canvas and typed buffers across all teeth to minimize GC pressure.
         const offscreen = document.createElement('canvas');
@@ -175,8 +185,6 @@ window.yoloInterop = {
         const chwMirror = enableFlipTta ? new Float32Array(3 * area) : null;
         const meanR = 0.485, meanG = 0.456, meanB = 0.406;
         const stdR = 0.229, stdG = 0.224, stdB = 0.225;
-        const inputName = session.inputNames[0];
-        const outputName = session.outputNames[0];
         const predictions = [];
 
         for (const box of toothBoxes) {
@@ -185,7 +193,7 @@ window.yoloInterop = {
             const mx = bw * padX;
 
             // Step 1: Compute clamped native-resolution padded crop coordinates.
-            // Tier 2.5 directional mode puts +50% margin on the root-apex side (UP for Q1/Q2, DOWN for Q3/Q4).
+            // Tier 2.5/3 directional mode puts +50% margin on the root-apex side (UP for Q1/Q2, DOWN for Q3/Q4).
             let myTop = bh * padY;
             let myBottom = bh * padY;
             if (directionalApical && typeof box.fdi === 'string' && box.fdi.length >= 1) {
@@ -221,7 +229,6 @@ window.yoloInterop = {
             const enhanced = applyClahe8x8(gray, cropSize, cropSize, claheClip, 8, 8);
 
             // Step 4: Normalize enhanced luminance into planar CHW float32 tensor (and mirrored copy if TTA enabled).
-            // Since 8x8 tiled CLAHE is horizontally symmetric, flipping `enhanced` directly avoids a second CLAHE pass.
             if (chwMirror) {
                 for (let y = 0; y < cropSize; y++) {
                     const row = y * cropSize;
@@ -249,37 +256,110 @@ window.yoloInterop = {
                 }
             }
 
-            // Step 5: Execute static [1, 3, H, W] inference (plus optional horizontally flipped TTA pass)
-            // and average post-sigmoid probabilities.
+            // Step 5: Execute static [1, 3, H, W] (+ optional [1, 9] FDI position) inference with
+            // optional 2x Flip TTA, averaging both probabilities AND spatially unflipped Grad-CAM maps.
             const tensorOrig = new ort.Tensor('float32', chw, [1, 3, cropSize, cropSize]);
+            const tensorFdi = fdiInputName
+                ? new ort.Tensor('float32', encodeFdiPositionFeatures(box.fdi), [1, 9])
+                : null;
             let outputOrig = null;
+            let camOrig = null;
             let tensorFlip = null;
             let outputFlip = null;
+            let camFlip = null;
+
             try {
-                const resultsOrig = await session.run({ [inputName]: tensorOrig });
-                outputOrig = resultsOrig[outputName];
+                const feedsOrig = { [imgInputName]: tensorOrig };
+                if (fdiInputName && tensorFdi) feedsOrig[fdiInputName] = tensorFdi;
+
+                const resultsOrig = await session.run(feedsOrig);
+                outputOrig = resultsOrig[probsOutputName];
+                camOrig = camsOutputName ? resultsOrig[camsOutputName] : null;
                 const probs = Array.from(outputOrig.data);
+
+                let camH = 0, camW = 0;
+                let mergedCams = null;
+                if (camOrig && camOrig.dims?.length === 4) {
+                    camH = camOrig.dims[2];
+                    camW = camOrig.dims[3];
+                    mergedCams = Float32Array.from(camOrig.data);
+                }
 
                 if (chwMirror) {
                     tensorFlip = new ort.Tensor('float32', chwMirror, [1, 3, cropSize, cropSize]);
-                    const resultsFlip = await session.run({ [inputName]: tensorFlip });
-                    outputFlip = resultsFlip[outputName];
+                    const feedsFlip = { [imgInputName]: tensorFlip };
+                    // Flip-invariant FDI position features [is_upper, rank_1..8] are identical under mirroring!
+                    if (fdiInputName && tensorFdi) feedsFlip[fdiInputName] = tensorFdi;
+
+                    const resultsFlip = await session.run(feedsFlip);
+                    outputFlip = resultsFlip[probsOutputName];
+                    camFlip = camsOutputName ? resultsFlip[camsOutputName] : null;
+
                     const flipData = outputFlip.data;
                     const len = Math.min(probs.length, flipData.length);
                     for (let c = 0; c < len; c++) {
                         probs[c] = 0.5 * (probs[c] + flipData[c]);
                     }
+
+                    // Average horizontally unflipped mirror CAM with original CAM for smoother lesion localization.
+                    if (mergedCams && camFlip && camH > 0 && camW > 0) {
+                        const flipCamData = camFlip.data;
+                        const camArea = camH * camW;
+                        const numClasses = camOrig.dims[1];
+                        for (let c = 0; c < numClasses; c++) {
+                            const cOff = c * camArea;
+                            for (let y = 0; y < camH; y++) {
+                                const rOff = cOff + y * camW;
+                                for (let x = 0; x < camW; x++) {
+                                    mergedCams[rOff + x] = 0.5 * (
+                                        mergedCams[rOff + x] + flipCamData[rOff + (camW - 1 - x)]
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Step 6: Render lightweight Grad-CAM PNG heatmaps ONLY for triggered pathologies on this tooth.
+                const heatmaps = [];
+                if (mergedCams && camH > 0 && camW > 0) {
+                    const camArea = camH * camW;
+                    for (let c = 0; c < probs.length; c++) {
+                        const cutoff = Array.isArray(perClassThresholds) && c < perClassThresholds.length
+                            ? Number(perClassThresholds[c])
+                            : 0.25;
+                        if (probs[c] < cutoff) continue;
+
+                        const slice = mergedCams.subarray(c * camArea, (c + 1) * camArea);
+                        const dataUrl = renderGradCamHeatmapDataUrl(
+                            slice, camH, camW, cropSize, offsetX, offsetY, newW, newH
+                        );
+                        if (dataUrl) {
+                            heatmaps.push({
+                                classId: c,
+                                x1: cx1,
+                                y1: cy1,
+                                x2: cx2,
+                                y2: cy2,
+                                dataUrl
+                            });
+                        }
+                    }
                 }
 
                 predictions.push({
                     fdi: box.fdi,
-                    probabilities: probs
+                    probabilities: probs,
+                    heatmaps
                 });
             } finally {
                 tensorOrig.dispose?.();
+                tensorFdi?.dispose?.();
                 outputOrig?.dispose?.();
+                camOrig?.dispose?.();
                 tensorFlip?.dispose?.();
                 outputFlip?.dispose?.();
+                camFlip?.dispose?.();
             }
         }
 
@@ -597,6 +677,118 @@ window.yoloInterop = {
         }
     }
 };
+
+/**
+ * Encodes a two-digit FDI code (e.g., `"46"`, `"18"`) into the 9-float flip-invariant
+ * anatomical feature vector `[is_upper, rank_1, rank_2, ..., rank_8]` matching Python
+ * `encode_fdi_position_features()`.
+ *
+ * @param {string} fdi Two-digit FDI tooth code.
+ * @returns {Float32Array} Length-9 float32 vector.
+ */
+function encodeFdiPositionFeatures(fdi) {
+    const vec = new Float32Array(9);
+    if (typeof fdi !== 'string' || fdi.length < 2) return vec;
+    const quadrant = parseInt(fdi[0], 10);
+    const rank = parseInt(fdi[1], 10);
+    if (quadrant >= 1 && quadrant <= 4 && rank >= 1 && rank <= 8) {
+        vec[0] = (quadrant === 1 || quadrant === 2) ? 1.0 : 0.0;
+        vec[rank] = 1.0;
+    }
+    return vec;
+}
+
+/**
+ * Upsamples a low-resolution ReLU Grad-CAM grid (`camH x camW`, e.g., `9x9`) strictly over the
+ * active (non-letterboxed) tooth crop region into a smooth semi-transparent RGBA thermal PNG
+ * data URL aligned 1:1 with the tooth's native radiograph crop box `(cx1, cy1, cx2, cy2)`.
+ *
+ * @param {Float32Array} camGrid Flattened row-major `camH * camW` non-negative activation map.
+ * @param {number} camH Activation grid height.
+ * @param {number} camW Activation grid width.
+ * @param {number} cropSize Letterboxed square crop size in pixels (e.g., `260`).
+ * @param {number} offsetX Active crop horizontal offset inside the letterboxed square.
+ * @param {number} offsetY Active crop vertical offset inside the letterboxed square.
+ * @param {number} newW Active crop width inside the letterboxed square.
+ * @param {number} newH Active crop height inside the letterboxed square.
+ * @returns {string|null} Compact PNG data URL, or `null` if the activation map is empty.
+ */
+function renderGradCamHeatmapDataUrl(camGrid, camH, camW, cropSize, offsetX, offsetY, newW, newH) {
+    const outW = 96;
+    const outH = 96;
+    const sampled = new Float32Array(outW * outH);
+    let maxVal = 0;
+
+    // Step 1: Bilinearly sample the CAM strictly within the active un-letterboxed crop region.
+    for (let oy = 0; oy < outH; oy++) {
+        const ly = offsetY + ((oy + 0.5) / outH) * newH;
+        const gy = (ly / cropSize) * camH - 0.5;
+        const y0 = Math.max(0, Math.min(camH - 1, Math.floor(gy)));
+        const y1 = Math.max(0, Math.min(camH - 1, y0 + 1));
+        const wy = Math.max(0, Math.min(1, gy - y0));
+
+        for (let ox = 0; ox < outW; ox++) {
+            const lx = offsetX + ((ox + 0.5) / outW) * newW;
+            const gx = (lx / cropSize) * camW - 0.5;
+            const x0 = Math.max(0, Math.min(camW - 1, Math.floor(gx)));
+            const x1 = Math.max(0, Math.min(camW - 1, x0 + 1));
+            const wx = Math.max(0, Math.min(1, gx - x0));
+
+            const c00 = camGrid[y0 * camW + x0];
+            const c10 = camGrid[y0 * camW + x1];
+            const c01 = camGrid[y1 * camW + x0];
+            const c11 = camGrid[y1 * camW + x1];
+            const val = (c00 + (c10 - c00) * wx) * (1 - wy) + (c01 + (c11 - c01) * wx) * wy;
+            sampled[oy * outW + ox] = val;
+            if (val > maxVal) maxVal = val;
+        }
+    }
+
+    if (maxVal <= 1e-6) return null;
+
+    // Step 2: Paint a clean clinical thermal colormap (transparent <0.30 -> amber -> orange -> crimson)
+    // capped at ~64% alpha so enamel, dentin, and periapical bone remain clearly visible underneath.
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.createImageData(outW, outH);
+    const data = imgData.data;
+    const threshold = 0.30;
+
+    for (let i = 0; i < sampled.length; i++) {
+        const norm = sampled[i] / maxVal;
+        const p = i * 4;
+        if (norm <= threshold) {
+            data[p + 3] = 0;
+            continue;
+        }
+
+        const t = Math.min(1, (norm - threshold) / (1 - threshold));
+        // Smooth thermal ramp: golden amber (255, 200, 30) -> bright orange (255, 110, 15) -> hot red (239, 35, 60)
+        let r, g, b;
+        if (t < 0.5) {
+            const u = t * 2;
+            r = 255;
+            g = Math.round(200 - 90 * u);
+            b = Math.round(30 - 15 * u);
+        } else {
+            const u = (t - 0.5) * 2;
+            r = Math.round(255 - 16 * u);
+            g = Math.round(110 - 75 * u);
+            b = Math.round(15 + 45 * u);
+        }
+        const alpha = Math.round(164 * Math.pow(t, 1.15));
+
+        data[p] = r;
+        data[p + 1] = g;
+        data[p + 2] = b;
+        data[p + 3] = alpha;
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas.toDataURL('image/png');
+}
 
 /**
  * Applies 2D tiled Contrast Limited Adaptive Histogram Equalization (CLAHE) with bilinear
