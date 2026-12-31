@@ -1,5 +1,6 @@
 @using System.Globalization
 @using com.maddentist.dentalAI.SharedUI.Components
+@using com.maddentist.dentalAI.SharedUI.Generated
 @using com.maddentist.dentalAI.SharedUI.Helpers
 @using com.maddentist.dentalAI.SharedUI.Models
 @inherits LayoutComponentBase
@@ -16,7 +17,17 @@
         <div class="md-app-brand">
             <img src="_content/com.maddentist.dentalAI.SharedUI/icon.svg" alt="" class="md-brand-logo" aria-hidden="true" />
             <div>
-                <h1 class="md-app-title">DentalAI</h1>
+                <div class="md-app-title-row">
+                    <h1 class="md-app-title">DentalAI</h1>
+                    <button type="button"
+                            class="md-version-pill"
+                            title="@L.Format("Version_BadgeTooltip", AppReleaseManifest.CurrentVersion.FullVersion)"
+                            aria-label="@L.Format("Version_BadgeTooltip", AppReleaseManifest.CurrentVersion.FullVersion)"
+                            @onmousedown:stopPropagation="true"
+                            @onclick="OpenWhatsNewDialog">
+                        v@(AppReleaseManifest.CurrentVersion.FullVersion)
+                    </button>
+                </div>
                 <p class="md-app-subtitle">@L["App_PanoramicFdiAndPathologySegmentation"]</p>
             </div>
         </div>
@@ -55,6 +66,14 @@
                     aria-label="@(_isDarkTheme ? L["Theme_SwitchToLightTheme"] : L["Theme_SwitchToDarkTheme"])"
                     @onclick="ToggleTheme">
                 <span class="material-symbols-rounded">@(_isDarkTheme ? "light_mode" : "dark_mode")</span>
+            </button>
+
+            <button type="button"
+                    class="md-icon-btn"
+                    title="@L["WhatsNew_OpenChangelog"]"
+                    aria-label="@L["WhatsNew_OpenChangelog"]"
+                    @onclick="OpenWhatsNewDialog">
+                <span class="material-symbols-rounded">new_releases</span>
             </button>
 
             <button type="button"
@@ -192,6 +211,12 @@
                        DontShowAgain="_dontShowNoticeOnLaunch"
                        DontShowAgainChanged="OnDontShowNoticeChangedAsync"
                        OnClose="CloseAboutDialogAsync" />
+
+    <WhatsNewDialog IsOpen="_whatsNewDialogOpen"
+                    Version="AppReleaseManifest.CurrentVersion"
+                    Releases="AppReleaseManifest.Releases"
+                    ChangeKind="_whatsNewChangeKind"
+                    OnClose="CloseWhatsNewDialogAsync" />
 </div>
 
 @code {
@@ -215,6 +240,18 @@
 
     /// <summary>Persisted preference indicating whether to skip displaying the notice at startup.</summary>
     private bool _dontShowNoticeOnLaunch;
+
+    /// <summary>Controls visibility of the What's New automatic changelog modal dialog.</summary>
+    private bool _whatsNewDialogOpen;
+
+    /// <summary>
+    /// Queues automatic display of the What's New dialog immediately after the user acknowledges
+    /// the startup clinical warning so two modals never stack simultaneously.
+    /// </summary>
+    private bool _pendingAutoWhatsNew;
+
+    /// <summary>Describes which <c>xx</c>/<c>yy</c> segment(s) triggered the What's New dialog.</summary>
+    private VersionChangeKind _whatsNewChangeKind;
 
     /// <summary>Guards async callbacks against mutating state after layout disposal.</summary>
     private bool _disposed;
@@ -247,18 +284,32 @@
             await FullscreenService.InitializeAsync();
             await RefreshPendingRecordsAsync();
 
-            // Check whether the user has already acknowledged the current version of the startup notice.
+            // Check whether the user has already acknowledged the current version of the startup notice,
+            // and whether the xx (AI) or yy (UI) version segments changed since last launch.
             var shouldShowNotice = await StartupNoticePreferences.ShouldShowOnLaunchAsync(AppSettings);
+            var (shouldShowWhatsNew, changeKind) = await WhatsNewPreferences.EvaluateLaunchAsync(
+                AppSettings,
+                AppReleaseManifest.CurrentVersion);
             if (_disposed)
             {
                 return;
             }
 
             _dontShowNoticeOnLaunch = !shouldShowNotice;
+            _whatsNewChangeKind = changeKind;
+
             if (shouldShowNotice)
             {
+                // Show the clinical disclaimer first; queue What's New for right after acknowledgement.
                 _aboutDialogIsLaunchPrompt = true;
                 _aboutDialogOpen = true;
+                _pendingAutoWhatsNew = shouldShowWhatsNew;
+                await InvokeAsync(StateHasChanged);
+            }
+            else if (shouldShowWhatsNew)
+            {
+                // xx or yy changed since last seen — automatically present the What's New changelog.
+                _whatsNewDialogOpen = true;
                 await InvokeAsync(StateHasChanged);
             }
         }
@@ -271,6 +322,13 @@
         _aboutDialogOpen = true;
     }
 
+    /// <summary>Opens the What's New changelog dialog on demand from the top-bar button or version pill.</summary>
+    private void OpenWhatsNewDialog()
+    {
+        _whatsNewChangeKind = VersionChangeKind.Unchanged;
+        _whatsNewDialogOpen = true;
+    }
+
     /// <summary>Persists changes to the "Don't show this warning again at startup" preference checkbox.</summary>
     /// <param name="dontShowAgain"><c>true</c> to suppress automatic display on subsequent launches.</param>
     private async Task OnDontShowNoticeChangedAsync(bool dontShowAgain)
@@ -280,14 +338,30 @@
     }
 
     /// <summary>
-    /// Closes the Legal Notice, Authorship &amp; Attributions dialog and ensures the current
-    /// "Don't show again" preference is saved to <see cref="IAppSettingsService"/>.
+    /// Closes the Legal Notice, Authorship &amp; Attributions dialog, saves the "Don't show again"
+    /// preference, and opens the queued What's New dialog if <c>xx</c> or <c>yy</c> changed.
     /// </summary>
     private async Task CloseAboutDialogAsync()
     {
         await StartupNoticePreferences.SaveDontShowAgainAsync(AppSettings, _dontShowNoticeOnLaunch);
         _aboutDialogOpen = false;
         _aboutDialogIsLaunchPrompt = false;
+
+        if (_pendingAutoWhatsNew)
+        {
+            _pendingAutoWhatsNew = false;
+            _whatsNewDialogOpen = true;
+        }
+    }
+
+    /// <summary>
+    /// Closes the What's New dialog and persists the current <c>xx.yy</c> feature key so future
+    /// builds differing only in <c>zzzz</c> do not re-trigger the dialog.
+    /// </summary>
+    private async Task CloseWhatsNewDialogAsync()
+    {
+        _whatsNewDialogOpen = false;
+        await WhatsNewPreferences.MarkSeenAsync(AppSettings, AppReleaseManifest.CurrentVersion);
     }
 
     /// <summary>Requests the host to toggle between windowed and fullscreen mode.</summary>

@@ -1,23 +1,76 @@
 <Project>
   <!--
-    MSBuild hook shared across dentalAI.UI projects.
-    Automatically runs DentalAI.train/sync-kaggle-models.ps1 before building WebUI or WinUI so
-    the latest ONNX exports from Kaggle stay mirrored into WebUI/wwwroot/models/.
-    - Uses a 5-minute cooldown and offline fallback so incremental builds stay fast.
-    - Disable explicitly for local/CI builds with: dotnet build -p:SyncKaggleModels=false
+    MSBuild hooks shared across dentalAI.UI projects:
+      1. SyncKaggleOnnxModels: Mirrors the latest Kaggle ONNX models and evaluation JSON reports
+         into WebUI/wwwroot/models/ (5-minute cooldown, offline-safe, disable via -p:SyncKaggleModels=false).
+      2. GenerateAppVersionAndChangelog: Computes the xx.yy.zzzz version (AI.UI.Build) and generates
+         SharedUI/obj/Generated/AppReleaseManifest.g.cs + AppVersion.g.txt before compiling SharedUI.
+      3. ApplyGeneratedAppVersion: Stamps the generated xx.yy.zzzz version onto AssemblyVersion,
+         FileVersion, InformationalVersion, and WinUI ApplicationDisplayVersion.
   -->
   <PropertyGroup>
     <SyncKaggleModels Condition="'$(SyncKaggleModels)' == ''">true</SyncKaggleModels>
+    <GenerateAppVersion Condition="'$(GenerateAppVersion)' == ''">true</GenerateAppVersion>
     <KaggleSyncScript>$(MSBuildThisFileDirectory)..\DentalAI.train\sync-kaggle-models.ps1</KaggleSyncScript>
+    <VersionGeneratorScript>$(MSBuildThisFileDirectory)generate-version.ps1</VersionGeneratorScript>
+    <GeneratedVersionDir>$(MSBuildThisFileDirectory)com.maddentist.dentalAI.SharedUI\obj\Generated</GeneratedVersionDir>
+    <GeneratedVersionFile>$(GeneratedVersionDir)\AppVersion.g.txt</GeneratedVersionFile>
+    <GeneratedManifestCs>$(GeneratedVersionDir)\AppReleaseManifest.g.cs</GeneratedManifestCs>
   </PropertyGroup>
 
   <Target Name="SyncKaggleOnnxModels"
-          BeforeTargets="BeforeBuild"
+          BeforeTargets="BeforeBuild;GenerateAppVersionAndChangelog"
           Condition="'$(SyncKaggleModels)' == 'true'
-                     And ('$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WebUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WinUI')
+                     And '$(DesignTimeBuild)' != 'true'
+                     And ('$(MSBuildProjectName)' == 'com.maddentist.dentalAI.SharedUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WebUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WinUI')
                      And Exists('$(KaggleSyncScript)')">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(KaggleSyncScript)&quot;"
           StandardOutputImportance="High"
           StandardErrorImportance="High" />
+  </Target>
+
+  <!--
+    Runs generate-version.ps1 before SharedUI compiles.
+    Skips incrementing the build counter during Visual Studio design-time builds while still
+    ensuring the generated file exists for IntelliSense.
+  -->
+  <Target Name="GenerateAppVersionAndChangelog"
+          BeforeTargets="BeforeCompile;CoreCompile;GetAssemblyVersion;GenerateAssemblyInfo"
+          Condition="'$(GenerateAppVersion)' == 'true'
+                     And '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.SharedUI'
+                     And Exists('$(VersionGeneratorScript)')
+                     And ('$(DesignTimeBuild)' != 'true' Or !Exists('$(GeneratedManifestCs)'))">
+    <PropertyGroup>
+      <_IncrementBuildFlag Condition="'$(DesignTimeBuild)' != 'true'">-IncrementBuild</_IncrementBuildFlag>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(VersionGeneratorScript)&quot; $(_IncrementBuildFlag) -OutputDir &quot;$(GeneratedVersionDir)&quot;"
+          StandardOutputImportance="High"
+          StandardErrorImportance="High" />
+    <ItemGroup Condition="!@(Compile->AnyHaveMetadataValue('FullPath', '$([System.IO.Path]::GetFullPath($(GeneratedManifestCs)))'))">
+      <Compile Include="$(GeneratedManifestCs)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Reads the build-time generated AppVersion.g.txt and stamps Assembly/File/InformationalVersion
+    across SharedUI, WebUI, and WinUI so compiled binaries carry the exact xx.yy.zzzz version.
+  -->
+  <Target Name="ApplyGeneratedAppVersion"
+          BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo"
+          DependsOnTargets="GenerateAppVersionAndChangelog"
+          Condition="Exists('$(GeneratedVersionFile)')
+                     And ('$(MSBuildProjectName)' == 'com.maddentist.dentalAI.SharedUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WebUI' Or '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.WinUI')">
+    <ReadLinesFromFile File="$(GeneratedVersionFile)">
+      <Output TaskParameter="Lines" ItemName="_GeneratedVersionLines" />
+    </ReadLinesFromFile>
+    <PropertyGroup>
+      <_GenLinesJoined>@(_GeneratedVersionLines, ';')</_GenLinesJoined>
+      <DentalAiFullVersion>$(_GenLinesJoined.Split(';')[0])</DentalAiFullVersion>
+      <DentalAiAssemblyVersion>$(_GenLinesJoined.Split(';')[1])</DentalAiAssemblyVersion>
+      <Version>$(DentalAiFullVersion)</Version>
+      <InformationalVersion>$(DentalAiFullVersion)</InformationalVersion>
+      <AssemblyVersion>$(DentalAiAssemblyVersion)</AssemblyVersion>
+      <FileVersion>$(DentalAiAssemblyVersion)</FileVersion>
+    </PropertyGroup>
   </Target>
 </Project>

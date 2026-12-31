@@ -1,0 +1,115 @@
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Models
+@inject ILocalizationService L
+
+@if (IsOpen && Version is not null)
+{
+    <div class="whats-new-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="whats-new-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="CloseAsync">
+        <div class="whats-new-dialog" @onclick:stopPropagation="true">
+            <header class="whats-new-header">
+                <div class="whats-new-title-group">
+                    <span class="whats-new-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">new_releases</span>
+                    </span>
+                    <div class="whats-new-title-meta">
+                        <div class="whats-new-title-row">
+                            <h2 id="whats-new-title" class="whats-new-title">@L["WhatsNew_DialogTitle"]</h2>
+                            <span class="version-pill">v@(Version.FullVersion)</span>
+                        </div>
+                        <p class="whats-new-subtitle">@GetChangeSummaryText()</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="md-icon-btn"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
+                        @onclick="CloseAsync">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </header>
+
+            <div class="whats-new-version-strip">
+                <span class="version-breakdown">
+                    @L.Format("Version_FormatBreakdown", Version.AiVersion.ToString("D2"), Version.UiVersion.ToString("D2"), Version.BuildNumber.ToString("D4"))
+                </span>
+                @if (!string.IsNullOrWhiteSpace(Version.GitCommitShort))
+                {
+                    <span class="commit-pill">@Version.GitCommitShort</span>
+                }
+            </div>
+
+            <div class="whats-new-body">
+                @if (Releases.Count == 0)
+                {
+                    <p class="whats-new-empty">@L["WhatsNew_NoEntriesAvailable"]</p>
+                }
+                else
+                {
+                    @foreach (var release in Releases)
+                    {
+                        <section class="release-section">
+                            <div class="release-section-header">
+                                <h3 class="release-section-title">
+                                    @(release.IsCurrentRelease
+                                        ? L.Format("WhatsNew_CurrentReleaseHeading", release.VersionLabel)
+                                        : L["WhatsNew_EarlierHistoryHeading"])
+                                </h3>
+                                @if (!string.IsNullOrWhiteSpace(release.ReleaseDate))
+                                {
+                                    <span class="release-date-pill">@release.ReleaseDate</span>
+                                }
+                            </div>
+
+                            <ul class="changelog-list">
+                                @foreach (var item in release.Items)
+                                {
+                                    var itemTitle = item.GetTitle(L.CurrentLanguage);
+                                    <li class="changelog-row">
+                                        <span class="category-chip @GetCategoryCssClass(item.Category)">
+                                            @GetCategoryLabel(item.Category)
+                                        </span>
+                                        <div class="changelog-content">
+                                            @if (!string.IsNullOrWhiteSpace(itemTitle))
+                                            {
+                                                <div class="changelog-header-line">
+                                                    <strong class="changelog-title">@itemTitle</strong>
+                                                    @if (!string.IsNullOrWhiteSpace(item.Date))
+                                                    {
+                                                        <span class="changelog-date">@item.Date</span>
+                                                    }
+                                                </div>
+                                            }
+                                            <p class="changelog-summary">@item.GetSummary(L.CurrentLanguage)</p>
+                                            @if (string.IsNullOrWhiteSpace(itemTitle) && !string.IsNullOrWhiteSpace(item.Date))
+                                            {
+                                                <span class="changelog-date">@item.Date</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                }
+
+                <p class="version-scheme-hint">@L["WhatsNew_VersionSchemeHint"]</p>
+            </div>
+
+            <footer class="whats-new-footer">
+                <button type="button"
+                        class="md-btn md-btn-filled"
+                        @onclick="CloseAsync">
+                    <span class="material-symbols-rounded" aria-hidden="true">check</span>
+                    <span>@L["WhatsNew_GotItButton"]</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+}

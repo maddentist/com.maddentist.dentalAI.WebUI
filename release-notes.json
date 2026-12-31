@@ -1,0 +1,87 @@
+{
+  "curatedThroughCommit": "95b3514c7defcc642d8a19128ef3f2ae4b445e88",
+  "currentHighlights": [
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
+      "titleEn": "Automatic Versioning & What's New Dialog",
+      "titleFr": "Numérotation automatique & fenêtre Nouveautés",
+      "summaryEn": "Added build-time xx.yy.zzzz version numbering (AI model · UI features · build number) with a dedicated top-bar What's New button, a clickable version pill, and an automatic changelog dialog that opens only when AI models or UI features change.",
+      "summaryFr": "Ajout de la numérotation automatique xx.yy.zzzz à la compilation (modèle IA · interface · build), d'un bouton Nouveautés dédié et d'une pastille de version cliquable en haut de l'écran, avec ouverture automatique uniquement lors d'une évolution de l'IA ou de l'interface."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
+      "titleEn": "Clinical Disclaimer, Authorship & Interactive License Viewer",
+      "titleFr": "Avertissement clinique, auteur & lecteur de licences",
+      "summaryEn": "Added a startup non-diagnostic regulatory notice (with persistent opt-out), a top-bar Info dialog with authorship and scientific citations (DENTEX & MICCAI 2023), clickable SPDX license pills that fetch full license texts, and direct webpage links.",
+      "summaryFr": "Ajout d'un avertissement réglementaire au démarrage (avec option « Ne plus afficher »), d'une fenêtre d'information avec auteur et citations scientifiques (DENTEX & MICCAI 2023), de pastilles de licences SPDX cliquables affichant le texte intégral et de liens directs vers les sites des projets."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
+      "titleEn": "AI Model Performance & Evaluation Dialog",
+      "titleFr": "Informations & précision des modèles IA",
+      "summaryEn": "Added an interactive Model Information dialog displaying the synced Kaggle training version, date, plain-language tooth and pathology accuracy metrics, per-pathology performance bars, and the most challenging tooth contours.",
+      "summaryFr": "Ajout d'une fenêtre d'informations sur les modèles IA affichant la version Kaggle synchronisée, la date d'entraînement, des indicateurs de précision clairs, le détail par pathologie et les contours dentaires les plus délicats."
+    },
+    {
+      "category": "Maintenance",
+      "date": "2026-12-31",
+      "titleEn": "Bug Fixes & Code Quality",
+      "titleFr": "Corrections de bugs & qualité du code",
+      "summaryEn": "Bug fixes, standalone unpackaged WinUI publishing support, updated documentation, and code quality improvements.",
+      "summaryFr": "Corrections de bugs, prise en charge de la publication WinUI autonome, mise à jour de la documentation et amélioration de la qualité du code."
+    }
+  ],
+  "earlierMilestones": [
+    {
+      "category": "Ai",
+      "date": "2026-12-31",
+      "titleEn": "Two-Stage Pathology Pipeline, FDI Conditioning & Grad-CAM",
+      "titleFr": "Pipeline pathologique en deux étapes, conditionnement FDI & Grad-CAM",
+      "summaryEn": "Upgraded pathology detection to a two-stage pipeline inspired by the DENTEX 2023 1st-place architecture, combining panoramic FDI segmentation with native-resolution CLAHE tooth-crop classification (EfficientNet-B2), FDI tooth-position conditioning, anatomical arch correction, and Grad-CAM lesion heatmaps.",
+      "summaryFr": "Passage à un pipeline pathologique en deux étapes inspiré du vainqueur DENTEX 2023, combinant la segmentation panoramique FDI avec une classification sur recadrages haute résolution normalisés CLAHE (EfficientNet-B2), le conditionnement FDI, la correction d'arcade et les cartes de chaleur Grad-CAM."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-30",
+      "titleEn": "Fullscreen Clinician Editor Mode & Study Persistence",
+      "titleFr": "Mode Édition plein écran & sauvegarde des études",
+      "summaryEn": "Introduced fullscreen Editor Mode to reassign or swap FDI numbers, toggle tooth presence and pathologies, trace or redraw contours with automatic anatomical zoom, hide individual overlays, persist edits across sessions, and reopen modified studies from the Pending Modifications badge.",
+      "summaryFr": "Introduction du mode Édition plein écran pour réattribuer les numéros FDI, modifier les statuts et pathologies, tracer ou retracer les contours avec zoom anatomique automatique, masquer un tracé, enregistrer les modifications entre sessions et rouvrir les études modifiées depuis le badge en attente."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-30",
+      "titleEn": "English & French Globalization",
+      "titleFr": "Globalisation anglais & français",
+      "summaryEn": "Added live English and French language switching backed by standard .resx resource files across all clinical statuses, pathologies, odontogram labels, dialogs, and tooltips.",
+      "summaryFr": "Ajout du changement de langue anglais / français en direct via des fichiers de ressources .resx pour l'ensemble des statuts cliniques, pathologies, légendes, fenêtres et infobulles."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-30",
+      "titleEn": "WinUI 3 Desktop Host & Built-In Radiograph Browser",
+      "titleFr": "Application WinUI 3 & explorateur de radiographies intégré",
+      "summaryEn": "Wrapped the shared Blazor interface into a frameless native Windows WinUI 3 app alongside WebAssembly, and added a Material 3 folder browser with remembered last directory and viewport-lazy thumbnails that preserves fullscreen mode.",
+      "summaryFr": "Intégration de l'interface Blazor partagée dans une application Windows WinUI 3 sans barre de titre (en complément de WebAssembly) et ajout d'un explorateur de dossiers Material 3 mémorisant le dernier répertoire avec chargement différé des vignettes sans quitter le plein écran."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-29",
+      "titleEn": "Material 3 Clinical Workspace & .NET SVG Odontogram",
+      "titleFr": "Interface clinique Material 3 & odontogramme SVG .NET",
+      "summaryEn": "Designed the Material 3 dark and light workspace with a split 4-quadrant FDI odontogram above and below the radiograph, .NET-rendered SVG tooth contours and overlays, zero-overflow fullscreen mode, and a branded loading screen.",
+      "summaryFr": "Conception de l'espace clinique Material 3 (thèmes sombre et clair) avec odontogramme FDI à 4 quadrants au-dessus et sous la panoramique, calques SVG rendus en .NET, mode plein écran sans débordement et écran de démarrage dédié."
+    },
+    {
+      "category": "Maintenance",
+      "date": "2026-12-30",
+      "titleEn": "Bug Fixes, Tests & Code Quality",
+      "titleFr": "Corrections de bugs, tests & qualité du code",
+      "summaryEn": "Bug fixes, automated xUnit test suite, comprehensive code documentation, strict Roslyn static analysis compliance, and automatic Kaggle ONNX model synchronization on build.",
+      "summaryFr": "Corrections de bugs, suite de tests automatisés xUnit, documentation complète du code, conformité stricte à l'analyse statique Roslyn et synchronisation automatique des modèles ONNX depuis Kaggle à la compilation."
+    }
+  ]
+}

@@ -32,6 +32,7 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 - **Model Information Dialog:** Displays the synced Kaggle training version, training date, mAP50, precision/recall, per-pathology accuracy bars, and most challenging tooth contours from synced evaluation reports.
 - **Globalization (EN / FR):** Live runtime language switching backed by `.resx` resource files (`Strings.resx`, `Strings.fr.resx`).
 - **Startup Disclaimer & Interactive License Viewer:** Prompts users with the non-diagnostic regulatory notice at launch (with persisted *"Don't show again"* preference), reopenable anytime via the top-bar Info button with clickable SPDX license pills and direct project/dataset webpage links.
+- **Automatic `xx.yy.zzzz` Versioning & What's New Dialog:** Automatically computes `xx` (AI model version from `models_metadata.json`), `yy` (UI feature version from `version.json` + new UI feature milestones in Git), and `zzzz` (monotonic build counter) at build time, stamps compiled binaries, and synthesizes a bilingual changelog. The **What's New** dialog opens automatically on launch only when `xx` or `yy` changes (never on `zzzz`-only rebuilds) and can be reopened anytime via the top-bar What's New button or version pill.
 
 ---
 
@@ -43,7 +44,8 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 | [`com.maddentist.dentalAI.WebUI`](com.maddentist.dentalAI.WebUI/) | Blazor WebAssembly host (`WebFullscreenService`, `WebRadiographBrowserService` via File System Access API + IndexedDB, `WebRadiographAnnotationStore`, `WebAppSettingsService`, and `wwwroot/models/*.onnx`). |
 | [`com.maddentist.dentalAI.WinUI`](com.maddentist.dentalAI.WinUI/) | .NET MAUI / WinUI 3 Windows desktop host (`net11.0-windows10.0.19041.0`) with custom frameless chrome, native `AppWindow` fullscreen, native `System.IO` radiograph browser, `Preferences.Default` settings, and linked `MauiAsset` ONNX models. |
 | [`com.maddentist.dentalAI.Tests`](com.maddentist.dentalAI.Tests/) | xUnit test suite covering chart editing, tooth anatomy estimation, arch correction, IoU merging, evaluation interpretation, `.resx` key parity, startup notice preferences, copyright formatting, and SPDX license fetching. |
-| [`Directory.Build.targets`](Directory.Build.targets) | Optional `BeforeBuild` MSBuild hook that invokes `../DentalAI.train/sync-kaggle-models.ps1` (5-minute cooldown, offline-safe) to mirror the latest ONNX models and evaluation JSON reports into `WebUI/wwwroot/models/`. |
+| [`Directory.Build.targets`](Directory.Build.targets) | MSBuild hooks running `sync-kaggle-models.ps1` (`BeforeBuild`, 5-minute cooldown) and `generate-version.ps1` (`BeforeCompile`) to auto-update `xx.yy.zzzz` assembly versions and synthesize the in-app changelog. |
+| [`version.json`](version.json), [`release-notes.json`](release-notes.json) & [`generate-version.ps1`](generate-version.ps1) | Automatic build-time `xx.yy.zzzz` version & bilingual changelog generator combining synced AI model evaluation metrics, curated milestone explanations, and consolidated Git maintenance notes into `SharedUI/obj/Generated/AppReleaseManifest.g.cs`. |
 | [`publish-winui.ps1`](publish-winui.ps1) | One-command PowerShell publisher creating unpackaged, self-contained Windows desktop folders (and optional `.zip` archives) for `win-x64` and/or `win-arm64` with the Windows App SDK runtime, ONNX models, `LICENSE`, and `NOTICE` bundled. |
 
 ---

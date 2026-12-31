@@ -748,6 +748,63 @@
     <value>Visit webpage</value>
   </data>
 
+  <!-- What's New & Versioning Dialog -->
+  <data name="Version_BadgeTooltip" xml:space="preserve">
+    <value>DentalAI v{0} — click to view What's New &amp; changelog</value>
+    <comment>{0} = full xx.yy.zzzz version number</comment>
+  </data>
+  <data name="Version_FormatBreakdown" xml:space="preserve">
+    <value>AI Model v{0} · UI v{1} · Build #{2}</value>
+    <comment>{0} = xx AI version, {1} = yy UI feature version, {2} = zzzz build number</comment>
+  </data>
+  <data name="WhatsNew_CategoryAi" xml:space="preserve">
+    <value>AI Model</value>
+  </data>
+  <data name="WhatsNew_CategoryMaintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="WhatsNew_CategoryUi" xml:space="preserve">
+    <value>UI Feature</value>
+  </data>
+  <data name="WhatsNew_ChangeAiAndUi" xml:space="preserve">
+    <value>Updated AI models (v{0}) and new UI features (v{1})</value>
+    <comment>{0} = xx AI version, {1} = yy UI feature version</comment>
+  </data>
+  <data name="WhatsNew_ChangeAiOnly" xml:space="preserve">
+    <value>Updated AI models to v{0}</value>
+    <comment>{0} = xx AI version</comment>
+  </data>
+  <data name="WhatsNew_ChangeDefault" xml:space="preserve">
+    <value>Automatic release changelog for version {0}</value>
+    <comment>{0} = full xx.yy.zzzz version string</comment>
+  </data>
+  <data name="WhatsNew_ChangeUiOnly" xml:space="preserve">
+    <value>New UI features introduced in v{0}</value>
+    <comment>{0} = yy UI feature version</comment>
+  </data>
+  <data name="WhatsNew_CurrentReleaseHeading" xml:space="preserve">
+    <value>Release {0} — Latest Changes</value>
+    <comment>{0} = xx.yy feature version</comment>
+  </data>
+  <data name="WhatsNew_DialogTitle" xml:space="preserve">
+    <value>What's New in DentalAI</value>
+  </data>
+  <data name="WhatsNew_EarlierHistoryHeading" xml:space="preserve">
+    <value>Earlier Milestones</value>
+  </data>
+  <data name="WhatsNew_GotItButton" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="WhatsNew_NoEntriesAvailable" xml:space="preserve">
+    <value>No changelog entries were generated for this build.</value>
+  </data>
+  <data name="WhatsNew_OpenChangelog" xml:space="preserve">
+    <value>What's New</value>
+  </data>
+  <data name="WhatsNew_VersionSchemeHint" xml:space="preserve">
+    <value>Version format xx.yy.zzzz (AI model · UI features · build number). This dialog appears automatically only when xx or yy changes.</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

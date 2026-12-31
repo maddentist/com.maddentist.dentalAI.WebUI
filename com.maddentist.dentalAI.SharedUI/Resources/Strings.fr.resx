@@ -734,6 +734,63 @@
     <value>Visiter le site</value>
   </data>
 
+  <!-- What's New & Versioning Dialog -->
+  <data name="Version_BadgeTooltip" xml:space="preserve">
+    <value>DentalAI v{0} — cliquez pour voir les nouveautés et le journal des modifications</value>
+    <comment>{0} = numéro de version complet xx.yy.zzzz</comment>
+  </data>
+  <data name="Version_FormatBreakdown" xml:space="preserve">
+    <value>Modèle IA v{0} · Interface v{1} · Build #{2}</value>
+    <comment>{0} = version IA xx, {1} = version interface yy, {2} = numéro de build zzzz</comment>
+  </data>
+  <data name="WhatsNew_CategoryAi" xml:space="preserve">
+    <value>Modèle IA</value>
+  </data>
+  <data name="WhatsNew_CategoryMaintenance" xml:space="preserve">
+    <value>Maintenance</value>
+  </data>
+  <data name="WhatsNew_CategoryUi" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="WhatsNew_ChangeAiAndUi" xml:space="preserve">
+    <value>Modèles IA mis à jour (v{0}) et nouvelles fonctionnalités d'interface (v{1})</value>
+    <comment>{0} = version IA xx, {1} = version interface yy</comment>
+  </data>
+  <data name="WhatsNew_ChangeAiOnly" xml:space="preserve">
+    <value>Modèles IA mis à jour vers la v{0}</value>
+    <comment>{0} = version IA xx</comment>
+  </data>
+  <data name="WhatsNew_ChangeDefault" xml:space="preserve">
+    <value>Journal des modifications automatique pour la version {0}</value>
+    <comment>{0} = numéro de version complet xx.yy.zzzz</comment>
+  </data>
+  <data name="WhatsNew_ChangeUiOnly" xml:space="preserve">
+    <value>Nouvelles fonctionnalités d'interface introduites en v{0}</value>
+    <comment>{0} = version interface yy</comment>
+  </data>
+  <data name="WhatsNew_CurrentReleaseHeading" xml:space="preserve">
+    <value>Version {0} — Dernières nouveautés</value>
+    <comment>{0} = version fonctionnelle xx.yy</comment>
+  </data>
+  <data name="WhatsNew_DialogTitle" xml:space="preserve">
+    <value>Nouveautés de DentalAI</value>
+  </data>
+  <data name="WhatsNew_EarlierHistoryHeading" xml:space="preserve">
+    <value>Étapes précédentes</value>
+  </data>
+  <data name="WhatsNew_GotItButton" xml:space="preserve">
+    <value>C'est noté</value>
+  </data>
+  <data name="WhatsNew_NoEntriesAvailable" xml:space="preserve">
+    <value>Aucune entrée de journal des modifications n'a été générée pour ce build.</value>
+  </data>
+  <data name="WhatsNew_OpenChangelog" xml:space="preserve">
+    <value>Nouveautés</value>
+  </data>
+  <data name="WhatsNew_VersionSchemeHint" xml:space="preserve">
+    <value>Format de version xx.yy.zzzz (modèle IA · interface · build). Cette fenêtre s'affiche automatiquement uniquement lorsque xx ou yy change.</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
