@@ -1,0 +1,170 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Services
+@inject ILocalizationService L
+@inject IShareExportService ShareExportService
+
+@if (IsOpen && ExportInput is not null)
+{
+    <div class="fhir-share-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="fhir-share-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="CloseAsync">
+        <div class="fhir-share-dialog" @onclick:stopPropagation="true">
+            <header class="fhir-share-header">
+                <div class="fhir-share-title-group">
+                    <span class="fhir-share-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">share</span>
+                    </span>
+                    <div>
+                        <div class="fhir-share-title-row">
+                            <h2 id="fhir-share-title" class="fhir-share-title">@L["FhirExport_DialogTitle"]</h2>
+                            <span class="fhir-badge">FHIR R4</span>
+                        </div>
+                        <p class="fhir-share-subtitle">@L["FhirExport_DialogSubtitle"]</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="md-icon-btn"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
+                        @onclick="CloseAsync">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </header>
+
+            <div class="fhir-share-body">
+                <!-- Section 1: About HL7 FHIR R4 JSON + Official Website Link -->
+                <section class="fhir-info-card">
+                    <div class="fhir-info-header">
+                        <div class="fhir-info-title-wrap">
+                            <span class="material-symbols-rounded fhir-info-icon" aria-hidden="true">info</span>
+                            <h3 class="fhir-info-title">@L["FhirExport_FormatHeading"]</h3>
+                        </div>
+                        <a class="fhir-official-link"
+                           href="@FhirDentalExporter.OfficialFhirUrl"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <span>@L["FhirExport_OfficialWebsiteLink"]</span>
+                            <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                        </a>
+                    </div>
+                    <p class="fhir-info-text">@L["FhirExport_FormatDescription"]</p>
+                </section>
+
+                <!-- Section 2: Export Content Options & Live Payload Summary -->
+                <section class="fhir-options-bar">
+                    <div class="fhir-options-toggles">
+                        <label class="fhir-checkbox">
+                            <input type="checkbox"
+                                   checked="@_includeGeometry"
+                                   @onchange="OnIncludeGeometryChanged" />
+                            <span>@L["FhirExport_IncludeGeometry"]</span>
+                        </label>
+                        <label class="fhir-checkbox">
+                            <input type="checkbox"
+                                   checked="@_includeAbsentTeeth"
+                                   @onchange="OnIncludeAbsentChanged" />
+                            <span>@L["FhirExport_IncludeAbsentTeeth"]</span>
+                        </label>
+                    </div>
+                    <span class="fhir-meta-pill">
+                        @L.Format("FhirExport_PayloadMeta", _includedToothCount, _payloadSizeKb.ToString("0.0", CultureInfo.CurrentCulture))
+                    </span>
+                </section>
+
+                <!-- Section 3: Adaptive Share Sheet Targets -->
+                <section class="fhir-targets-section">
+                    <h3 class="fhir-targets-heading">@L["FhirExport_TargetsHeading"]</h3>
+                    <div class="fhir-targets-grid">
+                        <!-- Always available on both WebAssembly and WinUI -->
+                        <button type="button"
+                                class="share-target-tile share-target-primary"
+                                disabled="@_actionBusy"
+                                @onclick="CopyToClipboardAsync">
+                            <span class="share-target-icon" aria-hidden="true">
+                                <span class="material-symbols-rounded">content_copy</span>
+                            </span>
+                            <span class="share-target-text">
+                                <strong class="share-target-title">@L["FhirExport_CopyTitle"]</strong>
+                                <span class="share-target-desc">@L["FhirExport_CopyDesc"]</span>
+                            </span>
+                        </button>
+
+                        <!-- Shown ONLY on WinUI 3 desktop -->
+                        @if (_capabilities.CanSaveToFile)
+                        {
+                            <button type="button"
+                                    class="share-target-tile"
+                                    disabled="@_actionBusy"
+                                    @onclick="SaveToFileAsync">
+                                <span class="share-target-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">save</span>
+                                </span>
+                                <span class="share-target-text">
+                                    <strong class="share-target-title">@L["FhirExport_SaveTitle"]</strong>
+                                    <span class="share-target-desc">@L["FhirExport_SaveDesc"]</span>
+                                </span>
+                            </button>
+                        }
+
+                        <!-- Shown automatically when Windows Share (WinUI) or Web Share API (browser) is available -->
+                        @if (_capabilities.CanNativeShare)
+                        {
+                            <button type="button"
+                                    class="share-target-tile"
+                                    disabled="@_actionBusy"
+                                    @onclick="ShareNativelyAsync">
+                                <span class="share-target-icon" aria-hidden="true">
+                                    <span class="material-symbols-rounded">share</span>
+                                </span>
+                                <span class="share-target-text">
+                                    <strong class="share-target-title">@L["FhirExport_NativeShareTitle"]</strong>
+                                    <span class="share-target-desc">@L["FhirExport_NativeShareDesc"]</span>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                </section>
+
+                @if (!string.IsNullOrWhiteSpace(_statusMessage))
+                {
+                    <div class="fhir-status-banner @(_statusIsError ? "is-error" : "is-success")" role="status" aria-live="polite">
+                        <span class="material-symbols-rounded" aria-hidden="true">
+                            @(_statusIsError ? "error" : "check_circle")
+                        </span>
+                        <span>@_statusMessage</span>
+                    </div>
+                }
+
+                <!-- Section 4: Expandable Formatted JSON Preview -->
+                <div class="fhir-preview-wrap">
+                    <button type="button"
+                            class="fhir-preview-toggle"
+                            aria-expanded="@_showPreview"
+                            @onclick="TogglePreview">
+                        <span class="material-symbols-rounded" aria-hidden="true">code</span>
+                        <span>@(_showPreview ? L["FhirExport_HidePreview"] : L["FhirExport_ShowPreview"])</span>
+                    </button>
+
+                    @if (_showPreview)
+                    {
+                        <pre class="fhir-preview-pre">@_generatedJson</pre>
+                    }
+                </div>
+            </div>
+
+            <footer class="fhir-share-footer">
+                <button type="button"
+                        class="md-btn md-btn-tonal"
+                        @onclick="CloseAsync">
+                    @L["Window_Close"]
+                </button>
+            </footer>
+        </div>
+    </div>
+}

@@ -219,6 +219,77 @@ window.appInterop = {
     },
 
     /**
+     * Copies UTF-8 text to the browser clipboard, falling back to a temporary off-screen
+     * textarea when the async Clipboard API is unavailable in the current context.
+     * @param {string} text Text payload to copy.
+     * @returns {Promise<boolean>} True if the copy succeeded.
+     */
+    async copyTextToClipboard(text) {
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+        } catch {
+            // Fall through to legacy execCommand fallback below.
+        }
+
+        try {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.top = '-9999px';
+            area.style.left = '-9999px';
+            document.body.appendChild(area);
+            area.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(area);
+            return ok;
+        } catch {
+            return false;
+        }
+    },
+
+    /**
+     * Returns true when the browser exposes the Web Share API (`navigator.share`).
+     * @returns {boolean}
+     */
+    canNativeShare() {
+        return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    },
+
+    /**
+     * Invokes the browser's Web Share API, preferring a `.fhir.json` File attachment when
+     * `navigator.canShare({ files })` is supported, and falling back to sharing plain text.
+     * @param {string} text UTF-8 HL7 FHIR JSON payload.
+     * @param {string} fileName Suggested filename (e.g., `radiograph_odontogram.fhir.json`).
+     * @param {string} title Localized share sheet title.
+     * @returns {Promise<{succeeded: boolean, cancelled: boolean, detail: string|null}>}
+     */
+    async shareNative(text, fileName, title) {
+        if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+            return { succeeded: false, cancelled: false, detail: 'Web Share API unavailable' };
+        }
+
+        try {
+            const file = new File([text], fileName || 'dentalai_odontogram.fhir.json', { type: 'application/json' });
+            if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: title || 'DentalAI HL7 FHIR', files: [file] });
+                return { succeeded: true, cancelled: false, detail: null };
+            }
+
+            await navigator.share({ title: title || 'DentalAI HL7 FHIR', text });
+            return { succeeded: true, cancelled: false, detail: null };
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                return { succeeded: false, cancelled: true, detail: null };
+            }
+            return { succeeded: false, cancelled: false, detail: err?.message || String(err) };
+        }
+    },
+
+    /**
      * Returns true if the browser document currently has an active fullscreen element.
      * @returns {boolean}
      */

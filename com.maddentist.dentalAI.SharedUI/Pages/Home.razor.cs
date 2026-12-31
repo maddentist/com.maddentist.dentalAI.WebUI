@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
+using com.maddentist.dentalAI.SharedUI.Generated;
 using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
 using com.maddentist.dentalAI.SharedUI.Services;
@@ -86,6 +87,12 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>True while models are loading, an image is decoding, or ONNX inference is running.</summary>
         private bool _busy;
+
+        /// <summary>Controls visibility of the HL7 FHIR R4 Export &amp; Share modal dialog.</summary>
+        private bool _fhirShareOpen;
+
+        /// <summary>Latest analysis snapshot passed to <c>FhirShareDialog</c> when opened.</summary>
+        private FhirExportInput? _fhirExportInput;
 
         /// <summary>Localized progress message displayed inside the foreground Material 3 busy pill.</summary>
         private string? _busyMessage;
@@ -1042,6 +1049,30 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>Computes a lowercase 64-character SHA-256 hex digest matching JS <c>crypto.subtle.digest</c>.</summary>
         private static string ComputeSha256Hex(byte[] bytes) =>
             Convert.ToHexStringLower(SHA256.HashData(bytes));
+
+        /// <summary>
+        /// Captures the current 32-tooth chart (including any clinician edits) and opens the
+        /// adaptive HL7 FHIR R4 Export &amp; Share dialog.
+        /// </summary>
+        private void OpenFhirShareDialog()
+        {
+            if (_results.Count == 0)
+            {
+                return;
+            }
+
+            _fhirExportInput = new FhirExportInput(
+                Teeth: _results,
+                AppVersion: AppReleaseManifest.CurrentVersion,
+                RadiographFileName: _currentFileName,
+                ImageHash: _currentImageHash,
+                ImageWidth: _imageWidth,
+                ImageHeight: _imageHeight);
+            _fhirShareOpen = true;
+        }
+
+        /// <summary>Closes the HL7 FHIR R4 Export &amp; Share dialog.</summary>
+        private void CloseFhirShareDialog() => _fhirShareOpen = false;
 
         /// <summary>Unsubscribes service events, suppresses finalization, and cleans up any active JS drawing session.</summary>
         public async ValueTask DisposeAsync()

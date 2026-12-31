@@ -810,6 +810,80 @@
     <value>Format de version xx.yy.zzzz (modèle IA · interface · build). Cette fenêtre s'affiche automatiquement uniquement lorsque xx ou yy change.</value>
   </data>
 
+  <!-- HL7 FHIR Export & Share Dialog -->
+  <data name="FhirExport_CopiedSuccess" xml:space="preserve">
+    <value>JSON HL7 FHIR copié dans le presse-papiers.</value>
+  </data>
+  <data name="FhirExport_CopyDesc" xml:space="preserve">
+    <value>Copier le JSON formaté pour le coller dans une autre application ou un client API</value>
+  </data>
+  <data name="FhirExport_CopyTitle" xml:space="preserve">
+    <value>Copier dans le presse-papiers</value>
+  </data>
+  <data name="FhirExport_DialogSubtitle" xml:space="preserve">
+    <value>Partager le schéma dentaire au format standardisé HL7 FHIR R4 JSON</value>
+  </data>
+  <data name="FhirExport_DialogTitle" xml:space="preserve">
+    <value>Exporter &amp; partager HL7 FHIR</value>
+  </data>
+  <data name="FhirExport_ErrorActionFailed" xml:space="preserve">
+    <value>Échec de l'export : {0}</value>
+    <comment>{0} = détail de l'erreur</comment>
+  </data>
+  <data name="FhirExport_FormatDescription" xml:space="preserve">
+    <value>HL7 FHIR (Fast Healthcare Interoperability Resources) est la norme internationale JSON d'échange de données cliniques entre logiciels dentaires, dossiers patients (DPI) et plateformes de recherche. DentalAI exporte un Bundle FHIR R4 codant chaque dent en notation ISO 3950 (FDI) avec les constats SNOMED CT, scores de confiance et statut IA ou modifié par le praticien (sans donnée personnelle patient).</value>
+  </data>
+  <data name="FhirExport_FormatHeading" xml:space="preserve">
+    <value>À propos du format HL7 FHIR R4 JSON</value>
+  </data>
+  <data name="FhirExport_HidePreview" xml:space="preserve">
+    <value>Masquer l'aperçu JSON</value>
+  </data>
+  <data name="FhirExport_IncludeAbsentTeeth" xml:space="preserve">
+    <value>Inclure les dents absentes</value>
+  </data>
+  <data name="FhirExport_IncludeGeometry" xml:space="preserve">
+    <value>Inclure les contours et cadres 2D</value>
+  </data>
+  <data name="FhirExport_NativeShareDesc" xml:space="preserve">
+    <value>Envoyer le fichier .fhir.json via le menu Partager du système</value>
+  </data>
+  <data name="FhirExport_NativeShareSuccess" xml:space="preserve">
+    <value>Menu Partager du système ouvert.</value>
+  </data>
+  <data name="FhirExport_NativeShareTitle" xml:space="preserve">
+    <value>Partager via le système...</value>
+  </data>
+  <data name="FhirExport_OfficialWebsiteLink" xml:space="preserve">
+    <value>Spécification officielle HL7 FHIR</value>
+  </data>
+  <data name="FhirExport_PayloadMeta" xml:space="preserve">
+    <value>{0} observation(s) dentaire(s) · {1} Ko · FHIR R4</value>
+    <comment>{0} = nombre d'observations dentaires incluses, {1} = taille formatée en Ko</comment>
+  </data>
+  <data name="FhirExport_SaveDesc" xml:space="preserve">
+    <value>Enregistrer en tant que fichier .fhir.json sur votre ordinateur</value>
+  </data>
+  <data name="FhirExport_SaveSuccess" xml:space="preserve">
+    <value>Fichier HL7 FHIR enregistré dans {0}</value>
+    <comment>{0} = chemin du fichier enregistré</comment>
+  </data>
+  <data name="FhirExport_SaveTitle" xml:space="preserve">
+    <value>Enregistrer dans un fichier...</value>
+  </data>
+  <data name="FhirExport_ShowPreview" xml:space="preserve">
+    <value>Aperçu du JSON FHIR</value>
+  </data>
+  <data name="FhirExport_TargetsHeading" xml:space="preserve">
+    <value>Partager ou exporter via</value>
+  </data>
+  <data name="Home_ExportFhir" xml:space="preserve">
+    <value>Partager FHIR</value>
+  </data>
+  <data name="Home_ExportFhirTooltip" xml:space="preserve">
+    <value>Exporter ou partager le schéma dentaire au format HL7 FHIR R4 JSON</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>

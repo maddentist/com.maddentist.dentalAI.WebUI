@@ -4,6 +4,14 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "HL7 FHIR R4 JSON Export & Adaptive Share Sheet",
+      "titleFr": "Export HL7 FHIR R4 JSON & partage adaptatif",
+      "summaryEn": "Added strictly valid HL7 FHIR R4/R5 Bundle export (0 errors / 0 warnings on validator.fhir.org under both FHIR 4.0.1 and 5.0.0: LOINC 24828-6 panoramic report, official SNOMED CT body structure codes for all 32 permanent teeth with ISO 3950 notation, verified SNOMED CT findings, XHTML narratives, AI vs. clinician-edited status, and optional 2D contours) via an adaptive Share dialog with clipboard copy everywhere, native file saving on WinUI, system Share sheet support, live JSON preview, and official HL7 FHIR documentation link.",
+      "summaryFr": "Ajout de l'export HL7 FHIR R4/R5 en JSON strictement conforme (0 erreur / 0 avertissement sur validator.fhir.org en FHIR 4.0.1 et 5.0.0 : rapport panoramique LOINC 24828-6, codes anatomiques SNOMED CT officiels pour les 32 dents permanentes avec notation ISO 3950, pathologies SNOMED CT vérifiées, narratifs XHTML, statut IA ou modifié par le praticien et coordonnées 2D optionnelles) via une fenêtre de partage adaptative : copie presse-papiers partout, enregistrement fichier natif sur WinUI, partage système, aperçu JSON et lien vers la documentation officielle HL7 FHIR."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "100% Offline Runtime & Build-Time Security Sync",
       "titleFr": "Exécution 100 % hors ligne & mises à jour de sécurité à la compilation",
       "summaryEn": "Vendored ONNX Runtime Web (WebGPU/WASM) and Roboto / Material Symbols Rounded WOFF2 fonts locally so DentalAI runs completely offline on air-gapped workstations, with automatic build-time npm security checks and SHA-512 integrity verification.",

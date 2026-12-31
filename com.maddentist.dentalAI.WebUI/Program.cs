@@ -28,9 +28,10 @@ builder.Services.AddScoped<IRadiographAnnotationStore, WebRadiographAnnotationSt
 // Client-side ONNX Runtime Web dual-model inference coordinator.
 builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
 
-// Browser DOM Fullscreen API + File System Access API radiograph folder browser.
+// Browser DOM Fullscreen API + File System Access API radiograph folder browser + Web Share/Clipboard export.
 builder.Services.AddScoped<IFullscreenService, WebFullscreenService>();
 builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>();
 builder.Services.AddScoped<IRadiographBrowserService, WebRadiographBrowserService>();
+builder.Services.AddScoped<IShareExportService, WebShareExportService>();
 
 await builder.Build().RunAsync();

@@ -105,6 +105,19 @@
                 </button>
             }
 
+            @if (_results.Count > 0)
+            {
+                <button type="button"
+                        class="md-btn md-btn-outlined @(IsFullscreen ? "md-btn-compact" : "")"
+                        title="@L["Home_ExportFhirTooltip"]"
+                        aria-label="@L["Home_ExportFhirTooltip"]"
+                        @onclick="OpenFhirShareDialog"
+                        disabled="@_busy">
+                    <span class="material-symbols-rounded" aria-hidden="true">share</span>
+                    <span>@L["Home_ExportFhir"]</span>
+                </button>
+            }
+
             <button type="button"
                     class="md-btn md-btn-tonal"
                     @onclick="OpenBrowserDialog"
@@ -699,6 +712,10 @@
 <ModelInfoDialog IsOpen="_modelInfoOpen"
                  ModelInfo="_modelInfo"
                  OnClose="CloseModelInfoDialog" />
+
+<FhirShareDialog IsOpen="_fhirShareOpen"
+                 ExportInput="_fhirExportInput"
+                 OnClose="CloseFhirShareDialog" />
 
 @code {
     /// <summary>
