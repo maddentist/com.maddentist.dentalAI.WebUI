@@ -59,6 +59,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IRadiographPickerService, WinUIRadiographPickerService>();
         builder.Services.AddSingleton<IRadiographBrowserService, WinUIRadiographBrowserService>();
         builder.Services.AddSingleton<IShareExportService, WinUIShareExportService>();
+        builder.Services.AddSingleton<IAppUpdateService, WinUIAppUpdateService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

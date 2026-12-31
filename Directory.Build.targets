@@ -16,6 +16,7 @@
     <ForceSyncOfflineAssets Condition="'$(ForceSyncOfflineAssets)' == ''">false</ForceSyncOfflineAssets>
     <SyncKaggleModels Condition="'$(SyncKaggleModels)' == ''">true</SyncKaggleModels>
     <GenerateAppVersion Condition="'$(GenerateAppVersion)' == ''">true</GenerateAppVersion>
+    <IncrementAppBuild Condition="'$(IncrementAppBuild)' == ''">true</IncrementAppBuild>
     <OfflineAssetsSyncScript>$(MSBuildThisFileDirectory)sync-offline-assets.ps1</OfflineAssetsSyncScript>
     <KaggleSyncScript>$(MSBuildThisFileDirectory)..\DentalAI.train\sync-kaggle-models.ps1</KaggleSyncScript>
     <VersionGeneratorScript>$(MSBuildThisFileDirectory)generate-version.ps1</VersionGeneratorScript>
@@ -61,7 +62,7 @@
                      And Exists('$(VersionGeneratorScript)')
                      And ('$(DesignTimeBuild)' != 'true' Or !Exists('$(GeneratedManifestCs)'))">
     <PropertyGroup>
-      <_IncrementBuildFlag Condition="'$(DesignTimeBuild)' != 'true'">-IncrementBuild</_IncrementBuildFlag>
+      <_IncrementBuildFlag Condition="'$(DesignTimeBuild)' != 'true' And '$(IncrementAppBuild)' == 'true'">-IncrementBuild</_IncrementBuildFlag>
     </PropertyGroup>
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(VersionGeneratorScript)&quot; $(_IncrementBuildFlag) -OutputDir &quot;$(GeneratedVersionDir)&quot;"
           StandardOutputImportance="High"

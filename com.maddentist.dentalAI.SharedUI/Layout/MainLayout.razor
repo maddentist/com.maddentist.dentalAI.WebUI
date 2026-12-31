@@ -11,6 +11,7 @@
 @inject ILocalizationService L
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject IAppUpdateService UpdateService
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -255,7 +256,14 @@
                     Version="AppReleaseManifest.CurrentVersion"
                     Releases="AppReleaseManifest.Releases"
                     ChangeKind="_whatsNewChangeKind"
+                    OnUpdateFound="OnManualUpdateFound"
                     OnClose="CloseWhatsNewDialogAsync" />
+
+    <AppUpdateDialog IsOpen="_updateDialogOpen"
+                     CurrentVersion="AppReleaseManifest.CurrentVersion"
+                     UpdateInfo="_availableUpdate"
+                     IsAutoPrompt="_updateDialogIsAutoPrompt"
+                     OnClose="CloseUpdateDialog" />
 </div>
 
 @code {
@@ -304,6 +312,18 @@
     /// <summary>Set when the user dismisses a non-critical browser compatibility advisory banner.</summary>
     private bool _browserBannerDismissed;
 
+    /// <summary>Controls visibility of the GitHub Releases / Inno Setup <c>AppUpdateDialog</c>.</summary>
+    private bool _updateDialogOpen;
+
+    /// <summary>True when <c>AppUpdateDialog</c> was triggered automatically on startup for a new AI model version.</summary>
+    private bool _updateDialogIsAutoPrompt;
+
+    /// <summary>Metadata for the remote GitHub Release offered in <c>AppUpdateDialog</c>.</summary>
+    private AppUpdateInfo? _availableUpdate;
+
+    /// <summary>Queues an automatic AI-model update prompt until startup Disclaimer / What's New dialogs close.</summary>
+    private AppUpdateInfo? _pendingAutoUpdate;
+
     /// <summary>DTO matching the return shape of <c>appInterop.probeBrowserCapabilities</c>.</summary>
     private sealed record JsBrowserProbe(
         string UserAgent,
@@ -346,6 +366,12 @@
             if (!FullscreenService.HasWindowControls)
             {
                 await EvaluateBrowserCompatibilityAsync();
+            }
+
+            // On WinUI desktop, run a silent non-blocking background check for newer AI model releases (xx changed).
+            if (UpdateService.SupportsSelfUpdate)
+            {
+                _ = CheckForModelUpdateInBackgroundAsync();
             }
 
             // Check whether the user has already acknowledged the current version of the startup notice,
@@ -451,6 +477,10 @@
             _pendingAutoWhatsNew = false;
             _whatsNewDialogOpen = true;
         }
+        else
+        {
+            TryShowQueuedAutoUpdate();
+        }
     }
 
     /// <summary>
@@ -461,7 +491,77 @@
     {
         _whatsNewDialogOpen = false;
         await WhatsNewPreferences.MarkSeenAsync(AppSettings, AppReleaseManifest.CurrentVersion);
+        TryShowQueuedAutoUpdate();
     }
+
+    /// <summary>
+    /// Performs a silent, offline-safe startup check against GitHub Releases (WinUI only).
+    /// Prompts automatically ONLY when a newer AI model version (<c>xx</c>) is published and has not been skipped.
+    /// </summary>
+    private async Task CheckForModelUpdateInBackgroundAsync()
+    {
+        try
+        {
+            var result = await UpdateService.CheckForUpdateAsync(AppReleaseManifest.CurrentVersion, manualCheck: false);
+            if (_disposed || result.Status != AppUpdateCheckStatus.UpdateAvailable || result.AvailableUpdate is null)
+            {
+                return;
+            }
+
+            var shouldNotify = await UpdateService.ShouldAutoNotifyAsync(
+                AppReleaseManifest.CurrentVersion,
+                result.AvailableUpdate);
+            if (_disposed || !shouldNotify)
+            {
+                return;
+            }
+
+            await InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                if (_aboutDialogOpen || _whatsNewDialogOpen)
+                {
+                    // Avoid stacking dialogs on startup; present right after the user closes the startup dialog.
+                    _pendingAutoUpdate = result.AvailableUpdate;
+                }
+                else
+                {
+                    _availableUpdate = result.AvailableUpdate;
+                    _updateDialogIsAutoPrompt = true;
+                    _updateDialogOpen = true;
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            // Silently ignore offline / transient errors during background startup checks.
+        }
+    }
+
+    /// <summary>Shows a queued automatic AI-model update prompt once startup dialogs have closed.</summary>
+    private void TryShowQueuedAutoUpdate()
+    {
+        if (_pendingAutoUpdate is not null && !_aboutDialogOpen && !_whatsNewDialogOpen)
+        {
+            _availableUpdate = _pendingAutoUpdate;
+            _pendingAutoUpdate = null;
+            _updateDialogIsAutoPrompt = true;
+            _updateDialogOpen = true;
+        }
+    }
+
+    /// <summary>Opens <c>AppUpdateDialog</c> immediately after a manual Check for Updates finds a newer release.</summary>
+    private void OnManualUpdateFound(AppUpdateInfo update)
+    {
+        _whatsNewDialogOpen = false;
+        _availableUpdate = update;
+        _updateDialogIsAutoPrompt = false;
+        _updateDialogOpen = true;
+    }
+
+    /// <summary>Closes <c>AppUpdateDialog</c>.</summary>
+    private void CloseUpdateDialog() => _updateDialogOpen = false;
 
     /// <summary>Requests the host to toggle between windowed and fullscreen mode.</summary>
     private Task ToggleFullscreenAsync() => FullscreenService.ToggleAsync();

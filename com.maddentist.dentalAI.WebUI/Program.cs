@@ -33,5 +33,6 @@ builder.Services.AddScoped<IFullscreenService, WebFullscreenService>();
 builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>();
 builder.Services.AddScoped<IRadiographBrowserService, WebRadiographBrowserService>();
 builder.Services.AddScoped<IShareExportService, WebShareExportService>();
+builder.Services.AddSingleton<IAppUpdateService, WebAppUpdateService>();
 
 await builder.Build().RunAsync();

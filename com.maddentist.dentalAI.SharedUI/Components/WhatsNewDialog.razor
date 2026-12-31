@@ -1,6 +1,8 @@
 @using com.maddentist.dentalAI.SharedUI.Helpers
 @using com.maddentist.dentalAI.SharedUI.Models
+@using com.maddentist.dentalAI.SharedUI.Services
 @inject ILocalizationService L
+@inject IAppUpdateService UpdateService
 
 @if (IsOpen && Version is not null)
 {
@@ -103,6 +105,25 @@
             </div>
 
             <footer class="whats-new-footer">
+                @if (UpdateService.SupportsSelfUpdate)
+                {
+                    <div class="whats-new-update-area">
+                        <button type="button"
+                                class="md-btn md-btn-outlined"
+                                disabled="@_checkingUpdates"
+                                @onclick="CheckForUpdatesManuallyAsync">
+                            <span class="material-symbols-rounded" aria-hidden="true">@(_checkingUpdates ? "hourglass_top" : "download")</span>
+                            <span>@(_checkingUpdates ? L["Update_Checking"] : L["Update_CheckForUpdatesButton"])</span>
+                        </button>
+                        @if (!string.IsNullOrWhiteSpace(_updateStatusText))
+                        {
+                            <span class="whats-new-update-status @(_updateStatusIsError ? "is-muted" : "is-ok")" role="status" aria-live="polite">
+                                @_updateStatusText
+                            </span>
+                        }
+                    </div>
+                }
+
                 <button type="button"
                         class="md-btn md-btn-filled"
                         @onclick="CloseAsync">

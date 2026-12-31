@@ -36,6 +36,7 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 - **Model Information Dialog:** Displays the synced Kaggle training version, training date, mAP50, precision/recall, per-pathology accuracy bars, and most challenging tooth contours from synced evaluation reports.
 - **Globalization (EN / FR):** Live runtime language switching backed by `.resx` resource files (`Strings.resx`, `Strings.fr.resx`).
 - **Startup Disclaimer, GitHub Contributors & Interactive License Viewer:** Prompts users with the non-diagnostic regulatory notice at launch (with persisted *"Don't show again"* preference), reopenable anytime via the top-bar Info button with live GitHub contributors (crediting the lead author, displaying other contributors strictly by GitHub username, and indicating AI vs. UI contributions via icon badges), clickable SPDX license pills, and direct project/dataset webpage links.
+- **Per-User Inno Setup Installer & GitHub Releases Self-Updater (WinUI 3):** `publish-winui.ps1 -Installer` compiles a per-user Inno Setup 6 installer (`DentalAI-Setup-v<xx.yy.zzzz>-<rid>.exe`, requiring zero Administrator/UAC privileges, installing to `%LOCALAPPDATA%\DentalAI`) plus `update-manifest.json` with SHA-256 checksums for GitHub Releases. On WinUI 3, DentalAI silently checks GitHub Releases on startup (100% offline-safe), automatically prompting only when a newer **AI model version (`xx`)** is published, and also provides a manual **Check for updates** button inside the What's New dialog to install any newer release with SHA-256 verification and seamless silent relaunch.
 - **Automatic `xx.yy.zzzz` Versioning & What's New Dialog:** Automatically computes `xx` (AI model version from `models_metadata.json`), `yy` (UI feature version from `version.json` + new UI feature milestones in Git), and `zzzz` (monotonic build counter) at build time, stamps compiled binaries, and synthesizes a bilingual changelog. The **What's New** dialog opens automatically on launch only when `xx` or `yy` changes (never on `zzzz`-only rebuilds) and can be reopened anytime via the top-bar What's New button or version pill.
 
 ---
@@ -51,7 +52,7 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 | [`Directory.Build.targets`](Directory.Build.targets) | MSBuild hooks running `sync-offline-assets.ps1` (24-hour cooldown, SHA-512 verified), `sync-kaggle-models.ps1` (5-minute cooldown), and `generate-version.ps1` to keep offline runtime assets, ONNX models, `xx.yy.zzzz` versions, and changelogs up to date automatically at build time. |
 | [`offline-assets.json`](offline-assets.json) & [`sync-offline-assets.ps1`](sync-offline-assets.ps1) | Build-time offline asset bundler fetching the latest SHA-512-verified `onnxruntime-web` release from npm and subsetted local WOFF2 fonts into gitignored `SharedUI/wwwroot/lib/` folders for 100% air-gapped clinic use. |
 | [`version.json`](version.json), [`release-notes.json`](release-notes.json) & [`generate-version.ps1`](generate-version.ps1) | Automatic build-time `xx.yy.zzzz` version & bilingual changelog generator combining synced AI model evaluation metrics, curated milestone explanations, and consolidated Git maintenance notes into `SharedUI/obj/Generated/AppReleaseManifest.g.cs`. |
-| [`publish-winui.ps1`](publish-winui.ps1) | One-command PowerShell publisher creating unpackaged, self-contained Windows desktop folders (and optional `.zip` archives) for `win-x64` and/or `win-arm64` with the Windows App SDK runtime, ONNX models, `LICENSE`, and `NOTICE` bundled. |
+| [`publish-winui.ps1`](publish-winui.ps1), [`installer/DentalAI.iss`](installer/DentalAI.iss) & [`.github/workflows/release-winui.yml`](.github/workflows/release-winui.yml) | One-command local publisher and automated GitHub Actions release pipeline (`master` push + manual trigger) syncing Kaggle models via `KAGGLE_JSON`, stamping identical `xx.yy.zzzz` versions across `win-x64` and `win-arm64` per-user Inno Setup 6 installers, publishing `update-manifest.json`, and keeping at most the 2 latest GitHub Releases. |
 
 ---
 
@@ -87,9 +88,10 @@ dotnet build com.maddentist.dentalAI.WinUI/com.maddentist.dentalAI.WinUI.csproj 
 # Force-refresh vendored ONNX Runtime Web (SHA-512 verified) and local WOFF2 fonts
 .\sync-offline-assets.ps1 -Force
 
-# Publish a standalone, 100% offline self-contained WinUI 3 folder (unpackaged .exe, no MSIX certificate needed)
+# Publish a standalone, 100% offline self-contained WinUI 3 folder or per-user Inno Setup installer
 .\publish-winui.ps1                                        # Auto-detects host architecture (win-arm64 / win-x64)
 .\publish-winui.ps1 -Runtime win-x64 -Zip                  # Intel/AMD Windows PCs -> publish\DentalAI-win-x64.zip
+.\publish-winui.ps1 -Runtime both -Installer               # Per-user Inno Setup .exe installers + update-manifest.json for GitHub Releases
 .\publish-winui.ps1 -Runtime win-x64 -ForceUpdateOfflineAssets -Zip  # Force security refresh before publishing
 .\publish-winui.ps1 -Runtime both -Zip                     # Both architectures
 
