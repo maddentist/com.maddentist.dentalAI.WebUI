@@ -1096,6 +1096,70 @@
     <value>Troisième molaire</value>
   </data>
 
+  <!-- App Update Dialog & GitHub Releases Check (WinUI) -->
+  <data name="Update_CancelDownload" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Update_CheckForUpdatesButton" xml:space="preserve">
+    <value>Vérifier les mises à jour</value>
+  </data>
+  <data name="Update_Checking" xml:space="preserve">
+    <value>Vérification...</value>
+  </data>
+  <data name="Update_DialogTitle" xml:space="preserve">
+    <value>Mise à jour disponible</value>
+  </data>
+  <data name="Update_DownloadingAndLaunching" xml:space="preserve">
+    <value>Téléchargement et vérification de l'installeur utilisateur...</value>
+  </data>
+  <data name="Update_ErrorInstallFailed" xml:space="preserve">
+    <value>Échec de la mise à jour : {0}</value>
+    <comment>{0} = message d'erreur détaillé</comment>
+  </data>
+  <data name="Update_InstallNowButton" xml:space="preserve">
+    <value>Mettre à jour</value>
+  </data>
+  <data name="Update_InstallerMeta" xml:space="preserve">
+    <value>Inno Setup ({0}) · {1}</value>
+    <comment>{0} = architecture Windows (win-x64/win-arm64), {1} = taille formatée en Mo</comment>
+  </data>
+  <data name="Update_LaterButton" xml:space="preserve">
+    <value>Plus tard</value>
+  </data>
+  <data name="Update_ModelUpdateTitle" xml:space="preserve">
+    <value>Nouvelle version des modèles IA disponible</value>
+  </data>
+  <data name="Update_NewAiModelBadge" xml:space="preserve">
+    <value>Modèle IA v{0}</value>
+    <comment>{0} = numéro de la nouvelle version des modèles IA (xx)</comment>
+  </data>
+  <data name="Update_OfflineStatus" xml:space="preserve">
+    <value>Impossible de contacter GitHub Releases (hors ligne ou indisponible).</value>
+  </data>
+  <data name="Update_PerUserInstallNote" xml:space="preserve">
+    <value>Installation par utilisateur sans droits administrateur : conserve vos annotations et réglages enregistrés, puis redémarre DentalAI automatiquement.</value>
+  </data>
+  <data name="Update_ReleaseNotesHeading" xml:space="preserve">
+    <value>Notes de version</value>
+  </data>
+  <data name="Update_Sha256Verified" xml:space="preserve">
+    <value>SHA-256 vérifié</value>
+  </data>
+  <data name="Update_SkipThisVersion" xml:space="preserve">
+    <value>Ignorer cette version</value>
+  </data>
+  <data name="Update_UpToDateStatus" xml:space="preserve">
+    <value>À jour (v{0})</value>
+    <comment>{0} = version xx.yy.zzzz actuelle</comment>
+  </data>
+  <data name="Update_VersionTransition" xml:space="preserve">
+    <value>v{0} → v{1}</value>
+    <comment>{0} = version actuellement installée, {1} = nouvelle version distante</comment>
+  </data>
+  <data name="Update_ViewOnGitHub" xml:space="preserve">
+    <value>Voir sur GitHub</value>
+  </data>
+
   <!-- Browser Compatibility Banner -->
   <data name="BrowserCompat_BannerAriaLabel" xml:space="preserve">
     <value>Avertissement de compatibilité navigateur</value>

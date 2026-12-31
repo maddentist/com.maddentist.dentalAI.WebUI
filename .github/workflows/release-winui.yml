@@ -1,0 +1,203 @@
+# =============================================================================
+# DentalAI WinUI 3 — Automated Build, Test, Inno Setup Packaging & GitHub Release
+# =============================================================================
+# Triggers:
+#   - Every push to `master` (ignoring documentation-only changes)
+#   - Manual `workflow_dispatch` (e.g., right after training a new Kaggle AI model)
+#
+# What this workflow does:
+#   1. Syncs the latest ONNX models & evaluation reports from Kaggle using the
+#      `KAGGLE_JSON` repository secret (also accepts `KAGGLE_API_TOKEN` or
+#      `KAGGLE_USERNAME` + `KAGGLE_KEY`).
+#   2. Refreshes offline runtime assets (SHA-512 verified ONNX Runtime Web & WOFF2 fonts).
+#   3. Runs the full xUnit test suite under strict Roslyn static analysis.
+#   4. Publishes self-contained `win-x64` and `win-arm64` WinUI 3 builds stamped with
+#      the EXACT same `xx.yy.zzzz` version number and compiles per-user Inno Setup 6
+#      installers + `.sha256` sidecars + `update-manifest.json`.
+#   5. Publishes a GitHub Release (`v<xx.yy.zzzz>`) and automatically prunes older
+#      releases/tags so at most 2 releases are kept.
+# =============================================================================
+
+name: Release WinUI Installer
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'NOTICE'
+  workflow_dispatch:
+    inputs:
+      kaggle_strict:
+        description: 'Fail build if Kaggle sync fails (default: true when secret is configured)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-winui-master
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build, Test & Release WinUI (x64 + ARM64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout dentalAI.UI (full history for xx.yy.zzzz versioning)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install .NET MAUI Windows workload
+        shell: pwsh
+        run: |
+          dotnet workload install maui-windows
+
+      - name: Ensure Inno Setup 6 (ISCC.exe) is installed
+        shell: pwsh
+        run: |
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $iscc -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+          $resolved = if ($iscc) { $iscc.Source } else { "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $resolved)) {
+            throw "Inno Setup 6 (ISCC.exe) could not be located after installation."
+          }
+          Write-Host "Inno Setup compiler ready: $resolved"
+
+      - name: Sync latest ONNX models & evaluation reports from Kaggle
+        shell: pwsh
+        env:
+          KAGGLE_JSON: ${{ secrets.KAGGLE_JSON }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          $hasSecret = (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_JSON)) `
+            -or (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_API_TOKEN)) `
+            -or ((-not [string]::IsNullOrWhiteSpace($env:KAGGLE_USERNAME)) -and (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_KEY)))
+
+          if ($hasSecret) {
+            powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-kaggle-models-ci.ps1 -Strict
+          } else {
+            Write-Warning "No KAGGLE_JSON secret configured; building with ONNX models committed in the repository."
+          }
+
+      - name: Sync vendored offline runtime assets (ONNX Runtime Web + WOFF2 fonts)
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-offline-assets.ps1 -Force
+
+      - name: Run full xUnit test suite & strict static analysis
+        shell: pwsh
+        run: |
+          dotnet test com.maddentist.dentalAI.Tests/com.maddentist.dentalAI.Tests.csproj `
+            -c Release `
+            -p:SyncKaggleModels=false `
+            -p:SyncOfflineAssets=false `
+            -p:AnalysisLevel=latest-recommended
+
+      - name: Publish self-contained WinUI (x64 & ARM64) + Per-User Inno Setup installers
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\publish-winui.ps1 `
+            -Runtime both `
+            -Configuration Release `
+            -Installer `
+            -SkipKaggleSync
+
+      - name: Extract stamped xx.yy.zzzz version and release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -LiteralPath .\publish\update-manifest.json -Raw | ConvertFrom-Json
+          $ver = $manifest.version
+          if ([string]::IsNullOrWhiteSpace($ver)) {
+            throw "publish/update-manifest.json did not contain a valid version."
+          }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=v$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Release version stamped on both win-x64 and win-arm64: v$ver"
+
+      - name: Publish GitHub Release (x64 + ARM64 installers & SHA-256 manifest)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL_TAG: ${{ steps.meta.outputs.tag }}
+          REL_VER: ${{ steps.meta.outputs.version }}
+        run: |
+          $assets = @(
+            "publish/DentalAI-Setup-v$env:REL_VER-win-x64.exe",
+            "publish/DentalAI-Setup-v$env:REL_VER-win-x64.exe.sha256",
+            "publish/DentalAI-Setup-v$env:REL_VER-win-arm64.exe",
+            "publish/DentalAI-Setup-v$env:REL_VER-win-arm64.exe.sha256",
+            "publish/update-manifest.json"
+          )
+
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset)) {
+              throw "Expected release artifact missing: $asset"
+            }
+          }
+
+          # Build clean bilingual release notes from release-notes.json (top 3 current highlights).
+          $notesFile = "publish/release-notes.md"
+          $rn = Get-Content -LiteralPath .\release-notes.json -Raw | ConvertFrom-Json
+          $lines = New-Object System.Collections.Generic.List[string]
+          $lines.Add("## DentalAI $env:REL_TAG (WinUI 3 Per-User Installers)")
+          $lines.Add("")
+          $lines.Add("- **Windows Intel/AMD (x64):** ``DentalAI-Setup-v$env:REL_VER-win-x64.exe``")
+          $lines.Add("- **Windows ARM64:** ``DentalAI-Setup-v$env:REL_VER-win-arm64.exe``")
+          $lines.Add("- **Integrity Manifest:** ``update-manifest.json`` (SHA-256 verified automatically by DentalAI's in-app updater)")
+          $lines.Add("")
+          $lines.Add("### Highlights / Nouveautés")
+          foreach ($h in ($rn.currentHighlights | Select-Object -First 4)) {
+            $lines.Add("- **$($h.titleEn):** $($h.summaryEn)")
+          }
+          $lines | Set-Content -LiteralPath $notesFile -Encoding UTF8
+
+          # Replace an existing release with the exact same tag cleanly if re-run.
+          $existing = gh release view $env:REL_TAG --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0 -and $existing) {
+            gh release delete $env:REL_TAG --yes --cleanup-tag
+          }
+
+          gh release create $env:REL_TAG @assets `
+            --title "DentalAI $env:REL_TAG" `
+            --notes-file $notesFile `
+            --latest
+
+      - name: Prune older GitHub Releases (keep 2 most recent)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $releasesJson = gh release list --limit 50 --exclude-drafts --json tagName,publishedAt
+          if ([string]::IsNullOrWhiteSpace($releasesJson)) {
+            exit 0
+          }
+
+          $releases = @($releasesJson | ConvertFrom-Json | Sort-Object -Property publishedAt -Descending)
+          Write-Host "Total published releases: $($releases.Count) (retention policy: keep 2 most recent)."
+
+          if ($releases.Count -le 2) {
+            Write-Host "Nothing to prune."
+            exit 0
+          }
+
+          $toDelete = $releases | Select-Object -Skip 2
+          foreach ($old in $toDelete) {
+            Write-Host "Pruning old release and tag: $($old.tagName) (published $($old.publishedAt))"
+            gh release delete $old.tagName --yes --cleanup-tag
+          }

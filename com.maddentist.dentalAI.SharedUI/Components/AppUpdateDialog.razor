@@ -1,0 +1,162 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Models
+@using com.maddentist.dentalAI.SharedUI.Services
+@implements IDisposable
+@inject ILocalizationService L
+@inject IAppUpdateService UpdateService
+
+@if (IsOpen && UpdateInfo is not null && CurrentVersion is not null)
+{
+    <div class="update-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="app-update-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="OnScrimClickAsync">
+        <div class="update-dialog" @onclick:stopPropagation="true">
+            <header class="update-header">
+                <div class="update-title-group">
+                    <span class="update-title-icon @(UpdateInfo.IsModelUpdate ? "is-model" : "")" aria-hidden="true">
+                        <span class="material-symbols-rounded">@(UpdateInfo.IsModelUpdate ? "neurology" : "download")</span>
+                    </span>
+                    <div>
+                        <div class="update-title-row">
+                            <h2 id="app-update-title" class="update-title">
+                                @(UpdateInfo.IsModelUpdate ? L["Update_ModelUpdateTitle"] : L["Update_DialogTitle"])
+                            </h2>
+                            @if (UpdateInfo.IsModelUpdate)
+                            {
+                                <span class="update-model-badge">
+                                    @L.Format("Update_NewAiModelBadge", UpdateInfo.Version.AiVersion.ToString("D2", CultureInfo.InvariantCulture))
+                                </span>
+                            }
+                        </div>
+                        <p class="update-subtitle">
+                            @L.Format("Update_VersionTransition", CurrentVersion.FullVersion, UpdateInfo.Version.FullVersion)
+                        </p>
+                    </div>
+                </div>
+
+                @if (!_isDownloading)
+                {
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="@L["Window_Close"]"
+                            aria-label="@L["Window_Close"]"
+                            @onclick="CloseAsync">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                }
+            </header>
+
+            <div class="update-body">
+                <!-- Installer metadata & GitHub Release link -->
+                <div class="update-meta-bar">
+                    <span class="update-meta-pill">
+                        @L.Format("Update_InstallerMeta", UpdateService.TargetRuntimeId, FormatMegabytes(UpdateInfo.SizeBytes))
+                    </span>
+                    @if (!string.IsNullOrWhiteSpace(UpdateInfo.ExpectedSha256))
+                    {
+                        <span class="update-meta-pill is-verified" title="@UpdateInfo.ExpectedSha256">
+                            <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                            <span>@L["Update_Sha256Verified"]</span>
+                        </span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(UpdateInfo.ReleaseUrl))
+                    {
+                        <a class="update-release-link"
+                           href="@UpdateInfo.ReleaseUrl"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <span>@L["Update_ViewOnGitHub"]</span>
+                            <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                        </a>
+                    }
+                </div>
+
+                <p class="update-per-user-note">@L["Update_PerUserInstallNote"]</p>
+
+                <!-- Release notes from GitHub Release -->
+                @if (!string.IsNullOrWhiteSpace(UpdateInfo.ReleaseNotes))
+                {
+                    <section class="update-notes-card">
+                        <h3 class="update-notes-heading">@L["Update_ReleaseNotesHeading"]</h3>
+                        <pre class="update-notes-body">@UpdateInfo.ReleaseNotes</pre>
+                    </section>
+                }
+
+                <!-- Live download & install progress -->
+                @if (_isDownloading)
+                {
+                    <div class="update-progress-card" role="status" aria-live="polite">
+                        <div class="update-progress-header">
+                            <span>@L["Update_DownloadingAndLaunching"]</span>
+                            @if (_downloadPercent is double pct)
+                            {
+                                <strong>@pct.ToString("0", CultureInfo.CurrentCulture)%</strong>
+                            }
+                        </div>
+                        <div class="update-progress-track">
+                            <div class="update-progress-fill"
+                                 style="width: @((_downloadPercent ?? 100.0).ToString("0.#", CultureInfo.InvariantCulture))%"></div>
+                        </div>
+                        @if (_bytesReceived > 0)
+                        {
+                            <span class="update-progress-bytes">
+                                @FormatMegabytes(_bytesReceived)@(_totalBytes is > 0 ? $" / {FormatMegabytes(_totalBytes.Value)}" : "")
+                            </span>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_errorMessage))
+                {
+                    <div class="update-error-banner" role="alert">
+                        <span class="material-symbols-rounded" aria-hidden="true">error</span>
+                        <span>@_errorMessage</span>
+                    </div>
+                }
+            </div>
+
+            <footer class="update-footer">
+                <div class="update-footer-left">
+                    @if (IsAutoPrompt && !_isDownloading)
+                    {
+                        <button type="button"
+                                class="md-btn md-btn-text"
+                                @onclick="SkipVersionAsync">
+                            @L["Update_SkipThisVersion"]
+                        </button>
+                    }
+                </div>
+
+                <div class="update-footer-right">
+                    @if (_isDownloading)
+                    {
+                        <button type="button"
+                                class="md-btn md-btn-outlined"
+                                @onclick="CancelDownload">
+                            @L["Update_CancelDownload"]
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button"
+                                class="md-btn md-btn-outlined"
+                                @onclick="CloseAsync">
+                            @L["Update_LaterButton"]
+                        </button>
+                        <button type="button"
+                                class="md-btn md-btn-filled"
+                                @onclick="StartInstallAsync">
+                            <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                            <span>@L["Update_InstallNowButton"]</span>
+                        </button>
+                    }
+                </div>
+            </footer>
+        </div>
+    </div>
+}

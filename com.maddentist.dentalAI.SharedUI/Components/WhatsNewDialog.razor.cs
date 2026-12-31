@@ -33,6 +33,72 @@ public partial class WhatsNewDialog
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    /// <summary>Callback invoked when a manual update check finds a newer GitHub Release installer.</summary>
+    [Parameter]
+    public EventCallback<AppUpdateInfo> OnUpdateFound { get; set; }
+
+    /// <summary>True while a manual GitHub Releases check is in flight.</summary>
+    private bool _checkingUpdates;
+
+    /// <summary>Inline status feedback displayed next to Check for Updates (up to date or offline).</summary>
+    private string? _updateStatusText;
+
+    /// <summary>True when <see cref="_updateStatusText"/> reflects an offline/unavailable state.</summary>
+    private bool _updateStatusIsError;
+
+    /// <summary>Tracks prior open state to clear transient update-check notices when reopened.</summary>
+    private bool _wasOpen;
+
+    /// <summary>Resets transient manual update check status whenever the dialog opens.</summary>
+    protected override void OnParametersSet()
+    {
+        if (IsOpen && !_wasOpen)
+        {
+            _updateStatusText = null;
+            _updateStatusIsError = false;
+        }
+
+        _wasOpen = IsOpen;
+    }
+
+    /// <summary>
+    /// Manually queries GitHub Releases for any newer DentalAI version (<c>xx</c>, <c>yy</c>, or <c>zzzz</c>).
+    /// Opens <c>AppUpdateDialog</c> via <see cref="OnUpdateFound"/> when an update is available.
+    /// </summary>
+    private async Task CheckForUpdatesManuallyAsync()
+    {
+        if (_checkingUpdates || Version is null || !UpdateService.SupportsSelfUpdate)
+        {
+            return;
+        }
+
+        _checkingUpdates = true;
+        _updateStatusText = null;
+        _updateStatusIsError = false;
+        try
+        {
+            var result = await UpdateService.CheckForUpdateAsync(Version, manualCheck: true);
+            if (result.Status == AppUpdateCheckStatus.UpdateAvailable && result.AvailableUpdate is not null)
+            {
+                await OnUpdateFound.InvokeAsync(result.AvailableUpdate);
+            }
+            else if (result.Status == AppUpdateCheckStatus.UpToDate)
+            {
+                _updateStatusIsError = false;
+                _updateStatusText = L.Format("Update_UpToDateStatus", Version.FullVersion);
+            }
+            else
+            {
+                _updateStatusIsError = true;
+                _updateStatusText = L["Update_OfflineStatus"];
+            }
+        }
+        finally
+        {
+            _checkingUpdates = false;
+        }
+    }
+
     /// <summary>Dismisses the dialog by invoking <see cref="OnClose"/>.</summary>
     private Task CloseAsync() => OnClose.InvokeAsync();
 

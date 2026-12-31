@@ -31,6 +31,14 @@
 .PARAMETER Zip
     When specified, compresses each published folder into `<OutputRoot>\DentalAI-<rid>.zip`.
 
+.PARAMETER Installer
+    When specified, compiles a per-user Inno Setup 6 installer (`DentalAI-Setup-v<xx.yy.zzzz>-<rid>.exe`),
+    its `.sha256` sidecar file, and an `update-manifest.json` file ready to attach to a GitHub Release.
+    Requires Inno Setup 6 (`ISCC.exe`) in PATH or standard installation directories.
+
+.PARAMETER InnoSetupPath
+    Optional explicit path to `ISCC.exe` (auto-detected if omitted).
+
 .PARAMETER SkipKaggleSync
     Passes `-p:SyncKaggleModels=false` so MSBuild skips checking Kaggle for newer ONNX models.
 
@@ -52,6 +60,10 @@
 .EXAMPLE
     .\publish-winui.ps1 -Runtime both -Zip -SkipKaggleSync
     Publishes and zips both win-x64 and win-arm64 builds using currently synced local ONNX models.
+
+.EXAMPLE
+    .\publish-winui.ps1 -Runtime both -Installer
+    Publishes both win-x64 and win-arm64 builds, builds per-user Inno Setup installers, and emits update-manifest.json for GitHub Releases.
 #>
 [CmdletBinding()]
 param(
@@ -64,6 +76,10 @@ param(
     [string]$OutputRoot = "",
 
     [switch]$Zip,
+
+    [switch]$Installer,
+
+    [string]$InnoSetupPath = "",
 
     [switch]$SkipKaggleSync,
 
@@ -102,8 +118,55 @@ $rids = switch ($Runtime) {
 # Ensure the publish root directory exists before publishing.
 New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 
+# Locate Inno Setup compiler (ISCC.exe) upfront when -Installer is requested so failures happen fast.
+$isccExe = $null
+$issScript = Join-Path $repoRoot "installer\DentalAI.iss"
+if ($Installer) {
+    if (-not (Test-Path -LiteralPath $issScript)) {
+        throw "Inno Setup script not found at: $issScript"
+    }
+
+    $candidates = @()
+    if (-not [string]::IsNullOrWhiteSpace($InnoSetupPath)) {
+        $candidates += $InnoSetupPath
+    }
+    $cmd = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+    if ($cmd) {
+        $candidates += $cmd.Source
+    }
+    $candidates += @(
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    )
+
+    foreach ($candidate in $candidates) {
+        if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path -LiteralPath $candidate)) {
+            $isccExe = $candidate
+            break
+        }
+    }
+
+    if (-not $isccExe) {
+        throw "Inno Setup 6 (ISCC.exe) was not found. Install it via 'winget install JRSoftware.InnoSetup' or pass -InnoSetupPath."
+    }
+
+    Write-Host "Using Inno Setup compiler: $isccExe" -ForegroundColor DarkGray
+}
+
+# Collect built installer metadata for update-manifest.json (attached to GitHub Releases).
+$manifestAssets = [ordered]@{}
+$publishedVersion = $null
+
 # Step 3: Publish each requested architecture into a clean self-contained folder.
+# When publishing multiple RIDs (e.g. win-x64 and win-arm64), freeze IncrementAppBuild after the first
+# architecture so both executables, both Inno Setup installers, and update-manifest.json carry the
+# exact same xx.yy.zzzz version number.
+$ridIndex = 0
 foreach ($rid in $rids) {
+    $isSubsequentRid = ($ridIndex -gt 0)
+    $ridIndex++
+
     $publishDir = Join-Path $OutputRoot "DentalAI-$rid"
     Write-Host ""
     Write-Host "=== Publishing DentalAI WinUI ($Configuration | $rid) ===" -ForegroundColor Cyan
@@ -126,11 +189,15 @@ foreach ($rid in $rids) {
         "-p:WindowsAppSDKSelfContained=true"
     )
 
-    if ($SkipKaggleSync) {
+    if ($SkipKaggleSync -or $isSubsequentRid) {
         $dotnetArgs += "-p:SyncKaggleModels=false"
     }
 
-    if ($ForceUpdateOfflineAssets) {
+    if ($isSubsequentRid) {
+        # Preserve the exact xx.yy.zzzz version stamped by the first RID and skip redundant asset syncs.
+        $dotnetArgs += "-p:IncrementAppBuild=false"
+        $dotnetArgs += "-p:SyncOfflineAssets=false"
+    } elseif ($ForceUpdateOfflineAssets) {
         $dotnetArgs += "-p:ForceSyncOfflineAssets=true"
     }
 
@@ -183,6 +250,76 @@ foreach ($rid in $rids) {
         $zipMb = [Math]::Round((Get-Item -LiteralPath $zipPath).Length / 1MB, 1)
         Write-Host "Created archive ($zipMb MB): $zipPath" -ForegroundColor Green
     }
+
+    # Step 6: Optionally compile a per-user Inno Setup 6 installer and compute its SHA-256 checksum.
+    if ($Installer) {
+        # Read the generated xx.yy.zzzz version stamped into SharedUI during build
+        # (matches named arguments in AppReleaseManifest.g.cs, with ProductVersion fallback from the published .exe).
+        $generatedManifestPath = Join-Path $repoRoot "com.maddentist.dentalAI.SharedUI\obj\Generated\AppReleaseManifest.g.cs"
+        $appVersion = $null
+        if (Test-Path -LiteralPath $generatedManifestPath) {
+            $manifestContent = Get-Content -LiteralPath $generatedManifestPath -Raw
+            if ($manifestContent -match 'AiVersion:\s*(\d+)[\s\S]*?UiVersion:\s*(\d+)[\s\S]*?BuildNumber:\s*(\d+)') {
+                $appVersion = "{0:D2}.{1:D2}.{2:D4}" -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3]
+            }
+        }
+
+        if ([string]::IsNullOrWhiteSpace($appVersion)) {
+            $publishedExePath = Join-Path $publishDir "com.maddentist.dentalAI.WinUI.exe"
+            $fileVer = (Get-Item -LiteralPath $publishedExePath).VersionInfo.FileVersion
+            if ($fileVer -match '^(\d+)\.(\d+)\.(\d+)') {
+                $appVersion = "{0:D2}.{1:D2}.{2:D4}" -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3]
+            }
+        }
+
+        if ([string]::IsNullOrWhiteSpace($appVersion)) {
+            throw "Could not determine DentalAI xx.yy.zzzz version from AppReleaseManifest.g.cs or the published executable."
+        }
+
+        if ($null -ne $publishedVersion -and $publishedVersion -ne $appVersion) {
+            throw "Version mismatch across architectures: expected $publishedVersion but $rid produced $appVersion."
+        }
+        $publishedVersion = $appVersion
+
+        Write-Host "Building per-user Inno Setup installer (v$appVersion | $rid)..." -ForegroundColor Cyan
+        & $isccExe "/DAppVersion=$appVersion" "/DRid=$rid" "/DSrcDir=$publishDir" "/DOutDir=$OutputRoot" $issScript
+        if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed for $rid with exit code $LASTEXITCODE."
+        }
+
+        $installerFileName = "DentalAI-Setup-v$appVersion-$rid.exe"
+        $installerPath = Join-Path $OutputRoot $installerFileName
+        if (-not (Test-Path -LiteralPath $installerPath)) {
+            throw "Expected Inno Setup installer not found at: $installerPath"
+        }
+
+        $sha256 = (Get-FileHash -LiteralPath $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sizeBytes = (Get-Item -LiteralPath $installerPath).Length
+        $sizeMb = [Math]::Round($sizeBytes / 1MB, 1)
+        Set-Content -LiteralPath "$installerPath.sha256" -Value "$sha256  $installerFileName" -Encoding ASCII
+
+        $manifestAssets[$rid] = [ordered]@{
+            fileName  = $installerFileName
+            sha256    = $sha256
+            sizeBytes = $sizeBytes
+        }
+
+        Write-Host "Created installer ($sizeMb MB, SHA-256: $($sha256.Substring(0, 12))...): $installerPath" -ForegroundColor Green
+    }
+}
+
+# Step 7: Emit update-manifest.json alongside the built installers for GitHub Release attachment.
+if ($Installer -and $manifestAssets.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($publishedVersion)) {
+    $manifestObj = [ordered]@{
+        version        = $publishedVersion
+        publishedAtUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        assets         = $manifestAssets
+    }
+    $manifestPath = Join-Path $OutputRoot "update-manifest.json"
+    $manifestObj | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
+    Write-Host ""
+    Write-Host "Generated GitHub Release manifest: $manifestPath" -ForegroundColor Green
+    Write-Host "Upload the .exe installer(s) and update-manifest.json to GitHub Release tag v$publishedVersion." -ForegroundColor DarkCyan
 }
 
 Write-Host ""

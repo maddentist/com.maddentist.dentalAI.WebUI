@@ -4,6 +4,14 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "Per-User Inno Setup Installer & GitHub Releases Auto-Update (WinUI 3)",
+      "titleFr": "Installeur utilisateur Inno Setup & mise à jour via GitHub Releases (WinUI 3)",
+      "summaryEn": "Added a per-user Inno Setup 6 installer workflow (publish-winui.ps1 -Installer, zero administrator privileges required) and an offline-safe WinUI GitHub Releases updater that automatically notifies users when a newer AI model version (xx) is published, offers a manual Check for updates button in What's New, verifies SHA-256 checksums, upgrades silently in place, and relaunches DentalAI automatically.",
+      "summaryFr": "Ajout d'un installeur Inno Setup 6 par utilisateur (publish-winui.ps1 -Installer, sans droits administrateur) et d'un module de mise à jour WinUI via GitHub Releases compatible hors ligne : notification automatique lors d'une nouvelle version des modèles IA (xx), vérification manuelle dans Nouveautés, contrôle d'intégrité SHA-256, mise à jour silencieuse sur place et redémarrage automatique."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "Printable / PDF Clinical Summary Sheet & Unified Share Menu",
       "titleFr": "Fiche de synthèse clinique imprimable / PDF & menu Partager unifié",
       "summaryEn": "Replaced the standalone FHIR button with a unified Material 3 Share dropdown menu and added a 2-page printable / A4 PDF Clinical Summary Sheet pairing optional print-only patient identification (family name, first name, DOB, ID — never saved), the color-coded vector FDI odontogram, the annotated panoramic radiograph underneath (plus an optional unobstructed original radiograph fitting cleanly on Page 1), optional clinician notes, and a full-height Page 2 with the structured findings table, a 2 cm spacer, and the non-diagnostic regulatory disclaimer—with live preview, cross-platform Print/Save-as-PDF (Windows, Linux, iOS Safari), direct native A4 PDF export and Windows Share on WinUI 3, plain-text clipboard copy, and a WebAssembly browser & WASM SIMD compatibility check (Edge 113+, Chrome 113+, Firefox 115+, Safari 16.4+).",
