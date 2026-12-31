@@ -12,6 +12,8 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject IAppUpdateService UpdateService
+@inject IOfflineAppToastService OfflineAppToast
+@inject ISupportToastService SupportToast
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -264,6 +266,11 @@
                      UpdateInfo="_availableUpdate"
                      IsAutoPrompt="_updateDialogIsAutoPrompt"
                      OnClose="CloseUpdateDialog" />
+
+    <div class="app-toast-stack">
+        <BuyMeACoffeeToast />
+        <OfflineAppToast />
+    </div>
 </div>
 
 @code {
@@ -324,6 +331,12 @@
     /// <summary>Queues an automatic AI-model update prompt until startup Disclaimer / What's New dialogs close.</summary>
     private AppUpdateInfo? _pendingAutoUpdate;
 
+    /// <summary>
+    /// Queues the WebAssembly startup offline-desktop download toast until both the About/Disclaimer
+    /// and What's New startup dialogs (when applicable) have been dismissed.
+    /// </summary>
+    private bool _pendingStartupOfflineToast;
+
     /// <summary>DTO matching the return shape of <c>appInterop.probeBrowserCapabilities</c>.</summary>
     private sealed record JsBrowserProbe(
         string UserAgent,
@@ -362,6 +375,12 @@
             await FullscreenService.InitializeAsync();
             await RefreshPendingRecordsAsync();
 
+            // Restore local supporter unlock boolean (100% offline — zero network requests on startup).
+            if (await SupporterPreferences.IsUnlockedAsync(AppSettings))
+            {
+                SupportToast.SetSuppressed(true);
+            }
+
             // Probe browser runtime capabilities on WebAssembly (WinUI bundles Edge WebView2 so no browser check is needed).
             if (!FullscreenService.HasWindowControls)
             {
@@ -390,17 +409,24 @@
 
             if (shouldShowNotice)
             {
-                // Show the clinical disclaimer first; queue What's New for right after acknowledgement.
+                // Show the clinical disclaimer first; queue What's New and the startup offline toast for afterwards.
                 _aboutDialogIsLaunchPrompt = true;
                 _aboutDialogOpen = true;
                 _pendingAutoWhatsNew = shouldShowWhatsNew;
+                _pendingStartupOfflineToast = OfflineAppToast.IsEnabled;
                 await InvokeAsync(StateHasChanged);
             }
             else if (shouldShowWhatsNew)
             {
-                // xx or yy changed since last seen — automatically present the What's New changelog.
+                // xx or yy changed since last seen — show What's New first, then the startup offline toast.
                 _whatsNewDialogOpen = true;
+                _pendingStartupOfflineToast = OfflineAppToast.IsEnabled;
                 await InvokeAsync(StateHasChanged);
+            }
+            else
+            {
+                // No startup modals applicable — show the WebAssembly offline desktop toast right away.
+                OfflineAppToast.Show();
             }
         }
     }
@@ -480,6 +506,7 @@
         else
         {
             TryShowQueuedAutoUpdate();
+            TryShowQueuedStartupOfflineToast();
         }
     }
 
@@ -492,6 +519,7 @@
         _whatsNewDialogOpen = false;
         await WhatsNewPreferences.MarkSeenAsync(AppSettings, AppReleaseManifest.CurrentVersion);
         TryShowQueuedAutoUpdate();
+        TryShowQueuedStartupOfflineToast();
     }
 
     /// <summary>
@@ -548,6 +576,19 @@
             _pendingAutoUpdate = null;
             _updateDialogIsAutoPrompt = true;
             _updateDialogOpen = true;
+        }
+    }
+
+    /// <summary>
+    /// Displays the queued WebAssembly startup offline-desktop toast once both the About/Disclaimer
+    /// and What's New startup dialogs have been dismissed.
+    /// </summary>
+    private void TryShowQueuedStartupOfflineToast()
+    {
+        if (_pendingStartupOfflineToast && !_aboutDialogOpen && !_whatsNewDialogOpen)
+        {
+            _pendingStartupOfflineToast = false;
+            OfflineAppToast.Show();
         }
     }
 

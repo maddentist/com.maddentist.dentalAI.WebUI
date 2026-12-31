@@ -1,0 +1,56 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@implements IDisposable
+@inject IOfflineAppToastService ToastService
+@inject ILocalizationService L
+
+@*
+  WebAssembly-only dismissible 10-second toast encouraging users to download the 100% offline
+  WinUI 3 desktop app from the latest GitHub Release. Never renders on the WinUI desktop host.
+*@
+@if (ToastService.IsEnabled && ToastService.IsVisible)
+{
+    var durationSec = ToastService.DisplayDuration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
+    <aside @key="ToastService.ShowSequence"
+           class="offline-toast"
+           role="status"
+           aria-live="polite"
+           aria-label="@L["OfflineToast_RegionAriaLabel"]"
+           style="--toast-duration: @(durationSec)s;">
+        <div class="offline-toast-row">
+            <span class="offline-toast-icon" aria-hidden="true">
+                <span class="material-symbols-rounded">download</span>
+            </span>
+
+            <div class="offline-toast-content">
+                <div class="offline-toast-header">
+                    <strong class="offline-toast-title">@L["OfflineToast_Title"]</strong>
+                    <button type="button"
+                            class="md-icon-btn offline-toast-close"
+                            title="@L["OfflineToast_DismissTooltip"]"
+                            aria-label="@L["OfflineToast_DismissTooltip"]"
+                            @onclick="DismissToast">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+
+                <p class="offline-toast-message">@L["OfflineToast_Message"]</p>
+
+                <div class="offline-toast-actions">
+                    <a class="offline-toast-cta"
+                       href="@AttributionCatalog.LatestGitHubReleaseUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       @onclick="DismissToast">
+                        <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                        <span>@L["OfflineToast_DownloadButton"]</span>
+                        <span class="material-symbols-rounded offline-toast-ext" aria-hidden="true">open_in_new</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="offline-toast-progress" aria-hidden="true"></div>
+    </aside>
+}

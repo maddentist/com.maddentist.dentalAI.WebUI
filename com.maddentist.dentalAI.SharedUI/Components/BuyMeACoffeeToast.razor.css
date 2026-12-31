@@ -1,0 +1,106 @@
+/* Non-Dismissible 5-Second Post-Inference Buy Me a Coffee Support Toast */
+.bmc-toast {
+    pointer-events: auto;
+    width: min(460px, calc(100vw - 32px));
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: color-mix(in srgb, #ffdd00 10%, var(--md-sys-color-surface-container-highest));
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, #ffdd00 55%, var(--md-sys-color-outline-variant));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    animation: bmc-toast-enter 220ms var(--md-sys-motion-standard) both;
+}
+
+.bmc-toast-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 11px 16px;
+}
+
+.bmc-toast-hint {
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.38;
+    color: var(--md-sys-color-on-surface);
+    flex: 1 1 200px;
+}
+
+/* Anchor wrapper around the official unaltered Buy Me a Coffee button image */
+.bmc-toast-link {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    line-height: 0;
+    text-decoration: none;
+    transition:
+        transform 140ms var(--md-sys-motion-standard),
+        filter 140ms var(--md-sys-motion-standard);
+}
+
+.bmc-toast-link:hover {
+    transform: translateY(-1px);
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+}
+
+.bmc-toast-link:active {
+    transform: translateY(0);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.bmc-toast-link:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* Preserve exact 217:60 official Buy Me a Coffee button artwork with zero distortion */
+.bmc-toast-img {
+    display: block;
+    height: 38px;
+    width: auto;
+    border: 0;
+}
+
+/* Linear 5-second countdown indicator along the bottom edge */
+.bmc-toast-progress {
+    height: 3px;
+    width: 100%;
+    background-color: #ffdd00;
+    transform-origin: left center;
+    animation: bmc-toast-countdown var(--bmc-toast-duration, 5s) linear forwards;
+}
+
+@keyframes bmc-toast-enter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes bmc-toast-countdown {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@media (max-width: 520px) {
+    .bmc-toast {
+        width: calc(100vw - 24px);
+    }
+}
+
+@media print {
+    .bmc-toast {
+        display: none !important;
+    }
+}

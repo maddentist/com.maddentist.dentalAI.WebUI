@@ -19,7 +19,7 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 ### Material 3 Clinical Workspace
 - **Split 4-Quadrant Odontogram:** Upper arch (Q1 / Q2) above the radiograph and lower arch (Q4 / Q3) below, color-coded consistently with the .NET-rendered SVG radiograph overlays (contours, bounding boxes, FDI labels, and Grad-CAM lesion heatmaps).
 - **Dark & Light Themes:** Full Material 3 token-driven dark and light color schemes.
-- **Dual Host Support & Browser Compatibility Guard:** Run in any modern browser (**Microsoft Edge 113+**, **Google Chrome 113+**, **Mozilla Firefox 115+**, or **Safari / iOS 16.4+**) via **Blazor WebAssembly** (with pre-boot WebAssembly SIMD verification and localized runtime compatibility banners) or as a frameless native Windows desktop app (**WinUI 3 / .NET MAUI Blazor Hybrid**).
+- **Dual Host Support & Browser Compatibility Guard:** Run in any modern browser (**Microsoft Edge 113+**, **Google Chrome 113+**, **Mozilla Firefox 115+**, or **Safari / iOS 16.4+**) via **Blazor WebAssembly** (with pre-boot WebAssembly SIMD verification, localized runtime compatibility banners, and a WebAssembly-only 10-second dismissible toast at startup and after each inference linking to the latest offline Windows desktop GitHub Release) or as a frameless native Windows desktop app (**WinUI 3 / .NET MAUI Blazor Hybrid**).
 - **Built-in Material 3 Radiograph Browser:** Browse local radiograph folders directly inside the app without exiting fullscreen, with remembered last folder and viewport-lazy thumbnail loading.
 - **Unified Share Menu — Printable / PDF Clinical Summary Sheet & HL7 FHIR R4/R5 JSON:** A single Material 3 **Share** dropdown menu in the workspace toolbar keeps the UI uncluttered while providing two clinical sharing workflows:
   - **Clinical Summary Sheet (Print / A4 PDF):** Generates a live-previewed, 2-page light-theme A4 report with **Page 1** pairing optional print-only patient identification (auto-UPPERCASED family name, Pascal-cased first name, date of birth, ID number — never saved), the color-coded 4-quadrant vector SVG odontogram, the annotated panoramic radiograph underneath (plus an optional unobstructed original radiograph directly below it, compactly sized to fit Page 1), and optional clinician notes; and **Page 2** distributing the structured findings table (clockwise odontogram order `18→11 → 21→28 → 38→31 → 41→48` with full localized anatomical tooth names, all 32 teeth or findings/edits only) across the full page height with a 2 cm spacer above the clinical/regulatory disclaimer. Supports system **Print / Save as PDF** and **Copy plain-text summary** everywhere, plus direct native **Save as PDF** and **Windows Share PDF** (`CoreWebView2.PrintToPdfAsync`) on WinUI 3 desktop.
@@ -127,6 +127,8 @@ To enable Kaggle model syncing in CI, add a repository secret named **`KAGGLE_JS
 ## Contributing
 
 Contributions, bug reports, clinical feedback, translations, and pull requests are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for build/test instructions, `.resx` globalization rules, offline asset guidelines, and strict Roslyn analysis requirements, and use the structured [GitHub Issue Templates](../../issues/new/choose) when opening an issue.
+
+If you find DentalAI useful and would like to help fund development and AI training, you can also support the project on **[Buy Me a Coffee](https://www.buymeacoffee.com/maddentist)**.
 
 ---
 

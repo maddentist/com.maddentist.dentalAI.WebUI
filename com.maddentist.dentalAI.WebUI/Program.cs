@@ -34,5 +34,11 @@ builder.Services.AddScoped<IRadiographPickerService, WebRadiographPickerService>
 builder.Services.AddScoped<IRadiographBrowserService, WebRadiographBrowserService>();
 builder.Services.AddScoped<IShareExportService, WebShareExportService>();
 builder.Services.AddSingleton<IAppUpdateService, WebAppUpdateService>();
+// WebAssembly-only 10s dismissible toast encouraging download of the 100% offline WinUI desktop app.
+builder.Services.AddScoped<IOfflineAppToastService>(_ => new OfflineAppToastService(isWebHost: true));
+// Non-dismissible 5s Buy Me a Coffee support toast shown after every completed AI inference.
+builder.Services.AddScoped<ISupportToastService, SupportToastService>();
+// Optional one-time privacy-preserving Buy Me a Coffee supporter verification service.
+builder.Services.AddScoped<ISupporterVerificationService>(_ => new SupporterVerificationService());
 
 await builder.Build().RunAsync();

@@ -1,0 +1,153 @@
+/* Floating Material 3 WebAssembly-Only Offline Desktop App Toast (10s Auto-Dismiss, Centered Stack) */
+.offline-toast {
+    pointer-events: auto;
+    width: min(460px, calc(100vw - 32px));
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 45%, var(--md-sys-color-outline-variant));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    animation: offline-toast-enter 220ms var(--md-sys-motion-standard) both;
+}
+
+.offline-toast-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 14px 12px;
+}
+
+.offline-toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.offline-toast-content {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+.offline-toast-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.offline-toast-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--md-sys-color-on-surface);
+    padding-top: 2px;
+}
+
+.offline-toast-close {
+    width: 28px;
+    height: 28px;
+    margin: -4px -4px 0 0;
+    flex-shrink: 0;
+}
+
+.offline-toast-close .material-symbols-rounded {
+    font-size: 18px;
+}
+
+.offline-toast-message {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.42;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.offline-toast-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.offline-toast-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 13px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: filter 140ms var(--md-sys-motion-standard);
+}
+
+.offline-toast-cta:hover {
+    filter: brightness(1.08);
+    color: var(--md-sys-color-on-primary);
+}
+
+.offline-toast-cta:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.offline-toast-cta .material-symbols-rounded {
+    font-size: 16px;
+}
+
+.offline-toast-ext {
+    font-size: 14px !important;
+    opacity: 0.85;
+}
+
+/* Linear 10-second countdown indicator along the bottom edge of the toast */
+.offline-toast-progress {
+    height: 3px;
+    width: 100%;
+    background-color: var(--md-sys-color-primary);
+    transform-origin: left center;
+    animation: offline-toast-countdown var(--toast-duration, 10s) linear forwards;
+}
+
+@keyframes offline-toast-enter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes offline-toast-countdown {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@media (max-width: 520px) {
+    .offline-toast {
+        width: calc(100vw - 24px);
+    }
+}
+
+@media print {
+    .offline-toast {
+        display: none !important;
+    }
+}

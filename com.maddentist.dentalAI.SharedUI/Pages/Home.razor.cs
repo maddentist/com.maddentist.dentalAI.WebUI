@@ -709,6 +709,11 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 {
                     await AnnotationStore.DeleteAsync(_currentImageHash);
                 }
+
+                // Show the non-dismissible 5s Buy Me a Coffee support toast (both WebUI & WinUI)
+                // and the 10s offline desktop download toast (WebAssembly only) after each inference.
+                SupportToast.Show();
+                OfflineAppToast.Show();
             }
             catch (Exception ex)
             {
