@@ -54,10 +54,11 @@ public static class MauiProgram
         // ONNX Runtime Web inference service running inside the embedded WebView2 runtime.
         builder.Services.AddScoped<IDentalInferenceService, DentalInferenceService>();
 
-        // Native AppWindow fullscreen/chrome, FileOpenPicker fallback, and System.IO radiograph browser.
+        // Native AppWindow fullscreen/chrome, FileOpenPicker fallback, System.IO radiograph browser, and Windows Share/Save export.
         builder.Services.AddSingleton<IFullscreenService, WinUIFullscreenService>();
         builder.Services.AddSingleton<IRadiographPickerService, WinUIRadiographPickerService>();
         builder.Services.AddSingleton<IRadiographBrowserService, WinUIRadiographBrowserService>();
+        builder.Services.AddSingleton<IShareExportService, WinUIShareExportService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

@@ -52,11 +52,34 @@
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
     <script>
-        Blazor.start({
-            configureRuntime: runtime => {
-                runtime.withConfig({ loadAllSatelliteResources: true });
+        (function () {
+            // Fast pre-boot WebAssembly + 128-bit WASM SIMD check so unsupported/legacy browsers
+            // display a clear upgrade message immediately instead of hanging on the boot spinner.
+            var simdProbe = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+            var hasWasmSimd = typeof WebAssembly === 'object'
+                && typeof WebAssembly.validate === 'function'
+                && WebAssembly.validate(simdProbe);
+
+            if (!hasWasmSimd) {
+                var app = document.getElementById('app');
+                if (app) {
+                    app.innerHTML =
+                        '<div class="boot-screen" role="alert"><div class="boot-card">' +
+                        '<div class="boot-logo-wrap"><img src="icon.svg" alt="DentalAI" class="boot-logo" width="96" height="96" /></div>' +
+                        '<h1 class="boot-title">Unsupported Browser / Navigateur incompatible</h1>' +
+                        '<p class="boot-subtitle">DentalAI requires WebAssembly &amp; WASM SIMD. Please use Microsoft Edge 113+, Google Chrome 113+, Mozilla Firefox 115+, or Safari 16.4+.</p>' +
+                        '<p class="boot-subtitle">DentalAI nécessite WebAssembly et WASM SIMD. Veuillez utiliser Microsoft Edge 113+, Google Chrome 113+, Mozilla Firefox 115+ ou Safari 16.4+.</p>' +
+                        '</div></div>';
+                }
+                return;
             }
-        });
+
+            Blazor.start({
+                configureRuntime: function (runtime) {
+                    runtime.withConfig({ loadAllSatelliteResources: true });
+                }
+            });
+        })();
     </script>
     <script>
         if ('serviceWorker' in navigator) {

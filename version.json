@@ -1,6 +1,6 @@
 {
   "defaultAiVersion": 13,
-  "uiVersion": 7,
-  "uiFeatureBaselineCommit": "2b17f9e1774d79887d84f55dcc698bae02941c11",
+  "uiVersion": 8,
+  "uiFeatureBaselineCommit": "a5bbcd4fba5f73d73ff4ea6adc7113df2b913aab",
   "notes": "xx is automatically synced from models_metadata.json (fallback: defaultAiVersion). yy starts at uiVersion and auto-increments whenever a new UI feature PR, feat: commit, or new Razor component is added after uiFeatureBaselineCommit. zzzz increments automatically on every build."
 }

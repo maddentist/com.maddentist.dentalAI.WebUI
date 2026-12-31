@@ -1,0 +1,389 @@
+/* Material 3 Modal Scrim & Share Sheet Dialog for HL7 FHIR R4 JSON Export */
+.fhir-share-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: rgba(10, 16, 16, 0.64);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.fhir-share-dialog {
+    width: min(680px, 100%);
+    max-height: min(88vh, 820px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-dialog-shadow);
+}
+
+.fhir-share-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+.fhir-share-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.fhir-share-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.fhir-share-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.fhir-share-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.fhir-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.fhir-share-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.fhir-share-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* HL7 FHIR Educational Info Card */
+.fhir-info-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.fhir-info-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.fhir-info-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fhir-info-icon {
+    font-size: 20px;
+    color: var(--md-sys-color-primary);
+}
+
+.fhir-info-title {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.fhir-official-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: filter 140ms var(--md-sys-motion-standard);
+}
+
+.fhir-official-link .material-symbols-rounded {
+    font-size: 14px;
+}
+
+.fhir-official-link:hover {
+    filter: brightness(1.06);
+}
+
+.fhir-info-text {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Export Options Strip */
+.fhir-options-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.fhir-options-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.fhir-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+    user-select: none;
+}
+
+.fhir-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--md-sys-color-primary);
+    cursor: pointer;
+    margin: 0;
+}
+
+.fhir-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Share Sheet Target Tiles */
+.fhir-targets-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.fhir-targets-heading {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.fhir-targets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.share-target-tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 150ms var(--md-sys-motion-standard),
+        background-color 150ms var(--md-sys-motion-standard),
+        box-shadow 150ms var(--md-sys-motion-standard);
+}
+
+.share-target-tile:hover:not(:disabled) {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-surface-container);
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+.share-target-tile:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.share-target-tile:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+.share-target-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+.share-target-primary .share-target-icon {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.share-target-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.share-target-title {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.share-target-desc {
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Action Feedback Banner */
+.fhir-status-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    font-size: 0.8rem;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.fhir-status-banner.is-success {
+    background-color: var(--md-clinical-sound-container);
+    color: var(--md-clinical-on-sound-container);
+}
+
+.fhir-status-banner.is-error {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+}
+
+/* Collapsible Formatted JSON Preview */
+.fhir-preview-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fhir-preview-toggle {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: transparent;
+    color: var(--md-sys-color-primary);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms var(--md-sys-motion-standard);
+}
+
+.fhir-preview-toggle .material-symbols-rounded {
+    font-size: 16px;
+}
+
+.fhir-preview-toggle:hover {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+.fhir-preview-pre {
+    margin: 0;
+    max-height: 240px;
+    overflow: auto;
+    padding: 12px 14px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface);
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.73rem;
+    line-height: 1.48;
+    white-space: pre;
+    user-select: text;
+}
+
+.fhir-share-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 12px 20px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}

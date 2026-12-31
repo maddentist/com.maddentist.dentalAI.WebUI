@@ -4,6 +4,22 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "Printable / PDF Clinical Summary Sheet & Unified Share Menu",
+      "titleFr": "Fiche de synthèse clinique imprimable / PDF & menu Partager unifié",
+      "summaryEn": "Replaced the standalone FHIR button with a unified Material 3 Share dropdown menu and added a 2-page printable / A4 PDF Clinical Summary Sheet pairing optional print-only patient identification (family name, first name, DOB, ID — never saved), the color-coded vector FDI odontogram, the annotated panoramic radiograph underneath (plus an optional unobstructed original radiograph fitting cleanly on Page 1), optional clinician notes, and a full-height Page 2 with the structured findings table, a 2 cm spacer, and the non-diagnostic regulatory disclaimer—with live preview, cross-platform Print/Save-as-PDF (Windows, Linux, iOS Safari), direct native A4 PDF export and Windows Share on WinUI 3, plain-text clipboard copy, and a WebAssembly browser & WASM SIMD compatibility check (Edge 113+, Chrome 113+, Firefox 115+, Safari 16.4+).",
+      "summaryFr": "Remplacement du bouton FHIR dédié par un menu déroulant Material 3 Partager unifié et ajout d'une fiche de synthèse clinique A4 sur 2 pages imprimable / PDF associant en page 1 l'identification facultative du patient (nom, prénom, date de naissance, n° d'identification — imprimée uniquement, jamais enregistrée), l'odontogramme vectoriel FDI coloré, la radiographie panoramique annotée en dessous (avec option pour afficher également la radiographie originale non annotée sur la même page) et des notes facultatives, puis en page 2 le tableau structuré des constats réparti sur toute la hauteur avec un espacement de 2 cm avant l'avertissement réglementaire — avec aperçu en direct, impression/PDF multiplateforme (Windows, Linux, iOS Safari), export PDF A4 natif et partage Windows sur WinUI 3, copie en texte brut et vérification de compatibilité navigateur / WASM SIMD (Edge 113+, Chrome 113+, Firefox 115+, Safari 16.4+)."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
+      "titleEn": "HL7 FHIR R4 JSON Export & Adaptive Share Sheet",
+      "titleFr": "Export HL7 FHIR R4 JSON & partage adaptatif",
+      "summaryEn": "Added strictly valid HL7 FHIR R4/R5 Bundle export (0 errors / 0 warnings on validator.fhir.org under both FHIR 4.0.1 and 5.0.0: LOINC 24828-6 panoramic report, official SNOMED CT body structure codes for all 32 permanent teeth with ISO 3950 notation, verified SNOMED CT findings, XHTML narratives, AI vs. clinician-edited status, and optional 2D contours) via an adaptive Share dialog with clipboard copy everywhere, native file saving on WinUI, system Share sheet support, live JSON preview, and official HL7 FHIR documentation link.",
+      "summaryFr": "Ajout de l'export HL7 FHIR R4/R5 en JSON strictement conforme (0 erreur / 0 avertissement sur validator.fhir.org en FHIR 4.0.1 et 5.0.0 : rapport panoramique LOINC 24828-6, codes anatomiques SNOMED CT officiels pour les 32 dents permanentes avec notation ISO 3950, pathologies SNOMED CT vérifiées, narratifs XHTML, statut IA ou modifié par le praticien et coordonnées 2D optionnelles) via une fenêtre de partage adaptative : copie presse-papiers partout, enregistrement fichier natif sur WinUI, partage système, aperçu JSON et lien vers la documentation officielle HL7 FHIR."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "100% Offline Runtime & Build-Time Security Sync",
       "titleFr": "Exécution 100 % hors ligne & mises à jour de sécurité à la compilation",
       "summaryEn": "Vendored ONNX Runtime Web (WebGPU/WASM) and Roboto / Material Symbols Rounded WOFF2 fonts locally so DentalAI runs completely offline on air-gapped workstations, with automatic build-time npm security checks and SHA-512 integrity verification.",
