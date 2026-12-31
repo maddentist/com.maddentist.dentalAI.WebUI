@@ -1,22 +1,42 @@
 <Project>
   <!--
     MSBuild hooks shared across dentalAI.UI projects:
-      1. SyncKaggleOnnxModels: Mirrors the latest Kaggle ONNX models and evaluation JSON reports
+      1. SyncOfflineRuntimeAssets: Keeps vendored ONNX Runtime Web (with SHA-512 verification) and
+         local WOFF2 fonts up to date on a 24-hour cooldown (offline-safe, disable via
+         -p:SyncOfflineAssets=false, force refresh via -p:ForceSyncOfflineAssets=true).
+      2. SyncKaggleOnnxModels: Mirrors the latest Kaggle ONNX models and evaluation JSON reports
          into WebUI/wwwroot/models/ (5-minute cooldown, offline-safe, disable via -p:SyncKaggleModels=false).
-      2. GenerateAppVersionAndChangelog: Computes the xx.yy.zzzz version (AI.UI.Build) and generates
+      3. GenerateAppVersionAndChangelog: Computes the xx.yy.zzzz version (AI.UI.Build) and generates
          SharedUI/obj/Generated/AppReleaseManifest.g.cs + AppVersion.g.txt before compiling SharedUI.
-      3. ApplyGeneratedAppVersion: Stamps the generated xx.yy.zzzz version onto AssemblyVersion,
-         FileVersion, InformationalVersion, and WinUI ApplicationDisplayVersion.
+      4. ApplyGeneratedAppVersion: Stamps the generated xx.yy.zzzz version onto AssemblyVersion,
+         FileVersion, and InformationalVersion across SharedUI, WebUI, and WinUI.
   -->
   <PropertyGroup>
+    <SyncOfflineAssets Condition="'$(SyncOfflineAssets)' == ''">true</SyncOfflineAssets>
+    <ForceSyncOfflineAssets Condition="'$(ForceSyncOfflineAssets)' == ''">false</ForceSyncOfflineAssets>
     <SyncKaggleModels Condition="'$(SyncKaggleModels)' == ''">true</SyncKaggleModels>
     <GenerateAppVersion Condition="'$(GenerateAppVersion)' == ''">true</GenerateAppVersion>
+    <OfflineAssetsSyncScript>$(MSBuildThisFileDirectory)sync-offline-assets.ps1</OfflineAssetsSyncScript>
     <KaggleSyncScript>$(MSBuildThisFileDirectory)..\DentalAI.train\sync-kaggle-models.ps1</KaggleSyncScript>
     <VersionGeneratorScript>$(MSBuildThisFileDirectory)generate-version.ps1</VersionGeneratorScript>
     <GeneratedVersionDir>$(MSBuildThisFileDirectory)com.maddentist.dentalAI.SharedUI\obj\Generated</GeneratedVersionDir>
     <GeneratedVersionFile>$(GeneratedVersionDir)\AppVersion.g.txt</GeneratedVersionFile>
     <GeneratedManifestCs>$(GeneratedVersionDir)\AppReleaseManifest.g.cs</GeneratedManifestCs>
   </PropertyGroup>
+
+  <Target Name="SyncOfflineRuntimeAssets"
+          BeforeTargets="BeforeBuild;ResolveStaticWebAssetsInputs"
+          Condition="'$(SyncOfflineAssets)' == 'true'
+                     And '$(DesignTimeBuild)' != 'true'
+                     And '$(MSBuildProjectName)' == 'com.maddentist.dentalAI.SharedUI'
+                     And Exists('$(OfflineAssetsSyncScript)')">
+    <PropertyGroup>
+      <_ForceOfflineAssetsFlag Condition="'$(ForceSyncOfflineAssets)' == 'true'">-Force</_ForceOfflineAssetsFlag>
+    </PropertyGroup>
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(OfflineAssetsSyncScript)&quot; $(_ForceOfflineAssetsFlag)"
+          StandardOutputImportance="High"
+          StandardErrorImportance="High" />
+  </Target>
 
   <Target Name="SyncKaggleOnnxModels"
           BeforeTargets="BeforeBuild;GenerateAppVersionAndChangelog"

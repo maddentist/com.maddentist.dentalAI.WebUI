@@ -1,0 +1,61 @@
+{
+  "cooldownHours": 24,
+  "onnxRuntimeWeb": {
+    "packageName": "onnxruntime-web",
+    "distTag": "latest",
+    "distFiles": [
+      "ort.webgpu.min.js",
+      "ort-wasm-simd-threaded.jsep.mjs",
+      "ort-wasm-simd-threaded.jsep.wasm",
+      "ort-wasm-simd-threaded.mjs",
+      "ort-wasm-simd-threaded.wasm"
+    ]
+  },
+  "fonts": {
+    "robotoWeights": [400, 500, 700],
+    "materialSymbolIcons": [
+      "add_photo_alternate",
+      "arrow_back",
+      "arrow_upward",
+      "check",
+      "check_circle",
+      "clinical_notes",
+      "close",
+      "dark_mode",
+      "dashboard",
+      "delete",
+      "dentistry",
+      "draw",
+      "edit",
+      "edit_note",
+      "error",
+      "folder",
+      "folder_open",
+      "fullscreen",
+      "fullscreen_exit",
+      "grid_view",
+      "group",
+      "hourglass_top",
+      "image",
+      "info",
+      "light_mode",
+      "neurology",
+      "new_releases",
+      "open_in_new",
+      "photo_library",
+      "radiology",
+      "remove",
+      "restart_alt",
+      "search",
+      "search_off",
+      "undo",
+      "upload_file",
+      "view_list",
+      "visibility",
+      "visibility_off",
+      "warning",
+      "zoom_in",
+      "zoom_out"
+    ]
+  }
+}

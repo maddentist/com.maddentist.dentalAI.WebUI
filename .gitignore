@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Build-time vendored offline runtime assets (auto-populated by sync-offline-assets.ps1 from offline-assets.json)
+com.maddentist.dentalAI.SharedUI/wwwroot/lib/onnxruntime-web/
+com.maddentist.dentalAI.SharedUI/wwwroot/lib/fonts/

@@ -11,8 +11,14 @@
  *     decoding, and Moore-neighbor outer contour tracing into native image-space polygons.
  */
 
-/** CDN script URL for ONNX Runtime Web with WebGPU + WASM execution providers. */
-const ORT_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.webgpu.min.js';
+/** Local vendored base directory for ONNX Runtime Web (kept up to date at build time by sync-offline-assets.ps1). */
+const ORT_LOCAL_BASE_PATH = '_content/com.maddentist.dentalAI.SharedUI/lib/onnxruntime-web/';
+
+/** Local vendored script URL for 100% offline ONNX Runtime Web execution (WebGPU + WASM). */
+const ORT_LOCAL_SCRIPT_URL = `${ORT_LOCAL_BASE_PATH}ort.webgpu.min.js`;
+
+/** Emergency CDN fallback used only if local vendored assets were explicitly skipped at build time. */
+const ORT_CDN_FALLBACK_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.webgpu.min.js';
 
 /** Map of model key (`"fdi"`, `"disease"`) -> initialized `ort.InferenceSession`. */
 const sessions = {};
@@ -21,24 +27,56 @@ const sessions = {};
 let ortLoadPromise = null;
 
 /**
- * Ensures the global `window.ort` runtime is loaded, dynamically injecting the CDN script on first use.
+ * Injects a `<script>` tag and resolves once loaded.
+ * @param {string} src Script URL to inject.
+ * @returns {Promise<void>}
+ */
+function injectScript(src) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => {
+            script.remove();
+            reject(new Error(`Failed to load script from ${src}`));
+        };
+        document.head.appendChild(script);
+    });
+}
+
+/**
+ * Ensures the global `window.ort` runtime is loaded from local vendored assets first (100% offline),
+ * pinning `ort.env.wasm.wasmPaths` to the local RCL directory so companion `.mjs` / `.wasm` binaries
+ * never reach out to external CDNs. Falls back to jsDelivr CDN only if local files are absent.
  * @returns {Promise<void>}
  */
 function ensureOrtLoaded() {
     if (window.ort) return Promise.resolve();
     if (ortLoadPromise) return ortLoadPromise;
 
-    ortLoadPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = ORT_SCRIPT_URL;
-        script.async = true;
-        script.onload = () => resolve();
-        script.onerror = () => {
-            ortLoadPromise = null;
-            reject(new Error(`Failed to load ONNX Runtime Web from ${ORT_SCRIPT_URL}`));
-        };
-        document.head.appendChild(script);
-    });
+    ortLoadPromise = (async () => {
+        try {
+            await injectScript(ORT_LOCAL_SCRIPT_URL);
+            // Point ONNX Runtime Web's dynamic WASM/JSEP loader strictly at the local vendored folder.
+            if (window.ort && window.ort.env && window.ort.env.wasm) {
+                window.ort.env.wasm.wasmPaths = new URL(ORT_LOCAL_BASE_PATH, document.baseURI).href;
+            }
+        } catch (localErr) {
+            console.warn(
+                `[DentalAI] Local ONNX Runtime Web (${ORT_LOCAL_SCRIPT_URL}) unavailable; falling back to CDN.`,
+                localErr
+            );
+            try {
+                await injectScript(ORT_CDN_FALLBACK_URL);
+            } catch (cdnErr) {
+                ortLoadPromise = null;
+                throw new Error(
+                    `Failed to load ONNX Runtime Web locally (${ORT_LOCAL_SCRIPT_URL}) and from CDN (${ORT_CDN_FALLBACK_URL}).`
+                );
+            }
+        }
+    })();
 
     return ortLoadPromise;
 }

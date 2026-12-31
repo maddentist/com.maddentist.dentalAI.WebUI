@@ -4,6 +4,14 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "100% Offline Runtime & Build-Time Security Sync",
+      "titleFr": "Exécution 100 % hors ligne & mises à jour de sécurité à la compilation",
+      "summaryEn": "Vendored ONNX Runtime Web (WebGPU/WASM) and Roboto / Material Symbols Rounded WOFF2 fonts locally so DentalAI runs completely offline on air-gapped workstations, with automatic build-time npm security checks and SHA-512 integrity verification.",
+      "summaryFr": "Intégration locale d'ONNX Runtime Web (WebGPU/WASM) et des polices WOFF2 Roboto / Material Symbols Rounded pour un fonctionnement 100 % hors ligne sur postes sans internet, avec vérification automatique des mises à jour npm et contrôle d'intégrité SHA-512 à la compilation."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "Automatic Versioning & What's New Dialog",
       "titleFr": "Numérotation automatique & fenêtre Nouveautés",
       "summaryEn": "Added build-time xx.yy.zzzz version numbering (AI model · UI features · build number) with a dedicated top-bar What's New button, a clickable version pill, and an automatic changelog dialog that opens only when AI models or UI features change.",

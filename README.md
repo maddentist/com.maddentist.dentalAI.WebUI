@@ -21,6 +21,7 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 - **Dark & Light Themes:** Full Material 3 token-driven dark and light color schemes.
 - **Dual Host Support:** Run in any modern browser (**Blazor WebAssembly**) or as a frameless native Windows desktop app (**WinUI 3 / .NET MAUI Blazor Hybrid**).
 - **Built-in Material 3 Radiograph Browser:** Browse local radiograph folders directly inside the app without exiting fullscreen, with remembered last folder and viewport-lazy thumbnail loading.
+- **100% Offline Runtime with Build-Time Security Sync:** Vendors **ONNX Runtime Web** (`ort.webgpu.min.js` + WebGPU/WASM binaries, verified via npm SHA-512 integrity) and local **Roboto / Material Symbols Rounded** WOFF2 fonts directly inside `SharedUI/wwwroot/lib/` so both WebAssembly and WinUI 3 run completely air-gapped with zero CDN requests. At build time, `sync-offline-assets.ps1` automatically checks npm for newer security/patch releases on a 24-hour cooldown (offline-safe, or force-refreshable with `-Force`).
 
 ### Fullscreen Clinician Editor Mode
 - Available in fullscreen mode to review and correct AI findings:
@@ -44,7 +45,8 @@ Companion training & ONNX export repository: **[DentalAI.train (`maddentist/dent
 | [`com.maddentist.dentalAI.WebUI`](com.maddentist.dentalAI.WebUI/) | Blazor WebAssembly host (`WebFullscreenService`, `WebRadiographBrowserService` via File System Access API + IndexedDB, `WebRadiographAnnotationStore`, `WebAppSettingsService`, and `wwwroot/models/*.onnx`). |
 | [`com.maddentist.dentalAI.WinUI`](com.maddentist.dentalAI.WinUI/) | .NET MAUI / WinUI 3 Windows desktop host (`net11.0-windows10.0.19041.0`) with custom frameless chrome, native `AppWindow` fullscreen, native `System.IO` radiograph browser, `Preferences.Default` settings, and linked `MauiAsset` ONNX models. |
 | [`com.maddentist.dentalAI.Tests`](com.maddentist.dentalAI.Tests/) | xUnit test suite covering chart editing, tooth anatomy estimation, arch correction, IoU merging, evaluation interpretation, `.resx` key parity, startup notice preferences, copyright formatting, and SPDX license fetching. |
-| [`Directory.Build.targets`](Directory.Build.targets) | MSBuild hooks running `sync-kaggle-models.ps1` (`BeforeBuild`, 5-minute cooldown) and `generate-version.ps1` (`BeforeCompile`) to auto-update `xx.yy.zzzz` assembly versions and synthesize the in-app changelog. |
+| [`Directory.Build.targets`](Directory.Build.targets) | MSBuild hooks running `sync-offline-assets.ps1` (24-hour cooldown, SHA-512 verified), `sync-kaggle-models.ps1` (5-minute cooldown), and `generate-version.ps1` to keep offline runtime assets, ONNX models, `xx.yy.zzzz` versions, and changelogs up to date automatically at build time. |
+| [`offline-assets.json`](offline-assets.json) & [`sync-offline-assets.ps1`](sync-offline-assets.ps1) | Build-time offline asset bundler fetching the latest SHA-512-verified `onnxruntime-web` release from npm and subsetted local WOFF2 fonts into gitignored `SharedUI/wwwroot/lib/` folders for 100% air-gapped clinic use. |
 | [`version.json`](version.json), [`release-notes.json`](release-notes.json) & [`generate-version.ps1`](generate-version.ps1) | Automatic build-time `xx.yy.zzzz` version & bilingual changelog generator combining synced AI model evaluation metrics, curated milestone explanations, and consolidated Git maintenance notes into `SharedUI/obj/Generated/AppReleaseManifest.g.cs`. |
 | [`publish-winui.ps1`](publish-winui.ps1) | One-command PowerShell publisher creating unpackaged, self-contained Windows desktop folders (and optional `.zip` archives) for `win-x64` and/or `win-arm64` with the Windows App SDK runtime, ONNX models, `LICENSE`, and `NOTICE` bundled. |
 
@@ -76,11 +78,17 @@ dotnet run --project com.maddentist.dentalAI.WebUI/com.maddentist.dentalAI.WebUI
 # Build the WinUI 3 Windows desktop app
 dotnet build com.maddentist.dentalAI.WinUI/com.maddentist.dentalAI.WinUI.csproj -p:SyncKaggleModels=false
 
-# Publish a standalone, self-contained WinUI 3 folder (unpackaged .exe, no MSIX certificate needed)
-.\publish-winui.ps1                              # Auto-detects host architecture (win-arm64 / win-x64)
-.\publish-winui.ps1 -Runtime win-x64 -Zip        # Intel/AMD Windows PCs -> publish\DentalAI-win-x64.zip
-.\publish-winui.ps1 -Runtime win-arm64 -Zip      # ARM64 Windows PCs -> publish\DentalAI-win-arm64.zip
-.\publish-winui.ps1 -Runtime both -Zip           # Both architectures
+# Check for newer ONNX Runtime Web security/patch updates without modifying local files
+.\sync-offline-assets.ps1 -CheckOnly
+
+# Force-refresh vendored ONNX Runtime Web (SHA-512 verified) and local WOFF2 fonts
+.\sync-offline-assets.ps1 -Force
+
+# Publish a standalone, 100% offline self-contained WinUI 3 folder (unpackaged .exe, no MSIX certificate needed)
+.\publish-winui.ps1                                        # Auto-detects host architecture (win-arm64 / win-x64)
+.\publish-winui.ps1 -Runtime win-x64 -Zip                  # Intel/AMD Windows PCs -> publish\DentalAI-win-x64.zip
+.\publish-winui.ps1 -Runtime win-x64 -ForceUpdateOfflineAssets -Zip  # Force security refresh before publishing
+.\publish-winui.ps1 -Runtime both -Zip                     # Both architectures
 
 # Run strict Roslyn static analysis check (0 warnings expected)
 dotnet build com.maddentist.dentalAI.SharedUI/com.maddentist.dentalAI.SharedUI.csproj -p:AnalysisLevel=latest-recommended

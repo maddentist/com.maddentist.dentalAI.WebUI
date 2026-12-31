@@ -76,7 +76,7 @@ components, each subject to its respective license:
   License: MIT License
   https://github.com/dotnet/runtime
 
-- ONNX Runtime Web (Microsoft Corporation)
+- ONNX Runtime Web (Microsoft Corporation — bundled locally in SharedUI/wwwroot/lib/onnxruntime-web/)
   License: MIT License
   https://github.com/microsoft/onnxruntime
 

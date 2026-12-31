@@ -34,8 +34,12 @@
 .PARAMETER SkipKaggleSync
     Passes `-p:SyncKaggleModels=false` so MSBuild skips checking Kaggle for newer ONNX models.
 
+.PARAMETER ForceUpdateOfflineAssets
+    Passes `-p:ForceSyncOfflineAssets=true` so MSBuild immediately checks npm and Google Fonts
+    for the latest security/patch releases of ONNX Runtime Web and local WOFF2 fonts before publishing.
+
 .PARAMETER Offline
-    Restores strictly from the local NuGet cache (`%USERPROFILE%\.nuget\packages`) without network access.
+    Publishes completely offline using local NuGet cache and currently vendored offline assets.
 
 .EXAMPLE
     .\publish-winui.ps1
@@ -62,6 +66,8 @@ param(
     [switch]$Zip,
 
     [switch]$SkipKaggleSync,
+
+    [switch]$ForceUpdateOfflineAssets,
 
     [switch]$Offline
 )
@@ -124,9 +130,13 @@ foreach ($rid in $rids) {
         $dotnetArgs += "-p:SyncKaggleModels=false"
     }
 
+    if ($ForceUpdateOfflineAssets) {
+        $dotnetArgs += "-p:ForceSyncOfflineAssets=true"
+    }
+
     if ($Offline) {
         $localNuGetCache = Join-Path $env:USERPROFILE ".nuget\packages"
-        $dotnetArgs += @("--source", $localNuGetCache)
+        $dotnetArgs += @("--source", $localNuGetCache, "-p:SyncOfflineAssets=false", "-p:SyncKaggleModels=false")
     }
 
     & dotnet @dotnetArgs
@@ -134,11 +144,13 @@ foreach ($rid in $rids) {
         throw "dotnet publish failed for $rid with exit code $LASTEXITCODE."
     }
 
-    # Step 4: Verify critical deliverables (executable, primary ONNX models, and LICENSE/NOTICE when present).
+    # Step 4: Verify critical deliverables (executable, primary ONNX models, offline runtime/fonts, and LICENSE/NOTICE).
     $requiredRelativePaths = @(
         "com.maddentist.dentalAI.WinUI.exe",
         "wwwroot\models\teeth_fdi_seg.onnx",
-        "wwwroot\models\disease_seg.onnx"
+        "wwwroot\models\disease_seg.onnx",
+        "wwwroot\_content\com.maddentist.dentalAI.SharedUI\lib\onnxruntime-web\ort.webgpu.min.js",
+        "wwwroot\_content\com.maddentist.dentalAI.SharedUI\lib\fonts\fonts.css"
     )
 
     foreach ($legalFile in @("LICENSE", "NOTICE")) {
