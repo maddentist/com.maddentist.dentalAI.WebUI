@@ -107,6 +107,34 @@ public sealed record ClassThresholdInfo
 }
 
 /// <summary>
+/// Crop padding geometry recorded in <c>disease_crop_eval_report.json</c> so client-side
+/// browser inference matches the exact training-time tooth crop framing (symmetric Tier 2 vs.
+/// anatomically directional apical padding in Tier 2.5).
+/// </summary>
+public sealed record CropPaddingInfo
+{
+    /// <summary>Padding mode: <c>"directional_apical"</c> (Tier 2.5) or <c>"symmetric"</c> (Tier 2).</summary>
+    [JsonPropertyName("mode")]
+    public string? Mode { get; init; }
+
+    /// <summary>Fractional horizontal padding added on both left and right tooth edges.</summary>
+    [JsonPropertyName("pad_x")]
+    public double? PadX { get; init; }
+
+    /// <summary>Fractional symmetric vertical padding used when <see cref="Mode"/> is <c>"symmetric"</c>.</summary>
+    [JsonPropertyName("pad_y")]
+    public double? PadY { get; init; }
+
+    /// <summary>Fractional root-apex padding (top for Q1/Q2 upper teeth, bottom for Q3/Q4 lower teeth).</summary>
+    [JsonPropertyName("pad_apical")]
+    public double? PadApical { get; init; }
+
+    /// <summary>Fractional occlusal/crown padding opposite the root apex.</summary>
+    [JsonPropertyName("pad_occlusal")]
+    public double? PadOcclusal { get; init; }
+}
+
+/// <summary>
 /// Deserialized representation of <c>fdi_eval_report.json</c> or <c>disease_eval_report.json</c>
 /// produced by <c>dental_trainer.py</c>'s <c>evaluate_pipeline()</c>.
 /// </summary>
@@ -127,6 +155,10 @@ public sealed record ModelEvalReport
     /// <summary>Number of individual tooth crops evaluated in validation (populated on Tier 2 crop reports).</summary>
     [JsonPropertyName("val_tooth_crops")]
     public int? ValToothCrops { get; init; }
+
+    /// <summary>Optional crop padding geometry metadata matching Python <c>compute_tooth_crop_box</c>.</summary>
+    [JsonPropertyName("crop_padding")]
+    public CropPaddingInfo? CropPadding { get; init; }
 
     /// <summary>Path to the PyTorch <c>best.pt</c> checkpoint evaluated during training.</summary>
     [JsonPropertyName("weights")]

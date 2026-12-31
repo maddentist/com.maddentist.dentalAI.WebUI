@@ -133,6 +133,11 @@ window.yoloInterop = {
      * @param {boolean} [enableFlipTta=true] When true, runs 2x horizontal-flip Test-Time Augmentation
      *   (averaging probabilities of original and horizontally mirrored crops) to boost recall/precision
      *   on subtle interproximal caries and periapical lesions.
+     * @param {boolean} [directionalApical=false] When true (Tier 2.5), expands vertically asymmetrically
+     *   toward each tooth's root apex (`+padApical` top for upper Q1/Q2 teeth, `+padApical` bottom for
+     *   lower Q3/Q4 teeth, and `+padOcclusal` on the crown side).
+     * @param {number} [padApical=0.50] Fractional root-apex margin when `directionalApical=true`.
+     * @param {number} [padOcclusal=0.15] Fractional occlusal/crown margin when `directionalApical=true`.
      * @returns {Promise<Array<{fdi: string, probabilities: number[]}>>}
      */
     async classifyToothCropsFromCanvas(
@@ -143,7 +148,10 @@ window.yoloInterop = {
         padX = 0.25,
         padY = 0.30,
         claheClip = 2.0,
-        enableFlipTta = true
+        enableFlipTta = true,
+        directionalApical = false,
+        padApical = 0.50,
+        padOcclusal = 0.15
     ) {
         const session = sessions[modelKey];
         if (!session) {
@@ -175,13 +183,21 @@ window.yoloInterop = {
             const bw = Math.max(1, box.x2 - box.x1);
             const bh = Math.max(1, box.y2 - box.y1);
             const mx = bw * padX;
-            const my = bh * padY;
 
             // Step 1: Compute clamped native-resolution padded crop coordinates.
+            // Tier 2.5 directional mode puts +50% margin on the root-apex side (UP for Q1/Q2, DOWN for Q3/Q4).
+            let myTop = bh * padY;
+            let myBottom = bh * padY;
+            if (directionalApical && typeof box.fdi === 'string' && box.fdi.length >= 1) {
+                const isUpper = box.fdi[0] === '1' || box.fdi[0] === '2';
+                myTop = bh * (isUpper ? padApical : padOcclusal);
+                myBottom = bh * (isUpper ? padOcclusal : padApical);
+            }
+
             const cx1 = Math.max(0, Math.min(origW - 1, Math.floor(box.x1 - mx)));
-            const cy1 = Math.max(0, Math.min(origH - 1, Math.floor(box.y1 - my)));
+            const cy1 = Math.max(0, Math.min(origH - 1, Math.floor(box.y1 - myTop)));
             const cx2 = Math.max(cx1 + 1, Math.min(origW, Math.ceil(box.x2 + mx)));
-            const cy2 = Math.max(cy1 + 1, Math.min(origH, Math.ceil(box.y2 + my)));
+            const cy2 = Math.max(cy1 + 1, Math.min(origH, Math.ceil(box.y2 + myBottom)));
             const cw = cx2 - cx1;
             const ch = cy2 - cy1;
 

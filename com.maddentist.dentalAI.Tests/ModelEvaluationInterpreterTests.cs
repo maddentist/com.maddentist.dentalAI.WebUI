@@ -200,4 +200,44 @@ public sealed class ModelEvaluationInterpreterTests
         Assert.Equal(0.25f, clamped[2], 4);
         Assert.Equal(0.25f, clamped[3], 4);
     }
+
+    /// <summary>
+    /// Verifies crop-padding resolution stays backwards-compatible (symmetric) for legacy Tier 2
+    /// reports and activates directional apical padding when recorded in Tier 2.5 reports.
+    /// </summary>
+    [Fact]
+    public void ResolveCropPadding_SupportsLegacySymmetricAndTier25DirectionalMetadata()
+    {
+        // Legacy report without crop_padding falls back to symmetric 0.25 / 0.30.
+        var legacy = ModelEvaluationInterpreter.ResolveCropPadding(null);
+        Assert.False(legacy.DirectionalApical);
+        Assert.Equal(0.25f, legacy.PadX, 4);
+        Assert.Equal(0.30f, legacy.PadY, 4);
+
+        const string tier25Json = """
+        {
+          "pipeline": "disease_crop",
+          "mode": "tooth_crop",
+          "imgsz": 260,
+          "crop_padding": {
+            "mode": "directional_apical",
+            "pad_x": 0.25,
+            "pad_y": 0.30,
+            "pad_apical": 0.50,
+            "pad_occlusal": 0.15
+          },
+          "box": { "mAP50": 0.72, "mAP50_95": 0.72, "precision": 0.76, "recall": 0.65 }
+        }
+        """;
+
+        var report = ModelEvaluationInterpreter.ParseEvalReportJson(tier25Json);
+        Assert.NotNull(report);
+        Assert.Equal(260, report.ImgSz);
+
+        var dirPad = ModelEvaluationInterpreter.ResolveCropPadding(report);
+        Assert.True(dirPad.DirectionalApical);
+        Assert.Equal(0.25f, dirPad.PadX, 4);
+        Assert.Equal(0.50f, dirPad.PadApical, 4);
+        Assert.Equal(0.15f, dirPad.PadOcclusal, 4);
+    }
 }

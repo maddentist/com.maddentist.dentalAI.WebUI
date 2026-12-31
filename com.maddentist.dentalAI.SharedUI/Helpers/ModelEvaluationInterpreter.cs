@@ -276,6 +276,34 @@ public static class ModelEvaluationInterpreter
     }
 
     /// <summary>
+    /// Resolves the exact tooth-crop padding geometry from <paramref name="cropReport"/> so browser
+    /// inference automatically uses Tier 2.5 directional apical padding when present and stays 100%
+    /// backwards-compatible with Tier 2 symmetric-padding reports.
+    /// </summary>
+    /// <param name="cropReport">Optional Tier 2 / Tier 2.5 evaluation report.</param>
+    /// <returns>
+    /// Tuple <c>(PadX, PadY, DirectionalApical, PadApical, PadOcclusal)</c> ready to pass into
+    /// <c>yoloInterop.classifyToothCropsFromCanvas</c>.
+    /// </returns>
+    public static (float PadX, float PadY, bool DirectionalApical, float PadApical, float PadOcclusal)
+        ResolveCropPadding(ModelEvalReport? cropReport)
+    {
+        var pad = cropReport?.CropPadding;
+        if (pad is null)
+        {
+            return (0.25f, 0.30f, false, 0.50f, 0.15f);
+        }
+
+        bool directional = string.Equals(pad.Mode, "directional_apical", StringComparison.OrdinalIgnoreCase);
+        float padX = pad.PadX is double px && double.IsFinite(px) ? Math.Clamp((float)px, 0f, 1f) : 0.25f;
+        float padY = pad.PadY is double py && double.IsFinite(py) ? Math.Clamp((float)py, 0f, 1f) : 0.30f;
+        float padApical = pad.PadApical is double pa && double.IsFinite(pa) ? Math.Clamp((float)pa, 0f, 1.5f) : 0.50f;
+        float padOcclusal = pad.PadOcclusal is double po && double.IsFinite(po) ? Math.Clamp((float)po, 0f, 1f) : 0.15f;
+
+        return (padX, padY, directional, padApical, padOcclusal);
+    }
+
+    /// <summary>
     /// Returns all pathology classes present in a disease evaluation report in canonical clinical order
     /// (<c>Impacted</c>, <c>Caries</c>, <c>Periapical Lesion</c>, <c>Deep Caries</c>).
     /// </summary>

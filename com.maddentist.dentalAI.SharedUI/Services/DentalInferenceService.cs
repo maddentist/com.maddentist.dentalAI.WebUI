@@ -59,12 +59,6 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// <summary>Fixed square input size expected by Tier 2 <c>disease_crop_cls.onnx</c> (224x224 CLAHE crop).</summary>
     private const int DiseaseCropInputSize = 224;
 
-    /// <summary>Horizontal fractional margin around each tooth box matching Python <c>TOOTH_CROP_PAD_X</c>.</summary>
-    private const float ToothCropPadX = 0.25f;
-
-    /// <summary>Vertical fractional margin around each tooth box matching Python <c>TOOTH_CROP_PAD_Y</c>.</summary>
-    private const float ToothCropPadY = 0.30f;
-
     /// <summary>CLAHE contrast clip limit matching Python <c>TOOTH_CROP_CLAHE_CLIP</c>.</summary>
     private const float ToothCropClaheClip = 2.0f;
 
@@ -195,8 +189,11 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
 
             if (_usesToothCropClassifier)
             {
-                // Step 2 (Tier 2): Classify every detected tooth from its native-resolution CLAHE crop.
+                // Step 2 (Tier 2 / 2.5): Classify every detected tooth from its native-resolution CLAHE crop,
+                // honoring crop resolution and directional apical padding metadata from disease_crop_eval_report.json.
                 var cropSize = modelInfo.DiseaseCropReport is { ImgSz: >= 64 } cr ? cr.ImgSz : DiseaseCropInputSize;
+                var (padX, padY, directionalApical, padApical, padOcclusal) =
+                    ModelEvaluationInterpreter.ResolveCropPadding(modelInfo.DiseaseCropReport);
                 cropThresholds = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(
                     modelInfo.DiseaseCropReport,
                     DiseaseClasses,
@@ -210,7 +207,8 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 cropPredictions = await js.InvokeAsync<List<ToothCropPrediction>>(
                     "yoloInterop.classifyToothCropsFromCanvas",
                     DiseaseCropModelKey, canvas, uniqueToothBoxes, cropSize,
-                    ToothCropPadX, ToothCropPadY, ToothCropClaheClip, true
+                    padX, padY, ToothCropClaheClip, true,
+                    directionalApical, padApical, padOcclusal
                 );
             }
             else
