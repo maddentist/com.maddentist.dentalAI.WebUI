@@ -210,7 +210,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 cropPredictions = await js.InvokeAsync<List<ToothCropPrediction>>(
                     "yoloInterop.classifyToothCropsFromCanvas",
                     DiseaseCropModelKey, canvas, uniqueToothBoxes, cropSize,
-                    ToothCropPadX, ToothCropPadY, ToothCropClaheClip
+                    ToothCropPadX, ToothCropPadY, ToothCropClaheClip, true
                 );
             }
             else
@@ -248,13 +248,11 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         onProgress is not null ? onProgress(message) : Task.CompletedTask;
 
     /// <summary>
-    /// Deduplicates raw FDI tooth detections so each FDI number retains its single highest-confidence box.
+    /// Deduplicates raw FDI tooth detections and applies Tier 3 anatomical arch-consistency
+    /// post-processing (distinct duplicate-FDI rescue and adjacent inversion repair).
     /// </summary>
     private static Dictionary<string, Detection> DeduplicateTeethByFdi(List<Detection> teeth) =>
-        teeth
-            .Where(t => t.ClassId >= 0 && t.ClassId < FdiClasses.Length)
-            .GroupBy(t => t.ClassId)
-            .ToDictionary(g => FdiClasses[g.Key], g => g.OrderByDescending(t => t.Score).First());
+        ToothArchCorrector.CorrectAndDeduplicate(teeth);
 
     /// <summary>
     /// Builds a deterministic 32-tooth chart from FDI detections and Tier 2 per-tooth pathology

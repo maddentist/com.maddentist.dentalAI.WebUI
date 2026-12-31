@@ -130,6 +130,9 @@ window.yoloInterop = {
      * @param {number} [padX=0.25] Fractional horizontal padding around each tooth box.
      * @param {number} [padY=0.30] Fractional vertical padding around each tooth box.
      * @param {number} [claheClip=2.0] CLAHE contrast clip limit.
+     * @param {boolean} [enableFlipTta=true] When true, runs 2x horizontal-flip Test-Time Augmentation
+     *   (averaging probabilities of original and horizontally mirrored crops) to boost recall/precision
+     *   on subtle interproximal caries and periapical lesions.
      * @returns {Promise<Array<{fdi: string, probabilities: number[]}>>}
      */
     async classifyToothCropsFromCanvas(
@@ -139,7 +142,8 @@ window.yoloInterop = {
         cropSize = 224,
         padX = 0.25,
         padY = 0.30,
-        claheClip = 2.0
+        claheClip = 2.0,
+        enableFlipTta = true
     ) {
         const session = sessions[modelKey];
         if (!session) {
@@ -160,6 +164,7 @@ window.yoloInterop = {
         const area = cropSize * cropSize;
         const gray = new Uint8Array(area);
         const chw = new Float32Array(3 * area);
+        const chwMirror = enableFlipTta ? new Float32Array(3 * area) : null;
         const meanR = 0.485, meanG = 0.456, meanB = 0.406;
         const stdR = 0.229, stdG = 0.224, stdB = 0.225;
         const inputName = session.inputNames[0];
@@ -199,27 +204,66 @@ window.yoloInterop = {
             }
             const enhanced = applyClahe8x8(gray, cropSize, cropSize, claheClip, 8, 8);
 
-            // Step 4: Normalize enhanced luminance into planar CHW float32 tensor with ImageNet stats.
-            for (let i = 0; i < area; i++) {
-                const v = enhanced[i] / 255.0;
-                chw[i] = (v - meanR) / stdR;
-                chw[i + area] = (v - meanG) / stdG;
-                chw[i + 2 * area] = (v - meanB) / stdB;
+            // Step 4: Normalize enhanced luminance into planar CHW float32 tensor (and mirrored copy if TTA enabled).
+            // Since 8x8 tiled CLAHE is horizontally symmetric, flipping `enhanced` directly avoids a second CLAHE pass.
+            if (chwMirror) {
+                for (let y = 0; y < cropSize; y++) {
+                    const row = y * cropSize;
+                    for (let x = 0; x < cropSize; x++) {
+                        const i = row + x;
+                        const m = row + (cropSize - 1 - x);
+                        const v = enhanced[i] / 255.0;
+                        const nr = (v - meanR) / stdR;
+                        const ng = (v - meanG) / stdG;
+                        const nb = (v - meanB) / stdB;
+                        chw[i] = nr;
+                        chw[i + area] = ng;
+                        chw[i + 2 * area] = nb;
+                        chwMirror[m] = nr;
+                        chwMirror[m + area] = ng;
+                        chwMirror[m + 2 * area] = nb;
+                    }
+                }
+            } else {
+                for (let i = 0; i < area; i++) {
+                    const v = enhanced[i] / 255.0;
+                    chw[i] = (v - meanR) / stdR;
+                    chw[i + area] = (v - meanG) / stdG;
+                    chw[i + 2 * area] = (v - meanB) / stdB;
+                }
             }
 
-            // Step 5: Execute static [1, 3, H, W] inference and collect post-sigmoid probabilities.
-            const tensor = new ort.Tensor('float32', chw, [1, 3, cropSize, cropSize]);
-            let output = null;
+            // Step 5: Execute static [1, 3, H, W] inference (plus optional horizontally flipped TTA pass)
+            // and average post-sigmoid probabilities.
+            const tensorOrig = new ort.Tensor('float32', chw, [1, 3, cropSize, cropSize]);
+            let outputOrig = null;
+            let tensorFlip = null;
+            let outputFlip = null;
             try {
-                const results = await session.run({ [inputName]: tensor });
-                output = results[outputName];
+                const resultsOrig = await session.run({ [inputName]: tensorOrig });
+                outputOrig = resultsOrig[outputName];
+                const probs = Array.from(outputOrig.data);
+
+                if (chwMirror) {
+                    tensorFlip = new ort.Tensor('float32', chwMirror, [1, 3, cropSize, cropSize]);
+                    const resultsFlip = await session.run({ [inputName]: tensorFlip });
+                    outputFlip = resultsFlip[outputName];
+                    const flipData = outputFlip.data;
+                    const len = Math.min(probs.length, flipData.length);
+                    for (let c = 0; c < len; c++) {
+                        probs[c] = 0.5 * (probs[c] + flipData[c]);
+                    }
+                }
+
                 predictions.push({
                     fdi: box.fdi,
-                    probabilities: Array.from(output.data)
+                    probabilities: probs
                 });
             } finally {
-                tensor.dispose?.();
-                output?.dispose?.();
+                tensorOrig.dispose?.();
+                outputOrig?.dispose?.();
+                tensorFlip?.dispose?.();
+                outputFlip?.dispose?.();
             }
         }
 
