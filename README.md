@@ -124,6 +124,12 @@ To enable Kaggle model syncing in CI, add a repository secret named **`KAGGLE_JS
 
 ---
 
+## Contributing
+
+Contributions, bug reports, clinical feedback, translations, and pull requests are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** for build/test instructions, `.resx` globalization rules, offline asset guidelines, and strict Roslyn analysis requirements, and use the structured [GitHub Issue Templates](../../issues/new/choose) when opening an issue.
+
+---
+
 ## Authorship & License
 
 **Copyright © 2026 Mathieu A. Derbanne, DDS, MS, PhD**

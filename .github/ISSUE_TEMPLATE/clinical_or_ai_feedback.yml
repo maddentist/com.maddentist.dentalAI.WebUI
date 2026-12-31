@@ -1,0 +1,50 @@
+name: AI Detection / Clinical Feedback
+description: Report systematic FDI numbering, contour alignment, pathology detection, or Grad-CAM issues observed in the app
+title: "[AI Feedback]: "
+labels: ["ai-feedback", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Clinical & Privacy Reminder:** DentalAI is for informational and research use only. **Never upload identifiable patient radiographs or PHI.** Only attach fully anonymized/de-identified or public benchmark examples (e.g., DENTEX sample IDs).
+
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: Type of AI Finding Issue
+      options:
+        - Incorrect FDI tooth numbering / quadrant swap
+        - Missed tooth detection
+        - False positive pathology
+        - Missed pathology (false negative)
+        - Tooth contour or bounding box misalignment
+        - Grad-CAM heatmap alignment / display issue
+        - Arch post-processing (ToothArchCorrector) issue
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: model_version
+    attributes:
+      label: Synced AI Model Version (xx)
+      description: Open the Model Information dialog in DentalAI to see the Kaggle model version (e.g., v13) and whether the Tier 2/2.5 tooth-crop classifier is active.
+      placeholder: "e.g., AI v13 (disease_crop_cls.onnx active)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Clinical Observation & Context
+      description: Describe the affected tooth FDI numbers, pathology class (Impacted, Caries, Periapical Lesion, Deep Caries), and radiograph characteristics (e.g., edentulous spaces, implants, crowns, pediatric mixed dentition, low contrast).
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: anonymization
+    attributes:
+      label: De-identification Confirmation
+      options:
+        - label: Any attached images or details are completely de-identified and contain zero patient personal information.
+          required: true

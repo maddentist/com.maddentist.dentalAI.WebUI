@@ -1,0 +1,101 @@
+name: Bug Report
+description: Report a crash, UI glitch, inference failure, or unexpected behavior in DentalAI
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug!
+        > **Privacy Reminder:** Never attach identifiable patient radiographs or personal health information (PHI). Use de-identified or public sample radiographs only.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Host
+      description: Which DentalAI build and runtime were you using?
+      options:
+        - WinUI 3 Desktop (Windows x64)
+        - WinUI 3 Desktop (Windows ARM64)
+        - Blazor WebAssembly — Microsoft Edge
+        - Blazor WebAssembly — Google Chrome
+        - Blazor WebAssembly — Mozilla Firefox
+        - Blazor WebAssembly — Safari / iOS
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: DentalAI Version (xx.yy.zzzz)
+      description: Shown in the top bar pill or inside the What's New dialog.
+      placeholder: "e.g., 13.11.0144"
+    validations:
+      required: true
+
+  - type: input
+    id: os_browser
+    attributes:
+      label: OS / Browser Version
+      description: Windows version or browser name & version (e.g., Windows 11 24H2, Chrome 134, Safari 18.3).
+      placeholder: "e.g., Windows 11 24H2 ARM64 / Edge 134"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: locale_theme
+    attributes:
+      label: Language & Theme
+      options:
+        - English — Dark
+        - English — Light
+        - Français — Dark
+        - Français — Light
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: A clear and concise explanation of what went wrong.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to trigger the issue.
+      value: |
+        1. Open DentalAI and load a panoramic radiograph
+        2. Click '...'
+        3. Observe '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error Messages / Browser Console Logs
+      description: Paste any error banners or DevTools console messages (remove personal paths or patient names).
+      render: shell
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I have confirmed no identifiable patient data (PHI) or personal secrets are attached.
+          required: true
+        - label: I searched existing issues to make sure this is not a duplicate.
+          required: false

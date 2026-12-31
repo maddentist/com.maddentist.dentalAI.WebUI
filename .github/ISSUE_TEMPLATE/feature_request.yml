@@ -1,0 +1,51 @@
+name: Feature Request
+description: Propose a new clinical workflow, UI enhancement, export target, or usability improvement
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      options:
+        - Workspace & 4-Quadrant Odontogram
+        - Fullscreen Clinician Editor Mode
+        - Clinical Summary Sheet (Print / PDF)
+        - HL7 FHIR R4/R5 Export & Interoperability
+        - Material 3 Radiograph Browser
+        - WinUI Installer & GitHub Self-Updater
+        - Offline Runtime & Performance (WebGPU / WASM)
+        - Localization / Accessibility / Theming
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Clinical or User Need
+      description: Describe the workflow problem or limitation you are trying to solve.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working in the UI (both WebAssembly and WinUI 3 if applicable).
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any alternative designs, standards, or workarounds you considered.
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I would be interested in submitting a Pull Request for this feature.
+          required: false

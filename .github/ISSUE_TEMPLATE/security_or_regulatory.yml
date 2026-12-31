@@ -1,0 +1,37 @@
+name: Security, Privacy or Regulatory Notice
+description: Report an offline/network leak, privacy concern, installer integrity issue, or licensing/regulatory question
+title: "[Security/Compliance]: "
+labels: ["security", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Sensitive Security Vulnerabilities:** If you discovered an exploitable vulnerability (e.g., XSS, installer tampering, or code execution), please use GitHub's **Security → Advisories → Report a vulnerability** (Private Vulnerability Reporting) instead of posting details publicly.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Unexpected external network / CDN request (offline guarantee violation)
+        - Local data privacy / IndexedDB / ephemeral patient ID handling
+        - WinUI installer or SHA-256 self-updater integrity
+        - Open-source license, NOTICE attribution, or DENTEX CC BY-NC-SA compliance
+        - Clinical / regulatory disclaimer wording
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details & Reproduction
+      description: Explain the issue clearly, including affected files, URLs, or versions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Suggested Remediation
+      description: Optional recommendation for resolving the concern.

@@ -1,0 +1,40 @@
+name: Translation / Localization
+description: Improve dental/odontology terminology in English or French, or propose a new language (.resx)
+title: "[i18n]: "
+labels: ["localization", "triage"]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Target Language & Culture Code
+      description: Specify the language and ISO culture code (e.g., fr, es, de, it, pt-BR).
+      placeholder: "e.g., French (fr) or Spanish (es)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: request_kind
+    attributes:
+      label: Type of Localization Request
+      options:
+        - Fix inaccurate dental / odontology terminology
+        - Fix untranslated or clipped text in the UI / PDF / FHIR output
+        - Add a brand-new language (.resx file)
+    validations:
+      required: true
+
+  - type: textarea
+    id: keys_or_screen
+    attributes:
+      label: Affected Screen or .resx Resource Keys
+      description: Mention where the text appears (or exact `<Context>_<SimplifiedEnglishOriginal>` keys from `Strings.resx`).
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Current Text vs. Suggested Translation
+      description: Provide the current wording and your clinically accurate suggested wording.
+    validations:
+      required: true

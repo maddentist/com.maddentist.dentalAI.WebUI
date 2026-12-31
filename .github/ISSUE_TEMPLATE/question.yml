@@ -1,0 +1,26 @@
+name: Question / Help
+description: Ask a question about installing, building, integrating HL7 FHIR, or using DentalAI
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      options:
+        - Installing or updating the WinUI 3 desktop app
+        - Running or hosting Blazor WebAssembly
+        - Building / publishing from source
+        - HL7 FHIR R4/R5 integration with EHR / dental software
+        - Offline air-gapped deployment
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: Provide enough context (OS, .NET SDK version, browser, or EHR system) so we can help quickly.
+    validations:
+      required: true

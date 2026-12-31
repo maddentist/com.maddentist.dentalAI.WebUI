@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: AI Model Training & Dataset Issues (DentalAI.train)
+    url: https://github.com/maddentist/dentalAI/issues/new/choose
+    about: Report issues with DENTEX dataset preparation, YOLO11 / EfficientNet training, or ONNX export in the companion training repository.
+  - name: Contributing Guide
+    url: https://github.com/maddentist/com.maddentist.dentalAI.WebUI/blob/master/CONTRIBUTING.md
+    about: Read coding standards, .resx localization rules, and build/test instructions before opening a PR.
