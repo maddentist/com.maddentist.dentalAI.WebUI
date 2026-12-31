@@ -84,8 +84,9 @@ public sealed class OfflineAssetsManifestTests
         var repoRoot = FindRepoRoot();
         var libDir = Path.Combine(repoRoot, "com.maddentist.dentalAI.SharedUI", "wwwroot", "lib");
 
-        var ortScript = Path.Combine(libDir, "onnxruntime-web", "ort.webgpu.min.js");
-        var ortManifest = Path.Combine(libDir, "onnxruntime-web", "manifest.json");
+        var ortDir = Path.Combine(libDir, "onnxruntime-web");
+        var ortScript = Path.Combine(ortDir, "ort.webgpu.min.js");
+        var ortManifest = Path.Combine(ortDir, "manifest.json");
         var fontsCss = Path.Combine(libDir, "fonts", "fonts.css");
         var fontsManifest = Path.Combine(libDir, "fonts", "manifest.json");
 
@@ -93,6 +94,16 @@ public sealed class OfflineAssetsManifestTests
         Assert.True(File.Exists(ortManifest), $"Missing ONNX Runtime Web manifest: {ortManifest}");
         Assert.True(File.Exists(fontsCss), $"Missing vendored offline fonts stylesheet: {fontsCss}");
         Assert.True(File.Exists(fontsManifest), $"Missing offline fonts manifest: {fontsManifest}");
+
+        // Verify the vendored manifest declares a `.js` glue alias (for BlazorWebView MIME safety)
+        // and a `.wasm` binary, and that both exist on disk.
+        using var ortManifestDoc = JsonDocument.Parse(File.ReadAllText(ortManifest));
+        var mjsFile = ortManifestDoc.RootElement.GetProperty("mjsFile").GetString()!;
+        var wasmFile = ortManifestDoc.RootElement.GetProperty("wasmFile").GetString()!;
+        Assert.EndsWith(".js", mjsFile, StringComparison.OrdinalIgnoreCase);
+        Assert.EndsWith(".wasm", wasmFile, StringComparison.OrdinalIgnoreCase);
+        Assert.True(File.Exists(Path.Combine(ortDir, mjsFile)), $"Missing ONNX Runtime Web JS glue module: {mjsFile}");
+        Assert.True(File.Exists(Path.Combine(ortDir, wasmFile)), $"Missing ONNX Runtime Web WASM binary: {wasmFile}");
 
         var cssContent = File.ReadAllText(fontsCss);
         Assert.DoesNotContain("https://", cssContent, StringComparison.OrdinalIgnoreCase);

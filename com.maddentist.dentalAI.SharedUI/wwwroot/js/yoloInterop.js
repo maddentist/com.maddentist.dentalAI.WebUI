@@ -58,9 +58,30 @@ function ensureOrtLoaded() {
     ortLoadPromise = (async () => {
         try {
             await injectScript(ORT_LOCAL_SCRIPT_URL);
-            // Point ONNX Runtime Web's dynamic WASM/JSEP loader strictly at the local vendored folder.
+            // Point ONNX Runtime Web's dynamic WASM/glue loader strictly at the local vendored folder.
+            // Pass explicit { mjs, wasm } URLs from manifest.json where mjsFile uses a `.js` extension
+            // so Windows MAUI BlazorWebView always serves it as `text/javascript` (never octet-stream).
             if (window.ort && window.ort.env && window.ort.env.wasm) {
-                window.ort.env.wasm.wasmPaths = new URL(ORT_LOCAL_BASE_PATH, document.baseURI).href;
+                const baseHref = new URL(ORT_LOCAL_BASE_PATH, document.baseURI).href;
+                let configuredExplicit = false;
+                try {
+                    const manifestResp = await fetch(`${baseHref}manifest.json`, { cache: 'no-cache' });
+                    if (manifestResp.ok) {
+                        const manifest = await manifestResp.json();
+                        if (manifest && manifest.mjsFile && manifest.wasmFile) {
+                            window.ort.env.wasm.wasmPaths = {
+                                mjs: new URL(manifest.mjsFile, baseHref).href,
+                                wasm: new URL(manifest.wasmFile, baseHref).href
+                            };
+                            configuredExplicit = true;
+                        }
+                    }
+                } catch {
+                    // Fall back to base directory path if manifest.json cannot be read.
+                }
+                if (!configuredExplicit) {
+                    window.ort.env.wasm.wasmPaths = baseHref;
+                }
             }
         } catch (localErr) {
             console.warn(

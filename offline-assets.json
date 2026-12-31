@@ -3,13 +3,7 @@
   "onnxRuntimeWeb": {
     "packageName": "onnxruntime-web",
     "distTag": "latest",
-    "distFiles": [
-      "ort.webgpu.min.js",
-      "ort-wasm-simd-threaded.jsep.mjs",
-      "ort-wasm-simd-threaded.jsep.wasm",
-      "ort-wasm-simd-threaded.mjs",
-      "ort-wasm-simd-threaded.wasm"
-    ]
+    "entryScript": "ort.webgpu.min.js"
   },
   "fonts": {
     "robotoWeights": [400, 500, 700],

@@ -154,7 +154,11 @@ $stampPath = Join-Path $repoRoot "com.maddentist.dentalAI.SharedUI\obj\offline-a
 
 $ortPackage = [string]$cfg.onnxRuntimeWeb.packageName
 $ortDistTag = [string]$cfg.onnxRuntimeWeb.distTag
-$ortDistFiles = @($cfg.onnxRuntimeWeb.distFiles | ForEach-Object { [string]$_ })
+$ortEntryScript = if ($null -ne $cfg.onnxRuntimeWeb.PSObject.Properties['entryScript'] -and -not [string]::IsNullOrWhiteSpace([string]$cfg.onnxRuntimeWeb.entryScript)) {
+    [string]$cfg.onnxRuntimeWeb.entryScript
+} else {
+    "ort.webgpu.min.js"
+}
 
 $robotoWeights = @($cfg.fonts.robotoWeights | ForEach-Object { [int]$_ })
 $iconNames = @($cfg.fonts.materialSymbolIcons | ForEach-Object { [string]$_ })
@@ -270,33 +274,45 @@ try {
             }
 
             $pkgDistDir = Join-Path $extractDir "package\dist"
-            if (-not (Test-Path -LiteralPath (Join-Path $pkgDistDir "ort.webgpu.min.js"))) {
-                throw "Extracted tarball is missing package/dist/ort.webgpu.min.js."
+            $entrySrcPath = Join-Path $pkgDistDir $ortEntryScript
+            if (-not (Test-Path -LiteralPath $entrySrcPath)) {
+                throw "Extracted tarball is missing package/dist/$ortEntryScript."
             }
 
-            # Recreate target folder cleanly and copy required dist files + any ort-wasm*.mjs/.wasm files.
+            # Auto-detect the exact WASM glue module (e.g. ort-wasm-simd-threaded.asyncify.mjs)
+            # referenced by ort.webgpu.min.js so future npm updates work automatically and unused
+            # multi-ten-MB .wasm variants are not bundled.
+            $entryContent = [System.IO.File]::ReadAllText($entrySrcPath, [System.Text.Encoding]::UTF8)
+            $mjsMatches = @([regex]::Matches($entryContent, 'ort-wasm[a-z0-9._-]+\.mjs') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+            if ($mjsMatches.Count -eq 0) {
+                throw "Could not detect an ort-wasm*.mjs module reference inside $ortEntryScript."
+            }
+
+            $primaryMjsName = $mjsMatches[0]
+            $primaryWasmName = [System.IO.Path]::ChangeExtension($primaryMjsName, ".wasm")
+            # Copy the ES module glue under a .js extension so Windows BlazorWebView serves it as
+            # text/javascript (BlazorWebView serves .mjs as application/octet-stream, breaking import()).
+            $primaryJsAlias = [System.IO.Path]::ChangeExtension($primaryMjsName, ".js")
+
+            $primaryMjsSrc = Join-Path $pkgDistDir $primaryMjsName
+            $primaryWasmSrc = Join-Path $pkgDistDir $primaryWasmName
+            if (-not (Test-Path -LiteralPath $primaryMjsSrc) -or -not (Test-Path -LiteralPath $primaryWasmSrc)) {
+                throw "Extracted tarball is missing required WASM pair: $primaryMjsName / $primaryWasmName."
+            }
+
+            # Recreate target folder cleanly with only the entry script, .js glue alias, and .wasm binary.
             New-Item -ItemType Directory -Path $ortDir -Force | Out-Null
             Get-ChildItem -LiteralPath $ortDir -File | Remove-Item -Force
 
             $copiedFiles = New-Object System.Collections.Generic.List[string]
-            foreach ($fileName in $ortDistFiles) {
-                $src = Join-Path $pkgDistDir $fileName
-                if (Test-Path -LiteralPath $src) {
-                    Copy-Item -LiteralPath $src -Destination (Join-Path $ortDir $fileName) -Force
-                    $copiedFiles.Add($fileName)
-                }
-            }
+            Copy-Item -LiteralPath $entrySrcPath -Destination (Join-Path $ortDir $ortEntryScript) -Force
+            $copiedFiles.Add($ortEntryScript)
 
-            # Also include any additional JSEP/WASM runtime shards introduced in newer security releases.
-            $extraWasmFiles = Get-ChildItem -LiteralPath $pkgDistDir -File | Where-Object {
-                ($_.Name -like "ort-wasm*.wasm" -or $_.Name -like "ort-wasm*.mjs") -and
-                ($_.Name -notlike "*.asyncify*") -and
-                (-not $copiedFiles.Contains($_.Name))
-            }
-            foreach ($ef in $extraWasmFiles) {
-                Copy-Item -LiteralPath $ef.FullName -Destination (Join-Path $ortDir $ef.Name) -Force
-                $copiedFiles.Add($ef.Name)
-            }
+            Copy-Item -LiteralPath $primaryMjsSrc -Destination (Join-Path $ortDir $primaryJsAlias) -Force
+            $copiedFiles.Add($primaryJsAlias)
+
+            Copy-Item -LiteralPath $primaryWasmSrc -Destination (Join-Path $ortDir $primaryWasmName) -Force
+            $copiedFiles.Add($primaryWasmName)
 
             # Copy upstream MIT LICENSE file alongside the vendored runtime.
             $pkgLicense = Join-Path $extractDir "package\LICENSE"
@@ -308,6 +324,9 @@ try {
                 package     = $ortPackage
                 version     = $latestOrtVersion
                 integrity   = $expectedIntegrity
+                entryScript = $ortEntryScript
+                mjsFile     = $primaryJsAlias
+                wasmFile    = $primaryWasmName
                 syncedAtUtc = [DateTimeOffset]::UtcNow.ToString("O")
                 files       = @($copiedFiles | Sort-Object)
             } | ConvertTo-Json -Depth 4

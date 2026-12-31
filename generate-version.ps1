@@ -384,12 +384,17 @@ $currentItems.Add(@{
     Date = $aiSummaryDate
 })
 
-# 3b. Append any newly committed post-curated changes from Git (collapsing all maintenance commits into one generic entry).
+# 3b. Determine the latest curated commit automatically from Git history of release-notes.json
+# so any commit that already updated release-notes.json never leaks raw untranslated commit subjects.
 $curatedThroughCommit = ""
 $releaseNotes = $null
 if (Test-Path -LiteralPath $releaseNotesPath) {
     $releaseNotes = Read-Utf8Json -Path $releaseNotesPath
-    if ($null -ne $releaseNotes.PSObject.Properties['curatedThroughCommit'] -and $null -ne $releaseNotes.curatedThroughCommit) {
+    $lastNotesCommitLines = @(Invoke-GitSafe -RepoPath $repoRoot -GitArgs @("log", "-n", "1", "--format=%H", "--", "release-notes.json"))
+    if ($lastNotesCommitLines.Count -gt 0 -and -not [string]::IsNullOrWhiteSpace($lastNotesCommitLines[0])) {
+        $curatedThroughCommit = $lastNotesCommitLines[0].Trim()
+    }
+    elseif ($null -ne $releaseNotes.PSObject.Properties['curatedThroughCommit'] -and $null -ne $releaseNotes.curatedThroughCommit) {
         $curatedThroughCommit = [string]$releaseNotes.curatedThroughCommit
     }
 }
