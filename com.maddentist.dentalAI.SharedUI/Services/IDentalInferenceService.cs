@@ -48,4 +48,12 @@ public interface IDentalInferenceService
     Task<IReadOnlyList<ToothResult>> AnalyzeRadiographAsync(
         ElementReference canvas,
         Func<string, Task>? onProgress = null);
+
+    /// <summary>
+    /// Loads and caches the synced model training metadata (<c>models_metadata.json</c>) and
+    /// optional evaluation reports (<c>fdi_eval_report.json</c>, <c>disease_eval_report.json</c>)
+    /// from <c>wwwroot/models/</c> for display in the Model Information dialog.
+    /// </summary>
+    /// <returns>Combined <see cref="ModelBundleInfo"/> (properties are <c>null</c> when files are absent).</returns>
+    Task<ModelBundleInfo> GetModelInfoAsync();
 }

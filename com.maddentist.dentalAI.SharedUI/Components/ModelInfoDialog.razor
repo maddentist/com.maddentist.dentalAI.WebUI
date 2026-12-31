@@ -1,0 +1,285 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Models
+@inject ILocalizationService L
+
+@if (IsOpen)
+{
+    var trainingDate = ModelEvaluationInterpreter.ResolveTrainingDateUtc(
+        ModelInfo?.Metadata,
+        ModelInfo?.FdiReport,
+        ModelInfo?.DiseaseReport,
+        ModelInfo?.DiseaseCropReport);
+    var versionLabel = ModelInfo?.Metadata?.Version is int ver
+        ? L.Format("ModelInfo_VersionBadge", ver)
+        : L["ModelInfo_VersionLocal"];
+    var dateLabel = trainingDate is DateTimeOffset dt
+        ? L.Format("ModelInfo_TrainedOn", dt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))
+        : L["ModelInfo_TrainedDateUnknown"];
+    var activeDiseaseReport = ModelInfo?.ActiveDiseaseReport;
+
+    <div class="model-info-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-label="@L["ModelInfo_DialogTitle"]"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="CloseAsync">
+        <div class="model-info-dialog" @onclick:stopPropagation="true">
+            <header class="model-info-header">
+                <div class="model-info-title-group">
+                    <span class="model-info-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">neurology</span>
+                    </span>
+                    <div>
+                        <h2 class="model-info-title">@L["ModelInfo_DialogTitle"]</h2>
+                        <div class="model-info-meta-row">
+                            <span class="meta-pill meta-pill-version">@versionLabel</span>
+                            <span class="meta-pill">@dateLabel</span>
+                            @if (!string.IsNullOrWhiteSpace(ModelInfo?.Metadata?.Kernel))
+                            {
+                                <span class="meta-pill meta-pill-subtle">@ModelInfo.Metadata.Kernel</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <button type="button"
+                        class="md-icon-btn"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
+                        @onclick="CloseAsync">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </header>
+
+            <div class="model-info-body">
+                @if (ModelInfo is null || !ModelInfo.HasAnyReport)
+                {
+                    <div class="model-info-empty">
+                        <span class="material-symbols-rounded model-info-empty-icon" aria-hidden="true">info</span>
+                        <h3>@L["ModelInfo_NoReportsTitle"]</h3>
+                        <p>@L["ModelInfo_NoReportsDescription"]</p>
+                    </div>
+                }
+                else
+                {
+                    <!-- Card 1: FDI Tooth Segmentation & Enumeration -->
+                    <section class="model-section">
+                        <div class="model-section-header">
+                            <div class="model-section-title-wrap">
+                                <span class="material-symbols-rounded model-section-icon" aria-hidden="true">dentistry</span>
+                                <h3 class="model-section-title">@L["ModelInfo_FdiSectionTitle"]</h3>
+                            </div>
+                            <div class="model-section-badges">
+                                @if (ModelInfo.FdiReport is { } fdiHdr)
+                                {
+                                    @if (fdiHdr.ImgSz > 0)
+                                    {
+                                        <span class="meta-pill">@L.Format("ModelInfo_ResolutionChip", fdiHdr.ImgSz)</span>
+                                    }
+                                    @if (fdiHdr.Box is not null)
+                                    {
+                                        var fdiRating = ModelEvaluationInterpreter.RateMap50(fdiHdr.Box.Map50, isPathology: false);
+                                        <span class="rating-badge @GetRatingCssClass(fdiRating)">@GetRatingLabel(fdiRating)</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+
+                        @if (ModelInfo.FdiReport is { Box: not null } fdi)
+                        {
+                            var teethOf28 = ModelEvaluationInterpreter.EstimateTeethFoundOutOf28(fdi.Box.Recall);
+                            var precOf100 = ModelEvaluationInterpreter.EstimateOutOf100(fdi.Box.Precision);
+                            var recOf100 = ModelEvaluationInterpreter.EstimateOutOf100(fdi.Box.Recall);
+                            var optConf = ModelEvaluationInterpreter.GetMacroOptimalConfidence(fdi);
+                            var hardestTeeth = ModelEvaluationInterpreter.GetWeakestClasses(fdi, useMaskScores: true, maxCount: 4);
+
+                            <p class="model-takeaway">@L.Format("ModelInfo_FdiSummarySentence", teethOf28)</p>
+
+                            <div class="kpi-grid">
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricIdentification"]</span>
+                                    <span class="kpi-value">@FormatPercent(fdi.Box.Map50)</span>
+                                    <span class="kpi-desc">@L["ModelInfo_MetricIdentificationDesc"]</span>
+                                </div>
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricPrecision"]</span>
+                                    <span class="kpi-value">@FormatPercent(fdi.Box.Precision)</span>
+                                    <span class="kpi-desc">@L.Format("ModelInfo_MetricPrecisionTeethDesc", precOf100)</span>
+                                </div>
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricRecall"]</span>
+                                    <span class="kpi-value">@FormatPercent(fdi.Box.Recall)</span>
+                                    <span class="kpi-desc">@L.Format("ModelInfo_MetricRecallTeethDesc", recOf100)</span>
+                                </div>
+                            </div>
+
+                            <div class="detail-strip">
+                                @if (fdi.Mask is not null)
+                                {
+                                    <div class="detail-stat">
+                                        <span class="detail-stat-label">@L["ModelInfo_ContourAccuracy"]</span>
+                                        <strong class="detail-stat-value">@FormatPercent(fdi.Mask.Map50)</strong>
+                                    </div>
+                                }
+                                <div class="detail-stat">
+                                    <span class="detail-stat-label">@L["ModelInfo_PixelTightness"]</span>
+                                    <strong class="detail-stat-value">@FormatPercent(fdi.Box.Map5095)</strong>
+                                </div>
+                                @if (optConf.HasValue)
+                                {
+                                    <div class="detail-stat">
+                                        <span class="detail-stat-label">@L["ModelInfo_OptimalConfidence"]</span>
+                                        <strong class="detail-stat-value">~@FormatWholePercent(optConf.Value)</strong>
+                                    </div>
+                                }
+                            </div>
+                            <p class="helper-note">@L["ModelInfo_PixelTightnessHelp"]</p>
+
+                            @if (hardestTeeth.Count > 0)
+                            {
+                                <div class="hardest-row">
+                                    <span class="sub-section-label">@L["ModelInfo_HardestTeethLabel"]</span>
+                                    <div class="hardest-chips">
+                                        @foreach (var item in hardestTeeth)
+                                        {
+                                            <span class="hardest-chip">
+                                                <strong>@item.ClassKey</strong>
+                                                <span>@FormatWholePercent(item.Ap50)</span>
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="model-pending-note">@L["ModelInfo_ReportPending"]</p>
+                        }
+                    </section>
+
+                    <!-- Card 2: Dental Pathology Detection (Tier 2 Tooth-Crop Classifier or Tier 1 Fallback) -->
+                    <section class="model-section">
+                        <div class="model-section-header">
+                            <div class="model-section-title-wrap">
+                                <span class="material-symbols-rounded model-section-icon" aria-hidden="true">clinical_notes</span>
+                                <h3 class="model-section-title">@L["ModelInfo_DiseaseSectionTitle"]</h3>
+                            </div>
+                            <div class="model-section-badges">
+                                @if (ModelInfo.UsesToothCropDiseaseReport)
+                                {
+                                    <span class="meta-pill meta-pill-version">@L["ModelInfo_ToothCropModeBadge"]</span>
+                                    @if (activeDiseaseReport is { FdiConditioned: true })
+                                    {
+                                        <span class="meta-pill meta-pill-version">@L["ModelInfo_FdiConditionedBadge"]</span>
+                                    }
+                                }
+                                @if (activeDiseaseReport is { } disHdr)
+                                {
+                                    @if (disHdr.ImgSz > 0)
+                                    {
+                                        <span class="meta-pill">@L.Format("ModelInfo_ResolutionChip", disHdr.ImgSz)</span>
+                                    }
+                                    @if (disHdr.Box is not null)
+                                    {
+                                        var disRating = ModelEvaluationInterpreter.RateMap50(disHdr.Box.Map50, isPathology: true);
+                                        <span class="rating-badge @GetRatingCssClass(disRating)">@GetRatingLabel(disRating)</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+
+                        @if (activeDiseaseReport is { Box: not null } dis)
+                        {
+                            var precOf100 = ModelEvaluationInterpreter.EstimateOutOf100(dis.Box.Precision);
+                            var recOf100 = ModelEvaluationInterpreter.EstimateOutOf100(dis.Box.Recall);
+                            var optConf = ModelEvaluationInterpreter.GetMacroOptimalConfidence(dis);
+                            var pathologyRows = ModelEvaluationInterpreter.GetOrderedPathologyScores(dis);
+
+                            <div class="kpi-grid">
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricDetection"]</span>
+                                    <span class="kpi-value">@FormatPercent(dis.Box.Map50)</span>
+                                    <span class="kpi-desc">@L["ModelInfo_MetricDetectionDesc"]</span>
+                                </div>
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricPrecision"]</span>
+                                    <span class="kpi-value">@FormatPercent(dis.Box.Precision)</span>
+                                    <span class="kpi-desc">@L.Format("ModelInfo_MetricPrecisionDiseaseDesc", precOf100)</span>
+                                </div>
+                                <div class="kpi-tile">
+                                    <span class="kpi-label">@L["ModelInfo_MetricRecall"]</span>
+                                    <span class="kpi-value">@FormatPercent(dis.Box.Recall)</span>
+                                    <span class="kpi-desc">@L.Format("ModelInfo_MetricRecallDiseaseDesc", recOf100)</span>
+                                </div>
+                            </div>
+
+                            @if (optConf.HasValue)
+                            {
+                                <div class="detail-strip">
+                                    @if (dis.Mask is not null)
+                                    {
+                                        <div class="detail-stat">
+                                            <span class="detail-stat-label">@L["ModelInfo_ContourAccuracy"]</span>
+                                            <strong class="detail-stat-value">@FormatPercent(dis.Mask.Map50)</strong>
+                                        </div>
+                                    }
+                                    <div class="detail-stat">
+                                        <span class="detail-stat-label">@L["ModelInfo_OptimalConfidence"]</span>
+                                        <strong class="detail-stat-value">~@FormatWholePercent(optConf.Value)</strong>
+                                    </div>
+                                </div>
+                            }
+
+                            @if (pathologyRows.Count > 0)
+                            {
+                                <div class="pathology-breakdown">
+                                    <span class="sub-section-label">@L["ModelInfo_PerPathologyLabel"]</span>
+                                    <div class="pathology-bars">
+                                        @foreach (var row in pathologyRows)
+                                        {
+                                            var barWidth = Math.Clamp(row.Ap50 * 100.0, 2.0, 100.0)
+                                                .ToString("0.#", CultureInfo.InvariantCulture);
+                                            <div class="pathology-bar-row">
+                                                <div class="pathology-bar-meta">
+                                                    <span class="pathology-bar-name">@LocalizePathologyName(row.ClassKey)</span>
+                                                    <span class="pathology-bar-stats">
+                                                        <strong>@FormatPercent(row.Ap50)</strong>
+                                                        @if (row.OptimalConf.HasValue)
+                                                        {
+                                                            <span class="pathology-conf-hint">
+                                                                (@L.Format("ModelInfo_PathologyConfHint", FormatWholePercent(row.OptimalConf.Value)))
+                                                            </span>
+                                                        }
+                                                    </span>
+                                                </div>
+                                                <div class="pathology-bar-track" aria-hidden="true">
+                                                    <div class="pathology-bar-fill @GetPathologyBarCssClass(row.ClassKey)"
+                                                         style="width: @(barWidth)%"></div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <p class="helper-note">@L["ModelInfo_DiseaseBenchmarkNote"]</p>
+                        }
+                        else
+                        {
+                            <p class="model-pending-note">@L["ModelInfo_ReportPending"]</p>
+                        }
+                    </section>
+                }
+            </div>
+
+            <footer class="model-info-footer">
+                <button type="button"
+                        class="md-btn md-btn-tonal"
+                        @onclick="CloseAsync">
+                    @L["Window_Close"]
+                </button>
+            </footer>
+        </div>
+    </div>
+}

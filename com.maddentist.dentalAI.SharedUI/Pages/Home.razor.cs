@@ -129,8 +129,17 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>User toggle controlling whether FDI label badges are visible on the SVG overlay.</summary>
         private bool _showLabels = true;
 
+        /// <summary>User toggle controlling whether Tier 3 Grad-CAM lesion activation heatmaps are visible on the SVG overlay.</summary>
+        private bool _showHeatmaps = true;
+
         /// <summary>Controls visibility of the Material 3 <c>RadiographBrowserDialog</c>.</summary>
         private bool _browserOpen;
+
+        /// <summary>Controls visibility of the Material 3 <c>ModelInfoDialog</c>.</summary>
+        private bool _modelInfoOpen;
+
+        /// <summary>Cached model training metadata and validation evaluation reports loaded from <c>wwwroot/models/</c>.</summary>
+        private ModelBundleInfo? _modelInfo;
 
         /// <summary>Baseline unmodified 32-tooth AI inference results used for diffing and Reset operations.</summary>
         private IReadOnlyList<ToothResult> _originalResults = [];
@@ -155,6 +164,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>True when at least one of the 32 FDI slots is currently Absent (available for adding a tooth).</summary>
         private bool HasAbsentTeeth => _results.Any(t => !t.IsPresent);
+
+        /// <summary>True when any detected tooth finding includes a Grad-CAM spatial lesion heatmap.</summary>
+        private bool HasAnyLesionHeatmap => _results.Any(t => t.Pathologies.Any(p => p.Heatmap is not null));
 
         /// <summary>True when the floating Hide/Show overlay button should appear on the radiograph stage.</summary>
         private bool CanToggleEditingOverlay =>
@@ -456,6 +468,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 if (InferenceService.IsLoaded)
                 {
                     _busyMessage = null;
+                    _modelInfo = await InferenceService.GetModelInfoAsync();
                     if (!_disposed) StateHasChanged();
                 }
                 else
@@ -464,6 +477,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     try
                     {
                         await InferenceService.EnsureModelsLoadedAsync(UpdateProgressAsync);
+                        _modelInfo = await InferenceService.GetModelInfoAsync();
                     }
                     catch (Exception ex)
                     {
@@ -492,6 +506,19 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>Opens the custom in-app Material 3 radiograph folder browser dialog.</summary>
         private void OpenBrowserDialog() => _browserOpen = true;
+
+        /// <summary>Opens the AI Model Information modal dialog, loading model metadata on demand if needed.</summary>
+        private async Task OpenModelInfoDialogAsync()
+        {
+            _modelInfo ??= await InferenceService.GetModelInfoAsync();
+            if (!_disposed)
+            {
+                _modelInfoOpen = true;
+            }
+        }
+
+        /// <summary>Closes the AI Model Information modal dialog.</summary>
+        private void CloseModelInfoDialog() => _modelInfoOpen = false;
 
         /// <summary>
         /// Loads a radiograph selected from the folder browser, native WinUI picker, or pending list:

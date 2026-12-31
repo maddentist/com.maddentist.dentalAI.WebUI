@@ -1,3 +1,4 @@
+using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -16,20 +17,50 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// <summary>Session cache key in <c>yoloInterop.js</c> for the 32-class FDI tooth segmentation model.</summary>
     private const string FdiModelKey = "fdi";
 
-    /// <summary>Session cache key in <c>yoloInterop.js</c> for the 4-class dental pathology segmentation model.</summary>
+    /// <summary>Session cache key in <c>yoloInterop.js</c> for the 4-class dental pathology segmentation model (Tier 1 fallback).</summary>
     private const string DiseaseModelKey = "disease";
+
+    /// <summary>Session cache key in <c>yoloInterop.js</c> for the Tier 2 native-resolution tooth-crop pathology classifier.</summary>
+    private const string DiseaseCropModelKey = "disease_crop";
 
     /// <summary>Relative URL of the static ONNX asset for FDI tooth numbering &amp; contours.</summary>
     private const string FdiModelUrl = "models/teeth_fdi_seg.onnx";
 
-    /// <summary>Relative URL of the static ONNX asset for dental pathology segmentation.</summary>
+    /// <summary>Relative URL of the static ONNX asset for dental pathology segmentation (Tier 1 fallback).</summary>
     private const string DiseaseModelUrl = "models/disease_seg.onnx";
+
+    /// <summary>Relative URL of the optional Tier 2 native-resolution tooth-crop pathology classifier.</summary>
+    private const string DiseaseCropModelUrl = "models/disease_crop_cls.onnx";
+
+    /// <summary>Relative URL of the Kaggle sync metadata manifest written by <c>sync-kaggle-models.ps1</c>.</summary>
+    private const string ModelsMetadataUrl = "models/models_metadata.json";
+
+    /// <summary>Relative URL of the FDI model evaluation report JSON produced by <c>dental_trainer.py</c>.</summary>
+    private const string FdiEvalReportUrl = "models/fdi_eval_report.json";
+
+    /// <summary>Relative URL of the pathology model evaluation report JSON produced by <c>dental_trainer.py</c>.</summary>
+    private const string DiseaseEvalReportUrl = "models/disease_eval_report.json";
+
+    /// <summary>Relative URL of the optional Tier 2 tooth-crop classifier evaluation report JSON.</summary>
+    private const string DiseaseCropEvalReportUrl = "models/disease_crop_eval_report.json";
+
+    /// <summary>Cached model metadata and evaluation reports loaded once per session.</summary>
+    private ModelBundleInfo? _cachedModelInfo;
+
+    /// <summary>True when the Tier 2 native-resolution tooth-crop classifier (<c>disease_crop_cls.onnx</c>) is loaded and active.</summary>
+    private bool _usesToothCropClassifier;
 
     /// <summary>Fixed square input size expected by <c>teeth_fdi_seg.onnx</c> (must match Kaggle export <c>imgsz=640</c>).</summary>
     private const int FdiInputSize = 640;
 
     /// <summary>Fixed square input size expected by <c>disease_seg.onnx</c> (must match Kaggle export <c>imgsz=1024</c>).</summary>
     private const int DiseaseInputSize = 1024;
+
+    /// <summary>Fixed square input size expected by Tier 2 <c>disease_crop_cls.onnx</c> (224x224 CLAHE crop).</summary>
+    private const int DiseaseCropInputSize = 224;
+
+    /// <summary>CLAHE contrast clip limit matching Python <c>TOOTH_CROP_CLAHE_CLIP</c>.</summary>
+    private const float ToothCropClaheClip = 2.0f;
 
     /// <summary>Minimum class confidence required to keep a raw YOLO detection candidate.</summary>
     private const float ConfThreshold = 0.25f;
@@ -76,9 +107,15 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
             await ReportAsync(onProgress, loc["Progress_LoadingFdiTeethModel"]);
             await js.InvokeAsync<bool>("yoloInterop.loadModel", FdiModelKey, FdiModelUrl);
 
-            // Step 2: Load and compile the 4-class dental pathology segmentation session.
+            // Step 2: Prefer Tier 2 tooth-crop pathology classifier when synced; otherwise load Tier 1 disease_seg.onnx.
             await ReportAsync(onProgress, loc["Progress_LoadingPathologyModel"]);
-            await js.InvokeAsync<bool>("yoloInterop.loadModel", DiseaseModelKey, DiseaseModelUrl);
+            _usesToothCropClassifier = await js.InvokeAsync<bool>(
+                "yoloInterop.tryLoadModel", DiseaseCropModelKey, DiseaseCropModelUrl);
+
+            if (!_usesToothCropClassifier)
+            {
+                await js.InvokeAsync<bool>("yoloInterop.loadModel", DiseaseModelKey, DiseaseModelUrl);
+            }
 
             IsLoaded = true;
         }
@@ -135,7 +172,9 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
 
         List<Detection> teeth;
-        List<Detection> diseases;
+        List<Detection>? diseases = null;
+        List<ToothCropPrediction>? cropPredictions = null;
+        float[]? cropThresholds = null;
         try
         {
             // Step 1: Run the 32-class FDI model (class-agnostic NMS ensures one physical tooth = one detection).
@@ -146,22 +185,58 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                 ConfThreshold, NmsIouThreshold, MaskThreshold
             );
 
-            // Step 2: Run the higher-resolution 4-class pathology model (class-aware NMS allows co-occurring findings).
-            await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
-            diseases = await js.InvokeAsync<List<Detection>>(
-                "yoloInterop.detectAndSegmentFromCanvas",
-                DiseaseModelKey, canvas, DiseaseInputSize, DiseaseClasses.Length,
-                ConfThreshold, NmsIouThreshold, MaskThreshold
-            );
+            var modelInfo = await GetModelInfoAsync();
+
+            if (_usesToothCropClassifier)
+            {
+                // Step 2 (Tier 2 / 2.5): Classify every detected tooth from its native-resolution CLAHE crop,
+                // honoring crop resolution and directional apical padding metadata from disease_crop_eval_report.json.
+                var cropSize = modelInfo.DiseaseCropReport is { ImgSz: >= 64 } cr ? cr.ImgSz : DiseaseCropInputSize;
+                var (padX, padY, directionalApical, padApical, padOcclusal) =
+                    ModelEvaluationInterpreter.ResolveCropPadding(modelInfo.DiseaseCropReport);
+                cropThresholds = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(
+                    modelInfo.DiseaseCropReport,
+                    DiseaseClasses,
+                    ConfThreshold);
+
+                var uniqueToothBoxes = DeduplicateTeethByFdi(teeth)
+                    .Select(kv => new { fdi = kv.Key, x1 = kv.Value.X1, y1 = kv.Value.Y1, x2 = kv.Value.X2, y2 = kv.Value.Y2 })
+                    .ToList();
+
+                await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
+                cropPredictions = await js.InvokeAsync<List<ToothCropPrediction>>(
+                    "yoloInterop.classifyToothCropsFromCanvas",
+                    DiseaseCropModelKey, canvas, uniqueToothBoxes, cropSize,
+                    padX, padY, ToothCropClaheClip, true,
+                    directionalApical, padApical, padOcclusal, cropThresholds
+                );
+            }
+            else
+            {
+                // Step 2 (Tier 1 fallback): Load synced per-pathology optimal F1 thresholds and run disease_seg.onnx.
+                var diseaseConfThresholds = ModelEvaluationInterpreter.ResolvePerClassConfThresholds(
+                    modelInfo.DiseaseReport,
+                    DiseaseClasses,
+                    ConfThreshold);
+
+                await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
+                diseases = await js.InvokeAsync<List<Detection>>(
+                    "yoloInterop.detectAndSegmentFromCanvas",
+                    DiseaseModelKey, canvas, DiseaseInputSize, DiseaseClasses.Length,
+                    ConfThreshold, NmsIouThreshold, MaskThreshold, diseaseConfThresholds
+                );
+            }
         }
         catch (JSException ex)
         {
             throw new InvalidOperationException(loc.Format("Error_ErrorRunningAnalysis", ex.Message), ex);
         }
 
-        // Step 3: Fuse FDI teeth and pathology detections into a complete 32-tooth clinical odontogram.
+        // Step 3: Fuse FDI teeth and pathology results into a complete 32-tooth clinical odontogram.
         await ReportAsync(onProgress, loc["Progress_BuildingDentalChart"]);
-        return MergeTeethAndDiseases(teeth, diseases, MergeMinIoU);
+        return _usesToothCropClassifier
+            ? MergeTeethAndCropPredictions(teeth, cropPredictions ?? [], cropThresholds ?? [ConfThreshold, ConfThreshold, ConfThreshold, ConfThreshold])
+            : MergeTeethAndDiseases(teeth, diseases ?? [], MergeMinIoU);
     }
 
     /// <summary>
@@ -169,6 +244,94 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// </summary>
     private static Task ReportAsync(Func<string, Task>? onProgress, string message) =>
         onProgress is not null ? onProgress(message) : Task.CompletedTask;
+
+    /// <summary>
+    /// Deduplicates raw FDI tooth detections and applies Tier 3 anatomical arch-consistency
+    /// post-processing (distinct duplicate-FDI rescue and adjacent inversion repair).
+    /// </summary>
+    private static Dictionary<string, Detection> DeduplicateTeethByFdi(List<Detection> teeth) =>
+        ToothArchCorrector.CorrectAndDeduplicate(teeth);
+
+    /// <summary>
+    /// Builds a deterministic 32-tooth chart from FDI detections and Tier 2 per-tooth pathology
+    /// probabilities (<c>disease_crop_cls.onnx</c>), attaching every pathology whose probability
+    /// meets or exceeds its class-specific confidence cutoff.
+    /// </summary>
+    /// <param name="teeth">Raw detections from <c>teeth_fdi_seg.onnx</c>.</param>
+    /// <param name="cropPredictions">Per-tooth multi-label probability predictions from <c>disease_crop_cls.onnx</c>.</param>
+    /// <param name="perClassThresholds">Ordered 4-element confidence cutoffs matching <see cref="DiseaseClasses"/>.</param>
+    internal static List<ToothResult> MergeTeethAndCropPredictions(
+        List<Detection> teeth,
+        List<ToothCropPrediction> cropPredictions,
+        float[] perClassThresholds)
+    {
+        var bestToothByFdi = DeduplicateTeethByFdi(teeth);
+        var predsByFdi = cropPredictions
+            .GroupBy(p => p.Fdi, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        var merged = new List<ToothResult>(FdiClasses.Length);
+
+        foreach (var fdi in FdiClasses)
+        {
+            if (!bestToothByFdi.TryGetValue(fdi, out var t))
+            {
+                merged.Add(new ToothResult(
+                    Fdi: fdi,
+                    Status: "Absent",
+                    IsPresent: false,
+                    IsSound: false,
+                    ToothScore: 0f,
+                    X1: 0f, Y1: 0f, X2: 0f, Y2: 0f,
+                    Polygon: [],
+                    Pathologies: []
+                ));
+                continue;
+            }
+
+            var pathologies = new List<ToothPathology>();
+            if (predsByFdi.TryGetValue(fdi, out var pred) && pred.Probabilities is { } probs)
+            {
+                var heatmapsByClass = pred.Heatmaps?
+                    .Where(h => !string.IsNullOrWhiteSpace(h.DataUrl) && h.X2 > h.X1 && h.Y2 > h.Y1)
+                    .GroupBy(h => h.ClassId)
+                    .ToDictionary(g => g.Key, g => g.First());
+
+                int count = Math.Min(DiseaseClasses.Length, probs.Length);
+                for (int c = 0; c < count; c++)
+                {
+                    float cutoff = c < perClassThresholds.Length ? perClassThresholds[c] : ConfThreshold;
+                    if (probs[c] >= cutoff)
+                    {
+                        LesionHeatmap? heatmap = heatmapsByClass is not null
+                            && heatmapsByClass.TryGetValue(c, out var hm)
+                            ? new LesionHeatmap(hm.X1, hm.Y1, hm.X2, hm.Y2, hm.DataUrl)
+                            : null;
+                        pathologies.Add(new ToothPathology((PathologyKind)c, DiseaseClasses[c], probs[c], false, heatmap));
+                    }
+                }
+                pathologies.Sort((a, b) => b.Score.CompareTo(a.Score));
+            }
+
+            bool isSound = pathologies.Count == 0;
+            string status = isSound
+                ? "Sound"
+                : string.Join(", ", pathologies.Select(p => $"{p.Name} ({p.Score:P0})"));
+
+            merged.Add(new ToothResult(
+                Fdi: fdi,
+                Status: status,
+                IsPresent: true,
+                IsSound: isSound,
+                ToothScore: t.Score,
+                X1: t.X1, Y1: t.Y1, X2: t.X2, Y2: t.Y2,
+                Polygon: t.Polygon,
+                Pathologies: pathologies
+            ));
+        }
+
+        return merged;
+    }
 
     /// <summary>
     /// Builds a deterministic 32-tooth chart by deduplicating FDI tooth predictions to the highest-confidence
@@ -184,10 +347,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         float minIoU)
     {
         // Step 1: Deduplicate tooth detections so each FDI number keeps only its single highest-confidence box.
-        var bestToothByFdi = teeth
-            .Where(t => t.ClassId >= 0 && t.ClassId < FdiClasses.Length)
-            .GroupBy(t => t.ClassId)
-            .ToDictionary(g => FdiClasses[g.Key], g => g.OrderByDescending(t => t.Score).First());
+        var bestToothByFdi = DeduplicateTeethByFdi(teeth);
 
         var merged = new List<ToothResult>(FdiClasses.Length);
 
@@ -235,6 +395,38 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
 
         // Result is guaranteed to stay in canonical FDI order: 11..18, 21..28, 31..38, 41..48.
         return merged;
+    }
+
+    /// <inheritdoc />
+    public async Task<ModelBundleInfo> GetModelInfoAsync()
+    {
+        if (_cachedModelInfo is not null)
+        {
+            return _cachedModelInfo;
+        }
+
+        try
+        {
+            // Fetch all optional JSON assets concurrently via JS fetch (works in both WebUI and WinUI).
+            var metaTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", ModelsMetadataUrl).AsTask();
+            var fdiTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", FdiEvalReportUrl).AsTask();
+            var diseaseTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", DiseaseEvalReportUrl).AsTask();
+            var diseaseCropTask = js.InvokeAsync<string?>("yoloInterop.fetchTextOrNull", DiseaseCropEvalReportUrl).AsTask();
+
+            await Task.WhenAll(metaTask, fdiTask, diseaseTask, diseaseCropTask);
+
+            var metadata = ModelEvaluationInterpreter.ParseMetadataJson(metaTask.Result);
+            var fdiReport = ModelEvaluationInterpreter.ParseEvalReportJson(fdiTask.Result);
+            var diseaseReport = ModelEvaluationInterpreter.ParseEvalReportJson(diseaseTask.Result);
+            var diseaseCropReport = ModelEvaluationInterpreter.ParseEvalReportJson(diseaseCropTask.Result);
+
+            _cachedModelInfo = new ModelBundleInfo(metadata, fdiReport, diseaseReport, diseaseCropReport);
+            return _cachedModelInfo;
+        }
+        catch (JSException)
+        {
+            return new ModelBundleInfo(null, null, null);
+        }
     }
 
     /// <summary>

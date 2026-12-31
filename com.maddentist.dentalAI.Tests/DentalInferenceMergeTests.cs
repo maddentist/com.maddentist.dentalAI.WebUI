@@ -68,4 +68,54 @@ public sealed class DentalInferenceMergeTests
         var tooth48 = merged.Single(t => t.Fdi == "48");
         Assert.False(tooth48.IsPresent);
     }
+
+    /// <summary>
+    /// Verifies Tier 2 per-tooth crop classification fusion: attaches every co-occurring pathology
+    /// exceeding its class-specific cutoff (sorted highest confidence first), marks sub-threshold
+    /// teeth Sound, and leaves undetected slots Absent.
+    /// </summary>
+    [Fact]
+    public void MergeTeethAndCropPredictions_AppliesPerClassThresholdsAndSupportsMultiLabel()
+    {
+        // Class index 0 = FDI "11", class index 29 = FDI "46"
+        var teeth = new List<Detection>
+        {
+            new(ClassId: 0, Score: 0.94f, X1: 900, Y1: 200, X2: 960, Y2: 360, Polygon: []),
+            new(ClassId: 29, Score: 0.91f, X1: 420, Y1: 520, X2: 530, Y2: 710, Polygon: [])
+        };
+
+        var cropPredictions = new List<ToothCropPrediction>
+        {
+            // Tooth 11: all scores below cutoffs -> Sound
+            new("11", [0.40f, 0.10f, 0.15f, 0.20f]),
+            // Tooth 46: Deep Caries (0.72 >= 0.30) AND Periapical Lesion (0.51 >= 0.25); Impacted (0.35 < 0.60) excluded
+            new("46", [0.35f, 0.12f, 0.51f, 0.72f], [
+                new CropHeatmapResult(3, 400, 480, 550, 740, "data:image/png;base64,AAAA"),
+                new CropHeatmapResult(2, 400, 480, 550, 740, "data:image/png;base64,BBBB")
+            ])
+        };
+
+        float[] thresholds = [0.60f, 0.20f, 0.25f, 0.30f];
+        var merged = DentalInferenceService.MergeTeethAndCropPredictions(teeth, cropPredictions, thresholds);
+
+        Assert.Equal(32, merged.Count);
+
+        var tooth11 = merged.Single(t => t.Fdi == "11");
+        Assert.True(tooth11.IsPresent);
+        Assert.True(tooth11.IsSound);
+        Assert.Empty(tooth11.Pathologies);
+
+        var tooth46 = merged.Single(t => t.Fdi == "46");
+        Assert.True(tooth46.IsPresent);
+        Assert.False(tooth46.IsSound);
+        Assert.Equal(2, tooth46.Pathologies.Count);
+        Assert.Equal(PathologyKind.DeepCaries, tooth46.Pathologies[0].Kind);
+        Assert.NotNull(tooth46.Pathologies[0].Heatmap);
+        Assert.Equal("data:image/png;base64,AAAA", tooth46.Pathologies[0].Heatmap!.DataUrl);
+        Assert.Equal(PathologyKind.PeriapicalLesion, tooth46.Pathologies[1].Kind);
+        Assert.NotNull(tooth46.Pathologies[1].Heatmap);
+        Assert.Equal("data:image/png;base64,BBBB", tooth46.Pathologies[1].Heatmap!.DataUrl);
+
+        Assert.False(merged.Single(t => t.Fdi == "38").IsPresent);
+    }
 }
