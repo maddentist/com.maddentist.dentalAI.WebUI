@@ -84,6 +84,149 @@ window.yoloInterop = {
     },
 
     /**
+     * Attempts to load an optional ONNX model (such as Tier 2 `disease_crop_cls.onnx`).
+     * Returns `true` when present and loaded, or `false` cleanly if the asset is not synced yet.
+     * @param {string} modelKey Cache identifier (e.g., `"disease_crop"`).
+     * @param {string} modelUrl Relative URL to the optional `.onnx` model asset.
+     * @returns {Promise<boolean>}
+     */
+    async tryLoadModel(modelKey, modelUrl) {
+        if (sessions[modelKey]) return true;
+
+        try {
+            const response = await fetch(modelUrl, { cache: 'no-cache' });
+            if (!response.ok) return false;
+            const buffer = await response.arrayBuffer();
+            if (!buffer || buffer.byteLength === 0) return false;
+
+            await ensureOrtLoaded();
+            const providers = navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'];
+            sessions[modelKey] = await ort.InferenceSession.create(new Uint8Array(buffer), {
+                executionProviders: providers,
+                graphOptimizationLevel: 'all'
+            });
+            console.log(`Optional ONNX model '${modelKey}' ready. Providers:`, providers);
+            return true;
+        } catch {
+            return false;
+        }
+    },
+
+    /**
+     * Runs the Tier 2 native-resolution tooth-crop pathology classifier (`disease_crop_cls.onnx`)
+     * over every detected tooth box on `canvasElement`.
+     *
+     * Preprocessing contract (matched identically to Python `extract_square_clahe_tooth_crop`):
+     *   1. Expand native tooth box by +25% horizontal / +30% vertical margin, clamped to image bounds.
+     *   2. Letterbox-resize onto a black `cropSize x cropSize` square preserving aspect ratio.
+     *   3. Convert to 8-bit grayscale luminance and apply 8x8 tiled CLAHE (`clipLimit=2.0`).
+     *   4. Normalize RGB channels with ImageNet mean/std into planar CHW float32 `[1, 3, cropSize, cropSize]`.
+     *   5. Run ONNX session outputting post-sigmoid probabilities `[P(Impacted), P(Caries), P(Periapical), P(Deep Caries)]`.
+     *
+     * @param {string} modelKey Cached model key (`"disease_crop"`).
+     * @param {HTMLCanvasElement} canvasElement Source canvas holding the full-resolution panoramic radiograph.
+     * @param {Array<{fdi: string, x1: number, y1: number, x2: number, y2: number}>} toothBoxes Detected tooth boxes.
+     * @param {number} [cropSize=224] Square classifier input resolution in pixels.
+     * @param {number} [padX=0.25] Fractional horizontal padding around each tooth box.
+     * @param {number} [padY=0.30] Fractional vertical padding around each tooth box.
+     * @param {number} [claheClip=2.0] CLAHE contrast clip limit.
+     * @returns {Promise<Array<{fdi: string, probabilities: number[]}>>}
+     */
+    async classifyToothCropsFromCanvas(
+        modelKey,
+        canvasElement,
+        toothBoxes,
+        cropSize = 224,
+        padX = 0.25,
+        padY = 0.30,
+        claheClip = 2.0
+    ) {
+        const session = sessions[modelKey];
+        if (!session) {
+            throw new Error(`Model '${modelKey}' is not loaded.`);
+        }
+        if (!Array.isArray(toothBoxes) || toothBoxes.length === 0) return [];
+
+        const origW = canvasElement.width;
+        const origH = canvasElement.height;
+        if (origW === 0 || origH === 0) return [];
+
+        // Reuse one offscreen canvas and typed buffers across all teeth to minimize GC pressure.
+        const offscreen = document.createElement('canvas');
+        offscreen.width = cropSize;
+        offscreen.height = cropSize;
+        const octx = offscreen.getContext('2d', { willReadFrequently: true });
+
+        const area = cropSize * cropSize;
+        const gray = new Uint8Array(area);
+        const chw = new Float32Array(3 * area);
+        const meanR = 0.485, meanG = 0.456, meanB = 0.406;
+        const stdR = 0.229, stdG = 0.224, stdB = 0.225;
+        const inputName = session.inputNames[0];
+        const outputName = session.outputNames[0];
+        const predictions = [];
+
+        for (const box of toothBoxes) {
+            const bw = Math.max(1, box.x2 - box.x1);
+            const bh = Math.max(1, box.y2 - box.y1);
+            const mx = bw * padX;
+            const my = bh * padY;
+
+            // Step 1: Compute clamped native-resolution padded crop coordinates.
+            const cx1 = Math.max(0, Math.min(origW - 1, Math.floor(box.x1 - mx)));
+            const cy1 = Math.max(0, Math.min(origH - 1, Math.floor(box.y1 - my)));
+            const cx2 = Math.max(cx1 + 1, Math.min(origW, Math.ceil(box.x2 + mx)));
+            const cy2 = Math.max(cy1 + 1, Math.min(origH, Math.ceil(box.y2 + my)));
+            const cw = cx2 - cx1;
+            const ch = cy2 - cy1;
+
+            // Step 2: Aspect-preserving letterbox resize into black square canvas.
+            const scale = cropSize / Math.max(cw, ch);
+            const newW = Math.max(1, Math.min(cropSize, Math.round(cw * scale)));
+            const newH = Math.max(1, Math.min(cropSize, Math.round(ch * scale)));
+            const offsetX = Math.floor((cropSize - newW) / 2);
+            const offsetY = Math.floor((cropSize - newH) / 2);
+
+            octx.fillStyle = '#000000';
+            octx.fillRect(0, 0, cropSize, cropSize);
+            octx.drawImage(canvasElement, cx1, cy1, cw, ch, offsetX, offsetY, newW, newH);
+
+            // Step 3: Extract 8-bit grayscale luminance and enhance with 8x8 CLAHE.
+            const { data: rgba } = octx.getImageData(0, 0, cropSize, cropSize);
+            for (let i = 0; i < area; i++) {
+                const p = i * 4;
+                gray[i] = Math.round(0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]);
+            }
+            const enhanced = applyClahe8x8(gray, cropSize, cropSize, claheClip, 8, 8);
+
+            // Step 4: Normalize enhanced luminance into planar CHW float32 tensor with ImageNet stats.
+            for (let i = 0; i < area; i++) {
+                const v = enhanced[i] / 255.0;
+                chw[i] = (v - meanR) / stdR;
+                chw[i + area] = (v - meanG) / stdG;
+                chw[i + 2 * area] = (v - meanB) / stdB;
+            }
+
+            // Step 5: Execute static [1, 3, H, W] inference and collect post-sigmoid probabilities.
+            const tensor = new ort.Tensor('float32', chw, [1, 3, cropSize, cropSize]);
+            let output = null;
+            try {
+                const results = await session.run({ [inputName]: tensor });
+                output = results[outputName];
+                predictions.push({
+                    fdi: box.fdi,
+                    probabilities: Array.from(output.data)
+                });
+            } finally {
+                tensor.dispose?.();
+                output?.dispose?.();
+            }
+        }
+
+        return predictions;
+    },
+
+    /**
      * Reads the selected file from an HTML `<input type="file">`, computes its SHA-256 content hash,
      * caches the File reference for IndexedDB study persistence, and draws it onto the target canvas
      * at full natural resolution.
@@ -394,6 +537,108 @@ window.yoloInterop = {
         }
     }
 };
+
+/**
+ * Applies 2D tiled Contrast Limited Adaptive Histogram Equalization (CLAHE) with bilinear
+ * interpolation across tile centers, matching OpenCV's `cv2.createCLAHE(clipLimit, (tilesX, tilesY))`.
+ *
+ * @param {Uint8Array} gray Flattened 8-bit grayscale pixel buffer (`width * height`).
+ * @param {number} width Image width in pixels (e.g., `224`).
+ * @param {number} height Image height in pixels (e.g., `224`).
+ * @param {number} [clipLimit=2.0] Relative histogram clip multiplier.
+ * @param {number} [tilesX=8] Number of horizontal histogram tiles.
+ * @param {number} [tilesY=8] Number of vertical histogram tiles.
+ * @returns {Uint8Array} Enhanced 8-bit grayscale pixel buffer of identical length.
+ */
+function applyClahe8x8(gray, width, height, clipLimit = 2.0, tilesX = 8, tilesY = 8) {
+    const tileW = width / tilesX;
+    const tileH = height / tilesY;
+    const numTiles = tilesX * tilesY;
+    // Precompute one 256-entry uint8 lookup table (CDF) per tile.
+    const luts = new Array(numTiles);
+    const hist = new Int32Array(256);
+
+    for (let ty = 0; ty < tilesY; ty++) {
+        const y0 = Math.floor(ty * tileH);
+        const y1 = Math.min(height, Math.floor((ty + 1) * tileH));
+        for (let tx = 0; tx < tilesX; tx++) {
+            const x0 = Math.floor(tx * tileW);
+            const x1 = Math.min(width, Math.floor((tx + 1) * tileW));
+
+            hist.fill(0);
+            let tileCount = 0;
+            for (let y = y0; y < y1; y++) {
+                const row = y * width;
+                for (let x = x0; x < x1; x++) {
+                    hist[gray[row + x]]++;
+                    tileCount++;
+                }
+            }
+
+            // Clip bins above threshold and redistribute excess uniformly across all 256 bins.
+            const limit = Math.max(1, Math.floor((clipLimit * tileCount) / 256));
+            let excess = 0;
+            for (let b = 0; b < 256; b++) {
+                if (hist[b] > limit) {
+                    excess += hist[b] - limit;
+                    hist[b] = limit;
+                }
+            }
+            const baseAdd = Math.floor(excess / 256);
+            const remainder = excess - baseAdd * 256;
+            for (let b = 0; b < 256; b++) {
+                hist[b] += baseAdd;
+            }
+            if (remainder > 0) {
+                const step = Math.max(1, Math.floor(256 / remainder));
+                let remLeft = remainder;
+                for (let b = 0; b < 256 && remLeft > 0; b += step) {
+                    hist[b]++;
+                    remLeft--;
+                }
+            }
+
+            // Build cumulative distribution lookup table scaled to [0, 255].
+            const lut = new Uint8Array(256);
+            const scale = tileCount > 0 ? 255.0 / tileCount : 0;
+            let cdf = 0;
+            for (let b = 0; b < 256; b++) {
+                cdf += hist[b];
+                lut[b] = Math.min(255, Math.round(cdf * scale));
+            }
+            luts[ty * tilesX + tx] = lut;
+        }
+    }
+
+    // Bilinearly interpolate each pixel's mapped intensity across its 4 surrounding tile centers.
+    const out = new Uint8Array(width * height);
+    for (let y = 0; y < height; y++) {
+        const fy = (y + 0.5) / tileH - 0.5;
+        const ty0 = Math.max(0, Math.min(tilesY - 1, Math.floor(fy)));
+        const ty1 = Math.max(0, Math.min(tilesY - 1, ty0 + 1));
+        const wy = Math.max(0, Math.min(1, fy - ty0));
+        const row = y * width;
+
+        for (let x = 0; x < width; x++) {
+            const fx = (x + 0.5) / tileW - 0.5;
+            const tx0 = Math.max(0, Math.min(tilesX - 1, Math.floor(fx)));
+            const tx1 = Math.max(0, Math.min(tilesX - 1, tx0 + 1));
+            const wx = Math.max(0, Math.min(1, fx - tx0));
+
+            const v = gray[row + x];
+            const c00 = luts[ty0 * tilesX + tx0][v];
+            const c10 = luts[ty0 * tilesX + tx1][v];
+            const c01 = luts[ty1 * tilesX + tx0][v];
+            const c11 = luts[ty1 * tilesX + tx1][v];
+
+            const top = c00 + (c10 - c00) * wx;
+            const bot = c01 + (c11 - c01) * wx;
+            out[row + x] = Math.round(top + (bot - top) * wy);
+        }
+    }
+
+    return out;
+}
 
 /**
  * Computes axis-aligned bounding-box Intersection-over-Union (IoU) in `[0..1]`.

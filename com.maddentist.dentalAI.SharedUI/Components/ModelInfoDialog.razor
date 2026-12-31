@@ -8,13 +8,15 @@
     var trainingDate = ModelEvaluationInterpreter.ResolveTrainingDateUtc(
         ModelInfo?.Metadata,
         ModelInfo?.FdiReport,
-        ModelInfo?.DiseaseReport);
+        ModelInfo?.DiseaseReport,
+        ModelInfo?.DiseaseCropReport);
     var versionLabel = ModelInfo?.Metadata?.Version is int ver
         ? L.Format("ModelInfo_VersionBadge", ver)
         : L["ModelInfo_VersionLocal"];
     var dateLabel = trainingDate is DateTimeOffset dt
         ? L.Format("ModelInfo_TrainedOn", dt.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))
         : L["ModelInfo_TrainedDateUnknown"];
+    var activeDiseaseReport = ModelInfo?.ActiveDiseaseReport;
 
     <div class="model-info-scrim"
          role="dialog"
@@ -156,7 +158,7 @@
                         }
                     </section>
 
-                    <!-- Card 2: Dental Pathology Segmentation -->
+                    <!-- Card 2: Dental Pathology Detection (Tier 2 Tooth-Crop Classifier or Tier 1 Fallback) -->
                     <section class="model-section">
                         <div class="model-section-header">
                             <div class="model-section-title-wrap">
@@ -164,7 +166,11 @@
                                 <h3 class="model-section-title">@L["ModelInfo_DiseaseSectionTitle"]</h3>
                             </div>
                             <div class="model-section-badges">
-                                @if (ModelInfo.DiseaseReport is { } disHdr)
+                                @if (ModelInfo.UsesToothCropDiseaseReport)
+                                {
+                                    <span class="meta-pill meta-pill-version">@L["ModelInfo_ToothCropModeBadge"]</span>
+                                }
+                                @if (activeDiseaseReport is { } disHdr)
                                 {
                                     @if (disHdr.ImgSz > 0)
                                     {
@@ -179,7 +185,7 @@
                             </div>
                         </div>
 
-                        @if (ModelInfo.DiseaseReport is { Box: not null } dis)
+                        @if (activeDiseaseReport is { Box: not null } dis)
                         {
                             var precOf100 = ModelEvaluationInterpreter.EstimateOutOf100(dis.Box.Precision);
                             var recOf100 = ModelEvaluationInterpreter.EstimateOutOf100(dis.Box.Recall);

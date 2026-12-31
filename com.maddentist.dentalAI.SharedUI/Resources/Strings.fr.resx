@@ -591,6 +591,9 @@
     <value>{0} px</value>
     <comment>{0} = résolution d'entrée en pixels</comment>
   </data>
+  <data name="ModelInfo_ToothCropModeBadge" xml:space="preserve">
+    <value>Recadrage dentaire · CLAHE</value>
+  </data>
   <data name="ModelInfo_TrainedDateUnknown" xml:space="preserve">
     <value>Date d'entraînement indisponible</value>
   </data>

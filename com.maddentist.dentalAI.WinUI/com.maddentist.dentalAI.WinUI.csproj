@@ -30,6 +30,10 @@
     <MauiAsset Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_seg.onnx"
                Link="wwwroot\models\disease_seg.onnx"
                LogicalName="wwwroot\models\disease_seg.onnx" />
+    <MauiAsset Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx"
+               Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx')"
+               Link="wwwroot\models\disease_crop_cls.onnx"
+               LogicalName="wwwroot\models\disease_crop_cls.onnx" />
     <MauiAsset Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\models_metadata.json"
                Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\models_metadata.json')"
                Link="wwwroot\models\models_metadata.json"
@@ -42,6 +46,10 @@
                Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_eval_report.json')"
                Link="wwwroot\models\disease_eval_report.json"
                LogicalName="wwwroot\models\disease_eval_report.json" />
+    <MauiAsset Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_eval_report.json"
+               Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_eval_report.json')"
+               Link="wwwroot\models\disease_crop_eval_report.json"
+               LogicalName="wwwroot\models\disease_crop_eval_report.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -55,18 +63,20 @@
   </ItemGroup>
 
   <!--
-    Ensure evaluation report JSONs newly downloaded by sync-kaggle-models.ps1 during BeforeBuild
-    are copied into the WinUI output wwwroot\models\ folder on the very first build (MSBuild evaluates
-    static MauiAsset Exists() conditions before BeforeBuild executes).
+    Ensure evaluation report JSONs and optional Tier 2 ONNX models newly downloaded by
+    sync-kaggle-models.ps1 during BeforeBuild are copied into WinUI's output wwwroot\models\
+    folder on the very first build (MSBuild evaluates static MauiAsset Exists() conditions before BeforeBuild).
   -->
   <Target Name="CopySyncedModelJsonAssets" AfterTargets="CopyFilesToOutputDirectory">
     <ItemGroup>
-      <_SyncedModelJsonFiles Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\*.json" />
+      <_SyncedOptionalModelFiles Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\*.json" />
+      <_SyncedOptionalModelFiles Include="..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx"
+                                 Condition="Exists('..\com.maddentist.dentalAI.WebUI\wwwroot\models\disease_crop_cls.onnx')" />
     </ItemGroup>
-    <Copy SourceFiles="@(_SyncedModelJsonFiles)"
+    <Copy SourceFiles="@(_SyncedOptionalModelFiles)"
           DestinationFolder="$(TargetDir)wwwroot\models"
           SkipUnchangedFiles="true"
-          Condition="'@(_SyncedModelJsonFiles)' != ''" />
+          Condition="'@(_SyncedOptionalModelFiles)' != ''" />
   </Target>
 
 </Project>

@@ -605,6 +605,9 @@
     <value>{0} px</value>
     <comment>{0} = input resolution in pixels</comment>
   </data>
+  <data name="ModelInfo_ToothCropModeBadge" xml:space="preserve">
+    <value>Tooth-crop · CLAHE</value>
+  </data>
   <data name="ModelInfo_TrainedDateUnknown" xml:space="preserve">
     <value>Training date unavailable</value>
   </data>

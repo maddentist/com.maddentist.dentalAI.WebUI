@@ -69,10 +69,12 @@ public static class ModelEvaluationInterpreter
     public static DateTimeOffset? ResolveTrainingDateUtc(
         ModelsMetadataInfo? metadata,
         ModelEvalReport? fdiReport,
-        ModelEvalReport? diseaseReport)
+        ModelEvalReport? diseaseReport,
+        ModelEvalReport? diseaseCropReport = null)
     {
         DateTimeOffset? latest = null;
-        string?[] candidates = [fdiReport?.TrainedAtUtc, diseaseReport?.TrainedAtUtc, metadata?.TrainedAtUtc];
+        string?[] candidates =
+            [fdiReport?.TrainedAtUtc, diseaseReport?.TrainedAtUtc, diseaseCropReport?.TrainedAtUtc, metadata?.TrainedAtUtc];
 
         foreach (var raw in candidates)
         {

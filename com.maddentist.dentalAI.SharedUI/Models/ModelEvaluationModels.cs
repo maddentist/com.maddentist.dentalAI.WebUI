@@ -50,6 +50,14 @@ public sealed record ModelsMetadataInfo
     /// <summary>Filename of the synced dental pathology evaluation report JSON if present.</summary>
     [JsonPropertyName("diseaseReportFile")]
     public string? DiseaseReportFile { get; init; }
+
+    /// <summary>Filename of the synced Tier 2 tooth-crop classifier evaluation report JSON if present.</summary>
+    [JsonPropertyName("diseaseCropReportFile")]
+    public string? DiseaseCropReportFile { get; init; }
+
+    /// <summary>True when the Tier 2 <c>disease_crop_cls.onnx</c> model has been synced into <c>wwwroot/models/</c>.</summary>
+    [JsonPropertyName("hasDiseaseCropModel")]
+    public bool HasDiseaseCropModel { get; init; }
 }
 
 /// <summary>
@@ -104,9 +112,21 @@ public sealed record ClassThresholdInfo
 /// </summary>
 public sealed record ModelEvalReport
 {
-    /// <summary>Pipeline key (<c>fdi</c> or <c>disease</c>).</summary>
+    /// <summary>Pipeline key (<c>fdi</c>, <c>disease</c>, or <c>disease_crop</c>).</summary>
     [JsonPropertyName("pipeline")]
     public string? Pipeline { get; init; }
+
+    /// <summary>Optional inference mode identifier (e.g., <c>"tooth_crop"</c> for the Tier 2 classifier).</summary>
+    [JsonPropertyName("mode")]
+    public string? Mode { get; init; }
+
+    /// <summary>Optional CNN backbone name for Tier 2 models (e.g., <c>"efficientnet_b2"</c>).</summary>
+    [JsonPropertyName("backbone")]
+    public string? Backbone { get; init; }
+
+    /// <summary>Number of individual tooth crops evaluated in validation (populated on Tier 2 crop reports).</summary>
+    [JsonPropertyName("val_tooth_crops")]
+    public int? ValToothCrops { get; init; }
 
     /// <summary>Path to the PyTorch <c>best.pt</c> checkpoint evaluated during training.</summary>
     [JsonPropertyName("weights")]
@@ -151,18 +171,34 @@ public sealed record ModelEvalReport
 public sealed record ClassPerformanceEntry(string ClassKey, double Ap50, double? OptimalConf);
 
 /// <summary>
+/// Per-tooth multi-label pathology probabilities returned by <c>yoloInterop.classifyToothCropsFromCanvas</c>
+/// for the Tier 2 native-resolution tooth-crop classifier (<c>disease_crop_cls.onnx</c>).
+/// </summary>
+/// <param name="Fdi">Two-digit FDI code of the classified tooth.</param>
+/// <param name="Probabilities">Post-sigmoid probabilities ordered as <c>[Impacted, Caries, Periapical Lesion, Deep Caries]</c>.</param>
+public sealed record ToothCropPrediction(string Fdi, float[] Probabilities);
+
+/// <summary>
 /// Combined model version metadata and optional evaluation reports loaded from <c>wwwroot/models/</c>.
 /// </summary>
 /// <param name="Metadata">Parsed <c>models_metadata.json</c> manifest, or <c>null</c> if absent.</param>
 /// <param name="FdiReport">Parsed <c>fdi_eval_report.json</c> report, or <c>null</c> if absent.</param>
-/// <param name="DiseaseReport">Parsed <c>disease_eval_report.json</c> report, or <c>null</c> if absent.</param>
+/// <param name="DiseaseReport">Parsed <c>disease_eval_report.json</c> whole-image report, or <c>null</c> if absent.</param>
+/// <param name="DiseaseCropReport">Parsed <c>disease_crop_eval_report.json</c> Tier 2 tooth-crop report, or <c>null</c> if absent.</param>
 public sealed record ModelBundleInfo(
     ModelsMetadataInfo? Metadata,
     ModelEvalReport? FdiReport,
-    ModelEvalReport? DiseaseReport)
+    ModelEvalReport? DiseaseReport,
+    ModelEvalReport? DiseaseCropReport = null)
 {
-    /// <summary>True if at least one evaluation report (FDI or Disease) is available for display.</summary>
-    public bool HasAnyReport => FdiReport is not null || DiseaseReport is not null;
+    /// <summary>Active pathology report preferred for display (Tier 2 tooth-crop report when available, else Tier 1 whole-image report).</summary>
+    public ModelEvalReport? ActiveDiseaseReport => DiseaseCropReport ?? DiseaseReport;
+
+    /// <summary>True when the Tier 2 native-resolution tooth-crop pathology classifier report is active.</summary>
+    public bool UsesToothCropDiseaseReport => DiseaseCropReport is not null;
+
+    /// <summary>True if at least one evaluation report (FDI, Disease, or Disease Crop) is available for display.</summary>
+    public bool HasAnyReport => FdiReport is not null || DiseaseReport is not null || DiseaseCropReport is not null;
 
     /// <summary>True if either version metadata or any evaluation report is available.</summary>
     public bool HasAnyInfo => Metadata is not null || HasAnyReport;
