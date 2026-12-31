@@ -34,6 +34,18 @@ on:
         description: 'Fail build if Kaggle sync fails (default: true when secret is configured)'
         type: boolean
         default: true
+      expected_min_kaggle_version:
+        description: 'Optional minimum Kaggle notebook version to wait for before syncing (0 = immediate)'
+        type: string
+        default: '0'
+      wait_for_kaggle_minutes:
+        description: 'Minutes to wait for Kaggle to finish saving/committing expected_min_kaggle_version'
+        type: string
+        default: '0'
+      initial_delay_seconds:
+        description: 'Optional delay in seconds before querying Kaggle (used when triggered from Kaggle)'
+        type: string
+        default: '0'
 
 permissions:
   contents: write
@@ -83,13 +95,23 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          EXPECTED_MIN_VER: ${{ inputs.expected_min_kaggle_version || '0' }}
+          WAIT_MIN: ${{ inputs.wait_for_kaggle_minutes || '0' }}
+          INIT_DELAY: ${{ inputs.initial_delay_seconds || '0' }}
         run: |
           $hasSecret = (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_JSON)) `
             -or (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_API_TOKEN)) `
             -or ((-not [string]::IsNullOrWhiteSpace($env:KAGGLE_USERNAME)) -and (-not [string]::IsNullOrWhiteSpace($env:KAGGLE_KEY)))
 
           if ($hasSecret) {
-            powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-kaggle-models-ci.ps1 -Strict
+            $minVer = if ($env:EXPECTED_MIN_VER -match '^\d+$') { [int]$env:EXPECTED_MIN_VER } else { 0 }
+            $waitMin = if ($env:WAIT_MIN -match '^\d+$') { [int]$env:WAIT_MIN } else { 0 }
+            $delaySec = if ($env:INIT_DELAY -match '^\d+$') { [int]$env:INIT_DELAY } else { 0 }
+            powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-kaggle-models-ci.ps1 `
+              -Strict `
+              -ExpectedMinVersion $minVer `
+              -WaitTimeoutMinutes $waitMin `
+              -InitialDelaySeconds $delaySec
           } else {
             Write-Warning "No KAGGLE_JSON secret configured; building with ONNX models committed in the repository."
           }

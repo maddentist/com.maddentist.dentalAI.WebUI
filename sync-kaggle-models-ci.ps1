@@ -23,12 +23,27 @@
 
 .PARAMETER Strict
     When specified, fails with a non-zero exit code if credentials are missing or download fails.
+
+.PARAMETER ExpectedMinVersion
+    Optional minimum Kaggle kernel version number to wait for before downloading outputs
+    (used when triggered from the end of a Kaggle notebook run so CI waits for Kaggle to finish
+    committing `/kaggle/working/exports/`). Default `0` downloads immediately.
+
+.PARAMETER WaitTimeoutMinutes
+    Maximum minutes to poll Kaggle when `-ExpectedMinVersion` is greater than 0 (default `0`).
+
+.PARAMETER InitialDelaySeconds
+    Optional initial delay in seconds before querying Kaggle (useful fallback when triggered from
+    Kaggle without knowing the next integer version number ahead of time).
 #>
 [CmdletBinding()]
 param(
     [string]$UserName = "mathieuderbanne",
     [string]$KernelSlug = "dentalai",
-    [switch]$Strict
+    [switch]$Strict,
+    [int]$ExpectedMinVersion = 0,
+    [int]$WaitTimeoutMinutes = 0,
+    [int]$InitialDelaySeconds = 0
 )
 
 Set-StrictMode -Version Latest
@@ -39,8 +54,10 @@ $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $uiModelsDir = Join-Path $PSScriptRoot "com.maddentist.dentalAI.WebUI\wwwroot\models"
-$requiredModels = @("teeth_fdi_seg.onnx", "disease_seg.onnx")
-$optionalModels = @("disease_crop_cls.onnx")
+# FDI tooth segmentation is always mandatory; at least one pathology model (crop classifier or
+# panoramic segmentation) must also be present (matching DentalInferenceService.cs).
+$requiredModels = @("teeth_fdi_seg.onnx")
+$pathologyModels = @("disease_crop_cls.onnx", "disease_seg.onnx")
 $optionalReports = @("fdi_eval_report.json", "disease_eval_report.json", "disease_crop_eval_report.json")
 
 <#
@@ -87,29 +104,67 @@ if ($null -eq $headers) {
 
 New-Item -ItemType Directory -Force -Path $uiModelsDir | Out-Null
 
-# Step 2: Query kernel metadata (integer version number & last run UTC timestamp).
-$remoteVersion = $null
-$lastRunUtc = $null
-try {
-    $pullUri = "https://www.kaggle.com/api/v1/kernels/pull?userName=$([Uri]::EscapeDataString($UserName))&kernelSlug=$([Uri]::EscapeDataString($KernelSlug))"
-    $pullResp = Invoke-RestMethod -Uri $pullUri -Headers $headers -Method Get -TimeoutSec 30
-    if ($pullResp.metadata) {
-        if ($null -ne $pullResp.metadata.currentVersionNumber) {
-            $remoteVersion = [int]$pullResp.metadata.currentVersionNumber
-        } elseif ($null -ne $pullResp.metadata.versionNumber) {
-            $remoteVersion = [int]$pullResp.metadata.versionNumber
-        }
+# Optional initial grace delay when dispatched right before Kaggle finishes saving/committing outputs.
+if ($InitialDelaySeconds -gt 0) {
+    Write-Host "[KaggleSync-CI] Waiting $InitialDelaySeconds second(s) for Kaggle notebook outputs to finalize..."
+    Start-Sleep -Seconds $InitialDelaySeconds
+}
 
-        foreach ($dateProp in @("lastRunTime", "dateModified", "dateCreated")) {
-            if ($pullResp.metadata.PSObject.Properties[$dateProp] -and $pullResp.metadata.$dateProp) {
-                $parsed = [DateTimeOffset]::Parse($pullResp.metadata.$dateProp.ToString())
-                $lastRunUtc = $parsed.ToUniversalTime().ToString("o")
-                break
+<#
+.SYNOPSIS
+    Queries Kaggle's `/api/v1/kernels/pull` endpoint for current integer version and last run timestamp.
+#>
+function Get-CiKernelMetadata {
+    $meta = @{ Version = $null; LastRunUtc = $null }
+    try {
+        $pullUri = "https://www.kaggle.com/api/v1/kernels/pull?userName=$([Uri]::EscapeDataString($UserName))&kernelSlug=$([Uri]::EscapeDataString($KernelSlug))"
+        $pullResp = Invoke-RestMethod -Uri $pullUri -Headers $headers -Method Get -TimeoutSec 30
+        if ($pullResp.metadata) {
+            if ($null -ne $pullResp.metadata.currentVersionNumber) {
+                $meta.Version = [int]$pullResp.metadata.currentVersionNumber
+            } elseif ($null -ne $pullResp.metadata.versionNumber) {
+                $meta.Version = [int]$pullResp.metadata.versionNumber
+            }
+
+            foreach ($dateProp in @("lastRunTime", "dateModified", "dateCreated")) {
+                if ($pullResp.metadata.PSObject.Properties[$dateProp] -and $pullResp.metadata.$dateProp) {
+                    $parsed = [DateTimeOffset]::Parse($pullResp.metadata.$dateProp.ToString())
+                    $meta.LastRunUtc = $parsed.ToUniversalTime().ToString("o")
+                    break
+                }
             }
         }
+    } catch {
+        Write-Warning "[KaggleSync-CI] Could not fetch kernel version metadata: $($_.Exception.Message)"
     }
-} catch {
-    Write-Warning "[KaggleSync-CI] Could not fetch kernel version metadata: $($_.Exception.Message)"
+    return $meta
+}
+
+# Step 2: Query kernel metadata (and optionally poll until Kaggle finishes saving ExpectedMinVersion).
+$metaResult = Get-CiKernelMetadata
+$remoteVersion = $metaResult.Version
+$lastRunUtc = $metaResult.LastRunUtc
+
+if ($ExpectedMinVersion -gt 0 -and $WaitTimeoutMinutes -gt 0) {
+    $deadline = (Get-Date).AddMinutes($WaitTimeoutMinutes)
+    while (($null -eq $remoteVersion -or $remoteVersion -lt $ExpectedMinVersion) -and (Get-Date) -lt $deadline) {
+        $curLabel = if ($null -ne $remoteVersion) { "v$remoteVersion" } else { "unknown" }
+        Write-Host "[KaggleSync-CI] Waiting for Kaggle $UserName/$KernelSlug >= v$ExpectedMinVersion (currently $curLabel)..."
+        Start-Sleep -Seconds 20
+        $metaResult = Get-CiKernelMetadata
+        $remoteVersion = $metaResult.Version
+        $lastRunUtc = $metaResult.LastRunUtc
+    }
+
+    if ($null -eq $remoteVersion -or $remoteVersion -lt $ExpectedMinVersion) {
+        $msg = "[KaggleSync-CI] Timed out after $WaitTimeoutMinutes min waiting for Kaggle version >= v$ExpectedMinVersion (last seen: v$remoteVersion)."
+        if ($Strict) {
+            throw $msg
+        }
+        Write-Warning $msg
+    } else {
+        Write-Host "[KaggleSync-CI] Detected Kaggle version v$remoteVersion (>= v$ExpectedMinVersion). Proceeding with download." -ForegroundColor Green
+    }
 }
 
 # Step 3: Enumerate all output files across pages from Kaggle's kernels/output endpoint.
@@ -132,8 +187,8 @@ do {
 
 Write-Host "[KaggleSync-CI] Found $($allFiles.Count) output file(s) on $UserName/$KernelSlug (version: $(if ($null -ne $remoteVersion) { "v$remoteVersion" } else { 'unknown' }))."
 
-# Step 4: Match and atomically download required ONNX models, optional Tier 2 crop model, and eval JSON reports.
-$targets = $requiredModels + $optionalModels + $optionalReports
+# Step 4: Match and atomically download required FDI model, pathology models, and eval JSON reports.
+$targets = $requiredModels + $pathologyModels + $optionalReports
 $downloadedNames = New-Object System.Collections.Generic.List[string]
 
 foreach ($targetName in $targets) {
@@ -175,6 +230,18 @@ foreach ($targetName in $targets) {
 
     Move-Item -LiteralPath $tmpPath -Destination $destPath -Force
     $downloadedNames.Add($targetName)
+}
+
+# Verify that at least one pathology model (disease_crop_cls.onnx or disease_seg.onnx) was downloaded.
+$hasPathologyModel = $false
+foreach ($pm in $pathologyModels) {
+    if ($downloadedNames -contains $pm) {
+        $hasPathologyModel = $true
+        break
+    }
+}
+if (-not $hasPathologyModel) {
+    throw "[KaggleSync-CI] No pathology model found in $UserName/$KernelSlug outputs (expected at least one of: $($pathologyModels -join ', '))."
 }
 
 # Step 5: Write models_metadata.json consumed by generate-version.ps1 (for xx) and ModelInfoDialog.
