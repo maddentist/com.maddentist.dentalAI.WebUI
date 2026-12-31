@@ -1,0 +1,310 @@
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@implements IDisposable
+@inject ILocalizationService L
+@inject ILicenseTextService LicenseTextService
+
+@if (IsOpen)
+{
+    <div class="about-notice-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="about-notice-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="OnScrimClickAsync">
+        <div class="about-notice-dialog" @onclick:stopPropagation="true">
+            @if (_activeLicense is { } activeLicense)
+            {
+                <!-- Sub-view: Full SPDX License Text & Associated Project Webpage Links -->
+                <header class="about-notice-header">
+                    <div class="about-notice-title-group">
+                        <button type="button"
+                                class="md-icon-btn"
+                                title="@L["About_BackToNotice"]"
+                                aria-label="@L["About_BackToNotice"]"
+                                @onclick="CloseLicenseViewer">
+                            <span class="material-symbols-rounded">arrow_back</span>
+                        </button>
+                        <div class="license-header-meta">
+                            <div class="license-header-title-row">
+                                <h2 id="about-notice-title" class="about-notice-title">@activeLicense.FullName</h2>
+                                <span class="license-pill @(activeLicense.HighlightRestriction ? "license-pill-nc" : "license-pill-primary")">
+                                    @activeLicense.SpdxId
+                                </span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(_activeSourceName))
+                            {
+                                <p class="about-notice-subtitle">@_activeSourceName</p>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!IsLaunchPrompt)
+                    {
+                        <button type="button"
+                                class="md-icon-btn"
+                                title="@L["Window_Close"]"
+                                aria-label="@L["Window_Close"]"
+                                @onclick="CloseAsync">
+                            <span class="material-symbols-rounded">close</span>
+                        </button>
+                    }
+                </header>
+
+                <div class="license-action-bar">
+                    @if (!string.IsNullOrWhiteSpace(_activeSourceUrl))
+                    {
+                        <a class="license-ext-link license-ext-link-primary"
+                           href="@_activeSourceUrl"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           title="@L.Format("About_VisitProjectWebpage", _activeSourceName ?? string.Empty)">
+                            <span>@L["About_VisitWebpage"]</span>
+                            <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                        </a>
+                    }
+
+                    <a class="license-ext-link"
+                       href="@activeLicense.OfficialPageUrl"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        <span>@L["About_OpenOfficialLicensePage"]</span>
+                        <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                    </a>
+                </div>
+
+                <div class="about-notice-body license-viewer-body">
+                    @if (_isLoadingLicense)
+                    {
+                        <div class="license-loading-state" role="status" aria-live="polite">
+                            <span class="license-spinner" aria-hidden="true"></span>
+                            <span>@L["About_LoadingLicenseText"]</span>
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(_licenseText))
+                    {
+                        <pre class="license-text-pre">@_licenseText</pre>
+                    }
+                    else
+                    {
+                        <div class="license-fallback-card">
+                            <p class="license-fallback-note">@L["About_LicenseFetchUnavailable"]</p>
+                            <p class="license-fallback-summary">@L[activeLicense.SummaryResourceKey]</p>
+                            <div class="license-fallback-actions">
+                                <button type="button"
+                                        class="md-btn md-btn-outlined"
+                                        @onclick="RetryLoadLicenseAsync">
+                                    <span class="material-symbols-rounded" aria-hidden="true">restart_alt</span>
+                                    <span>@L["About_RetryLoadLicense"]</span>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <footer class="about-notice-footer">
+                    <button type="button"
+                            class="md-btn md-btn-outlined"
+                            @onclick="CloseLicenseViewer">
+                        <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+                        <span>@L["About_BackToNotice"]</span>
+                    </button>
+
+                    <button type="button"
+                            class="md-btn @(IsLaunchPrompt ? "md-btn-filled" : "md-btn-tonal")"
+                            @onclick="CloseAsync">
+                        @if (IsLaunchPrompt)
+                        {
+                            <span class="material-symbols-rounded" aria-hidden="true">check</span>
+                            <span>@L["About_AcknowledgeButton"]</span>
+                        }
+                        else
+                        {
+                            <span>@L["Window_Close"]</span>
+                        }
+                    </button>
+                </footer>
+            }
+            else
+            {
+                <!-- Main View: Clinical Disclaimer, Authorship, Scientific Citations & Software Attributions -->
+                <header class="about-notice-header">
+                    <div class="about-notice-title-group">
+                        <span class="about-notice-title-icon @(IsLaunchPrompt ? "is-warning" : "")" aria-hidden="true">
+                            <span class="material-symbols-rounded">@(IsLaunchPrompt ? "warning" : "info")</span>
+                        </span>
+                        <div>
+                            <h2 id="about-notice-title" class="about-notice-title">@L["About_DialogTitle"]</h2>
+                            <p class="about-notice-subtitle">@L["About_DialogSubtitle"]</p>
+                        </div>
+                    </div>
+
+                    @if (!IsLaunchPrompt)
+                    {
+                        <button type="button"
+                                class="md-icon-btn"
+                                title="@L["Window_Close"]"
+                                aria-label="@L["Window_Close"]"
+                                @onclick="CloseAsync">
+                            <span class="material-symbols-rounded">close</span>
+                        </button>
+                    }
+                </header>
+
+                <div class="about-notice-body">
+                    <!-- Section 1: Prominent Clinical & Regulatory Disclaimer -->
+                    <section class="notice-warning-card" role="alert">
+                        <div class="notice-warning-header">
+                            <span class="material-symbols-rounded notice-warning-icon" aria-hidden="true">warning</span>
+                            <h3 class="notice-warning-title">@L["About_WarningSectionTitle"]</h3>
+                        </div>
+                        <p class="notice-warning-text">@L["About_WarningBody"]</p>
+                    </section>
+
+                    <!-- Section 2: Authorship & Apache 2.0 Software License -->
+                    <section class="notice-section">
+                        <div class="notice-section-header">
+                            <div class="notice-section-title-wrap">
+                                <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">dentistry</span>
+                                <h3 class="notice-section-title">@L["About_AuthorshipSectionTitle"]</h3>
+                            </div>
+                            <div class="attribution-actions">
+                                <a class="attribution-link-btn"
+                                   href="@AttributionCatalog.DentalAiRepoUrl"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   title="@L.Format("About_VisitProjectWebpage", "DentalAI")"
+                                   aria-label="@L.Format("About_VisitProjectWebpage", "DentalAI")">
+                                    <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                                </a>
+                                <button type="button"
+                                        class="license-pill license-pill-btn license-pill-primary"
+                                        title="@L.Format("About_ClickToViewLicenseText", L["About_LicenseBadge"])"
+                                        @onclick='() => OpenLicenseViewerAsync(AttributionCatalog.Apache2SpdxId, "DentalAI", AttributionCatalog.DentalAiRepoUrl)'>
+                                    @L["About_LicenseBadge"]
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="author-copyright">@L.Format("About_CopyrightLine", CopyrightNotice.FormatYearRange(DateTime.Now.Year))</p>
+                        <p class="notice-body-text">@L["About_LicenseSummary"]</p>
+                    </section>
+
+                    <!-- Section 3: Scientific & Dataset Attributions -->
+                    <section class="notice-section">
+                        <div class="notice-section-header">
+                            <div class="notice-section-title-wrap">
+                                <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">clinical_notes</span>
+                                <h3 class="notice-section-title">@L["About_ScientificSectionTitle"]</h3>
+                            </div>
+                        </div>
+
+                        <div class="citation-list">
+                            <article class="citation-card">
+                                <div class="citation-card-top">
+                                    <strong class="citation-title">@L["About_DentexDatasetTitle"]</strong>
+                                    <div class="attribution-actions">
+                                        <a class="attribution-link-btn"
+                                           href="@AttributionCatalog.DentexDatasetUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           title="@L.Format("About_VisitProjectWebpage", L["About_DentexDatasetTitle"])"
+                                           aria-label="@L.Format("About_VisitProjectWebpage", L["About_DentexDatasetTitle"])">
+                                            <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                                        </a>
+                                        <button type="button"
+                                                class="license-pill license-pill-btn license-pill-nc"
+                                                title="@L.Format("About_ClickToViewLicenseText", "CC BY-NC-SA 4.0")"
+                                                @onclick='() => OpenLicenseViewerAsync(AttributionCatalog.CcByNcSa4SpdxId, L["About_DentexDatasetTitle"], AttributionCatalog.DentexDatasetUrl)'>
+                                            CC BY-NC-SA 4.0
+                                        </button>
+                                    </div>
+                                </div>
+                                <p class="citation-text">@L["About_DentexDatasetCitation"]</p>
+                            </article>
+
+                            <article class="citation-card">
+                                <div class="citation-card-top">
+                                    <strong class="citation-title">@L["About_DentexWinnerTitle"]</strong>
+                                    <a class="license-pill license-pill-btn license-pill-link"
+                                       href="@AttributionCatalog.DentexWinnerPaperUrl"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="@L["About_OpenPaperOnArxiv"]">
+                                        <span>MICCAI 2023</span>
+                                        <span class="material-symbols-rounded license-pill-icon" aria-hidden="true">open_in_new</span>
+                                    </a>
+                                </div>
+                                <p class="citation-text">@L["About_DentexWinnerCitation"]</p>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Section 4: Open-Source Frameworks, Libraries & Assets -->
+                    <section class="notice-section">
+                        <div class="notice-section-header">
+                            <div class="notice-section-title-wrap">
+                                <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">info</span>
+                                <h3 class="notice-section-title">@L["About_SoftwareSectionTitle"]</h3>
+                            </div>
+                        </div>
+
+                        <ul class="attribution-list">
+                            @foreach (var item in AttributionCatalog.SoftwareAttributions)
+                            {
+                                var license = AttributionCatalog.FindLicense(item.LicenseSpdxId);
+                                var badgeLabel = license?.ShortLabel ?? item.LicenseSpdxId;
+                                var isRestricted = license?.HighlightRestriction == true;
+                                <li class="attribution-row">
+                                    <div class="attribution-meta">
+                                        <span class="attribution-name">@item.Name</span>
+                                        <span class="attribution-desc">@L[item.DescriptionResourceKey]</span>
+                                    </div>
+                                    <div class="attribution-actions">
+                                        <a class="attribution-link-btn"
+                                           href="@item.ProjectUrl"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           title="@L.Format("About_VisitProjectWebpage", item.Name)"
+                                           aria-label="@L.Format("About_VisitProjectWebpage", item.Name)">
+                                            <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                                        </a>
+                                        <button type="button"
+                                                class="license-pill license-pill-btn @(isRestricted ? "license-pill-nc" : "")"
+                                                title="@L.Format("About_ClickToViewLicenseText", badgeLabel)"
+                                                @onclick="() => OpenLicenseViewerAsync(item.LicenseSpdxId, item.Name, item.ProjectUrl)">
+                                            @badgeLabel
+                                        </button>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                </div>
+
+                <footer class="about-notice-footer">
+                    <label class="dont-show-toggle">
+                        <input type="checkbox"
+                               checked="@DontShowAgain"
+                               @onchange="OnDontShowAgainInputChangedAsync" />
+                        <span>@L["About_DontShowAgainAtStartup"]</span>
+                    </label>
+
+                    <button type="button"
+                            class="md-btn @(IsLaunchPrompt ? "md-btn-filled" : "md-btn-tonal")"
+                            @onclick="CloseAsync">
+                        @if (IsLaunchPrompt)
+                        {
+                            <span class="material-symbols-rounded" aria-hidden="true">check</span>
+                            <span>@L["About_AcknowledgeButton"]</span>
+                        }
+                        else
+                        {
+                            <span>@L["Window_Close"]</span>
+                        }
+                    </button>
+                </footer>
+            }
+        </div>
+    </div>
+}
