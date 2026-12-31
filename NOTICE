@@ -1,0 +1,105 @@
+DentalAI — Panoramic FDI & Pathology Segmentation (UI & Inference Application)
+Copyright 2026 Mathieu A. Derbanne, DDS, MS, PhD
+
+This product includes software developed by Mathieu A. Derbanne, DDS, MS, PhD,
+licensed under the Apache License, Version 2.0 (see the accompanying LICENSE file).
+In accordance with Section 4(d) of the Apache License, Version 2.0, any
+redistribution or derivative work must retain the attribution notices in this
+NOTICE file.
+
+================================================================================
+CLINICAL & REGULATORY DISCLAIMER
+================================================================================
+
+DentalAI is an AI-assisted tool for informational and research purposes only.
+It is not a certified medical device (not CE-marked under EU MDR, not FDA
+cleared/approved) and must not be used for medical or dental diagnosis where
+prohibited by law. All findings must be independently verified by a licensed
+dental professional.
+
+================================================================================
+SCOPE OF APACHE 2.0 LICENSE & UPSTREAM ML MODEL RESTRICTIONS
+================================================================================
+
+The Apache License 2.0 applies to the DentalAI source code authored for this
+repository. Pre-trained neural network weights (.onnx) and external training
+frameworks carry their own separate license terms:
+
+1. DENTEX-Trained Model Weights — CC BY-NC-SA 4.0 (NON-COMMERCIAL)
+   Any bundled or synced ONNX model weights trained on the DENTEX dataset are
+   derived from data licensed under Creative Commons Attribution-NonCommercial-
+   ShareAlike 4.0 International (CC BY-NC-SA 4.0). Such weights are strictly
+   restricted to non-commercial research use and may NOT be redistributed or
+   deployed in a commercial product without retraining on commercially licensed
+   or proprietary clinical data (or obtaining a separate commercial license
+   from the DENTEX authors).
+
+2. Ultralytics YOLO11 — AGPL-3.0
+   FDI tooth segmentation and panoramic pathology segmentation models trained
+   using the Ultralytics YOLO11 framework are subject to the GNU Affero General
+   Public License v3.0 (AGPL-3.0), unless used under a commercial Ultralytics
+   Enterprise License.
+
+================================================================================
+SCIENTIFIC & DATASET ATTRIBUTIONS
+================================================================================
+
+- DENTEX Dataset & Benchmark (CC BY-NC-SA 4.0)
+  Dataset repository: https://huggingface.co/datasets/ibrahimhamamci/DENTEX
+  Citations:
+    * Hamamci, I. E., Er, S., Simsar, E., Yuksel, A. E., Gultekin, S.,
+      Ozdemir, S. D., Yang, K., Li, H. B., Pati, S., Stadlinger, B.,
+      Mehltretter, A., Rücker, M., Ozdemir, O. F., & Menze, B. (2023).
+      "DENTEX: An Abnormal Tooth Detection with Dental Enumeration and
+      Diagnosis Benchmark for Panoramic X-rays." MICCAI 2023 / arXiv:2305.19112.
+    * Hamamci, I. E., Er, S., Simsar, E., et al. (2023).
+      "Diffusion-based hierarchical multi-label object detection to analyze
+      panoramic dental x-rays." MICCAI 2023, pp. 389-399 (Springer).
+
+- DENTEX 2023 Challenge 1st-Place Two-Stage Strategy (sjtu-seiee-426)
+  Citation:
+    * He, L., Liu, Y., & Wang, L. (2023).
+      "Integrated Segmentation and Detection Models for Dentex Challenge 2023."
+      Shanghai Jiao Tong University, MICCAI 2023.
+  Contribution acknowledged: Inspired DentalAI's two-stage architecture
+  combining panoramic FDI tooth segmentation with high-resolution per-tooth
+  cropped pathology classification.
+
+================================================================================
+THIRD-PARTY OPEN-SOURCE SOFTWARE, LIBRARIES & ASSETS
+================================================================================
+
+This application incorporates or relies upon the following third-party
+components, each subject to its respective license:
+
+- .NET, ASP.NET Core Blazor, .NET MAUI & WinUI 3 (Microsoft Corporation)
+  License: MIT License
+  https://github.com/dotnet/runtime
+
+- ONNX Runtime Web (Microsoft Corporation)
+  License: MIT License
+  https://github.com/microsoft/onnxruntime
+
+- Ultralytics YOLO11 (Ultralytics Inc.)
+  License: AGPL-3.0 (or Ultralytics Enterprise License)
+  https://github.com/ultralytics/ultralytics
+
+- PyTorch & TorchVision (PyTorch Foundation / Linux Foundation)
+  License: BSD-3-Clause License
+  https://github.com/pytorch/pytorch
+
+- OpenCV (OpenCV Team)
+  License: Apache License 2.0
+  https://github.com/opencv/opencv
+
+- Bootstrap (The Bootstrap Authors)
+  License: MIT License
+  https://github.com/twbs/bootstrap
+
+- Roboto & Material Symbols Rounded (Google LLC)
+  License: Apache License 2.0
+  https://fonts.google.com/
+
+- xUnit.net (Outercurve Foundation / .NET Foundation — test project)
+  License: Apache License 2.0
+  https://github.com/xunit/xunit

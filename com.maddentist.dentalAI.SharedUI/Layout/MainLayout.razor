@@ -1,9 +1,12 @@
 @using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Components
+@using com.maddentist.dentalAI.SharedUI.Helpers
 @using com.maddentist.dentalAI.SharedUI.Models
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject IFullscreenService FullscreenService
 @inject IRadiographAnnotationStore AnnotationStore
+@inject IAppSettingsService AppSettings
 @inject ILocalizationService L
 @inject NavigationManager Navigation
 
@@ -52,6 +55,14 @@
                     aria-label="@(_isDarkTheme ? L["Theme_SwitchToLightTheme"] : L["Theme_SwitchToDarkTheme"])"
                     @onclick="ToggleTheme">
                 <span class="material-symbols-rounded">@(_isDarkTheme ? "light_mode" : "dark_mode")</span>
+            </button>
+
+            <button type="button"
+                    class="md-icon-btn"
+                    title="@L["About_OpenNoticeAndAttributions"]"
+                    aria-label="@L["About_OpenNoticeAndAttributions"]"
+                    @onclick="OpenAboutDialog">
+                <span class="material-symbols-rounded">info</span>
             </button>
 
             @if (FullscreenService.HasWindowControls)
@@ -175,6 +186,12 @@
             </div>
         </div>
     }
+
+    <AboutNoticeDialog IsOpen="_aboutDialogOpen"
+                       IsLaunchPrompt="_aboutDialogIsLaunchPrompt"
+                       DontShowAgain="_dontShowNoticeOnLaunch"
+                       DontShowAgainChanged="OnDontShowNoticeChangedAsync"
+                       OnClose="CloseAboutDialogAsync" />
 </div>
 
 @code {
@@ -186,6 +203,21 @@
 
     /// <summary>Controls visibility of the Pending Modifications modal review dialog.</summary>
     private bool _pendingDialogOpen;
+
+    /// <summary>Controls visibility of the Legal Notice, Authorship &amp; Attributions modal dialog.</summary>
+    private bool _aboutDialogOpen;
+
+    /// <summary>
+    /// <c>true</c> when the notice dialog was opened automatically at startup (requiring acknowledgement);
+    /// <c>false</c> when opened manually from the top-bar Info button.
+    /// </summary>
+    private bool _aboutDialogIsLaunchPrompt;
+
+    /// <summary>Persisted preference indicating whether to skip displaying the notice at startup.</summary>
+    private bool _dontShowNoticeOnLaunch;
+
+    /// <summary>Guards async callbacks against mutating state after layout disposal.</summary>
+    private bool _disposed;
 
     /// <summary>Cached list of studied radiographs that currently have saved pending modifications.</summary>
     private IReadOnlyList<RadiographRecordSummary> _pendingRecords = [];
@@ -204,7 +236,8 @@
 
     /// <summary>
     /// Initializes async host services once the DOM/JS runtime is ready: restores saved language,
-    /// attaches fullscreen listeners, and loads any pending modified studies for the top-bar badge.
+    /// attaches fullscreen listeners, loads any pending modified studies for the top-bar badge,
+    /// and displays the startup clinical/regulatory disclaimer unless previously dismissed.
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -213,7 +246,48 @@
             await L.InitializeAsync();
             await FullscreenService.InitializeAsync();
             await RefreshPendingRecordsAsync();
+
+            // Check whether the user has already acknowledged the current version of the startup notice.
+            var shouldShowNotice = await StartupNoticePreferences.ShouldShowOnLaunchAsync(AppSettings);
+            if (_disposed)
+            {
+                return;
+            }
+
+            _dontShowNoticeOnLaunch = !shouldShowNotice;
+            if (shouldShowNotice)
+            {
+                _aboutDialogIsLaunchPrompt = true;
+                _aboutDialogOpen = true;
+                await InvokeAsync(StateHasChanged);
+            }
         }
+    }
+
+    /// <summary>Opens the Legal Notice, Authorship &amp; Attributions dialog on demand from the top bar.</summary>
+    private void OpenAboutDialog()
+    {
+        _aboutDialogIsLaunchPrompt = false;
+        _aboutDialogOpen = true;
+    }
+
+    /// <summary>Persists changes to the "Don't show this warning again at startup" preference checkbox.</summary>
+    /// <param name="dontShowAgain"><c>true</c> to suppress automatic display on subsequent launches.</param>
+    private async Task OnDontShowNoticeChangedAsync(bool dontShowAgain)
+    {
+        _dontShowNoticeOnLaunch = dontShowAgain;
+        await StartupNoticePreferences.SaveDontShowAgainAsync(AppSettings, dontShowAgain);
+    }
+
+    /// <summary>
+    /// Closes the Legal Notice, Authorship &amp; Attributions dialog and ensures the current
+    /// "Don't show again" preference is saved to <see cref="IAppSettingsService"/>.
+    /// </summary>
+    private async Task CloseAboutDialogAsync()
+    {
+        await StartupNoticePreferences.SaveDontShowAgainAsync(AppSettings, _dontShowNoticeOnLaunch);
+        _aboutDialogOpen = false;
+        _aboutDialogIsLaunchPrompt = false;
     }
 
     /// <summary>Requests the host to toggle between windowed and fullscreen mode.</summary>
@@ -299,9 +373,10 @@
     /// <summary>Re-renders the layout shell when the active UI language changes.</summary>
     private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
 
-    /// <summary>Unsubscribes all layout-level service events.</summary>
+    /// <summary>Unsubscribes all layout-level service events and marks the layout disposed.</summary>
     public void Dispose()
     {
+        _disposed = true;
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;
         L.LanguageChanged -= OnLanguageChanged;
         AnnotationStore.StoreChanged -= OnAnnotationStoreChanged;
