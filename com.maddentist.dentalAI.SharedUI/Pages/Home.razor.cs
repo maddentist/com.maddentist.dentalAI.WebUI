@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Security.Cryptography;
+using com.maddentist.dentalAI.SharedUI.Components;
 using com.maddentist.dentalAI.SharedUI.Generated;
 using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
@@ -117,6 +118,36 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>Latest analysis and canvas snapshot passed to <c>ClinicalSummaryDialog</c> when opened.</summary>
         private ClinicalSummaryInput? _clinicalSummaryInput;
+
+        /// <summary>Controls visibility of the offline Radiograph PHI De-identification &amp; Review dialog.</summary>
+        private bool _phiDialogOpen;
+
+        /// <summary>Compact preview snapshot passed into <c>PhiDeidentificationDialog</c>.</summary>
+        private string? _phiPreviewDataUrl;
+
+        /// <summary>OCR-detected perimeter text regions discovered on the active radiograph.</summary>
+        private IReadOnlyList<PhiRegionBox> _phiDetectedRegions = [];
+
+        /// <summary>Embedded PNG/JPEG file metadata lines discovered on the active radiograph.</summary>
+        private IReadOnlyList<string> _phiMetadataEntries = [];
+
+        /// <summary>
+        /// Ephemeral patient information temporarily extracted from the active radiograph for
+        /// single-session Clinical Summary Report pre-fill (held strictly in RAM; never saved).
+        /// </summary>
+        private EphemeralPatientInfo? _ephemeralPatient;
+
+        /// <summary>True once the active radiograph has been redacted/cropped and stripped of metadata.</summary>
+        private bool _isDeidentified;
+
+        /// <summary>DTO matching a single OCR line returned by <c>phiDeidInterop.scanPerimeterText</c>.</summary>
+        private sealed record JsOcrLine(double X1, double Y1, double X2, double Y2, string Text, double Confidence);
+
+        /// <summary>DTO returned by <c>phiDeidInterop.scanPerimeterText</c>.</summary>
+        private sealed record JsPhiScanOutcome(bool Available, List<JsOcrLine>? Lines, string? Error);
+
+        /// <summary>DTO returned by <c>phiDeidInterop.applyDeidentificationToCanvas</c>.</summary>
+        private sealed record JsDeidApplyResult(int Width, int Height, string ContentHash);
 
         /// <summary>Localized progress message displayed inside the foreground Material 3 busy pill.</summary>
         private string? _busyMessage;
@@ -572,6 +603,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 if (_imageLoaded)
                 {
                     await RestoreSavedAnnotationsAsync(_currentImageHash);
+                    await ScanLoadedRadiographForPhiAsync(picked.Bytes, openIfDetected: true);
                 }
             }
             catch (Exception ex)
@@ -627,6 +659,22 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     _currentImageHash = dims.ContentHash;
                     _currentFileName = dims.FileName;
                     await RestoreSavedAnnotationsAsync(_currentImageHash);
+
+                    byte[]? headerBytes = null;
+                    try
+                    {
+                        var b64 = await JS.InvokeAsync<string?>("phiDeidInterop.readSelectedFileHeaderBase64", _fileInput);
+                        if (!string.IsNullOrWhiteSpace(b64))
+                        {
+                            headerBytes = Convert.FromBase64String(b64);
+                        }
+                    }
+                    catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
+                    {
+                        headerBytes = null;
+                    }
+
+                    await ScanLoadedRadiographForPhiAsync(headerBytes, openIfDetected: true);
                 }
             }
             catch (Exception ex)
@@ -655,6 +703,12 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _resultsByFdi = [];
             _filter = ToothFilter.All;
             _selectedFdi = null;
+            _ephemeralPatient = null;
+            _isDeidentified = false;
+            _phiDialogOpen = false;
+            _phiPreviewDataUrl = null;
+            _phiDetectedRegions = [];
+            _phiMetadataEntries = [];
         }
 
         /// <summary>Clears in-progress contour drawing flags without awaiting JS disposal.</summary>
@@ -1082,7 +1136,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>Toggles the unified Share rolldown menu and computes its viewport-clamped screen coordinates.</summary>
         private async Task ToggleShareMenuAsync()
         {
-            if (_results.Count == 0 || _busy)
+            if ((_results.Count == 0 && !_imageLoaded) || _busy)
             {
                 _shareMenuOpen = false;
                 return;
@@ -1197,6 +1251,233 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>Closes the Printable / PDF Clinical Summary Sheet dialog.</summary>
         private void CloseClinicalSummaryDialog() => _clinicalSummaryOpen = false;
+
+        /// <summary>
+        /// Runs 100% offline PHI detection on the loaded radiograph: inspects PNG/JPEG embedded text
+        /// metadata in pure C# and scans outer perimeter strips via vendored Tesseract.js (EN+FR).
+        /// Opens <c>PhiDeidentificationDialog</c> automatically whenever burned-in text or metadata is found.
+        /// </summary>
+        /// <param name="rawHeaderBytes">Optional raw bytes (full file or 128 KB header) for metadata inspection.</param>
+        /// <param name="openIfDetected">When <c>true</c>, opens the review modal automatically if any PHI/text is found.</param>
+        private async Task ScanLoadedRadiographForPhiAsync(byte[]? rawHeaderBytes, bool openIfDetected)
+        {
+            if (_disposed || !_imageLoaded)
+            {
+                return;
+            }
+
+            // Step 1: Parse embedded PNG/JPEG text metadata in pure C#.
+            var metadataLines = rawHeaderBytes is { Length: > 0 }
+                ? RadiographPhiDetector.ExtractEmbeddedTextMetadata(rawHeaderBytes)
+                : [];
+            _phiMetadataEntries = metadataLines;
+
+            // Step 2: Run offline perimeter OCR via vendored Tesseract.js (non-fatal if unavailable).
+            await UpdateProgressAsync(L["Progress_ScanningPatientInfo"]);
+            var regions = new List<PhiRegionBox>();
+            try
+            {
+                var ocrOutcome = await JS.InvokeAsync<JsPhiScanOutcome?>("phiDeidInterop.scanPerimeterText", _canvas);
+                if (ocrOutcome?.Lines is { Count: > 0 })
+                {
+                    var idx = 0;
+                    foreach (var line in ocrOutcome.Lines)
+                    {
+                        var bw = Math.Abs(line.X2 - line.X1);
+                        var bh = Math.Abs(line.Y2 - line.Y1);
+                        if (!RadiographPhiDetector.IsPlausibleBurnedInText(
+                            line.Text, line.Confidence, bw, bh, _imageWidth, _imageHeight))
+                        {
+                            continue;
+                        }
+
+                        idx++;
+                        var kind = RadiographPhiDetector.ClassifyOcrLine(line.Text);
+                        regions.Add(new PhiRegionBox(
+                            Id: $"ocr-{idx}",
+                            X1: line.X1,
+                            Y1: line.Y1,
+                            X2: line.X2,
+                            Y2: line.Y2,
+                            Text: line.Text,
+                            Confidence: line.Confidence,
+                            Kind: kind,
+                            IsSelected: true,
+                            IsManual: false));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                // Graceful fallback: metadata check & manual redaction remain available even if OCR fails.
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            _phiDetectedRegions = regions;
+
+            // Step 3: Temporarily parse family name, first name, DOB, and ID (held in RAM only).
+            var parsed = RadiographPhiDetector.ParsePatientInfo(
+                regions.Select(r => r.Text),
+                metadataLines);
+            _ephemeralPatient = parsed.HasAnyField ? parsed : null;
+
+            // Step 4: Automatically present the Review & Redact modal when text overlays or metadata exist.
+            if (openIfDetected && (regions.Count > 0 || metadataLines.Count > 0))
+            {
+                await PrepareAndOpenPhiDialogAsync();
+            }
+        }
+
+        /// <summary>Opens the Radiograph De-identification &amp; Patient Info Review modal manually from the toolbar.</summary>
+        private async Task OpenPhiDeidentificationDialogAsync()
+        {
+            if (!_imageLoaded || _busy || _disposed)
+            {
+                return;
+            }
+
+            await PrepareAndOpenPhiDialogAsync();
+        }
+
+        /// <summary>Captures a preview snapshot of the active radiograph canvas and displays <c>PhiDeidentificationDialog</c>.</summary>
+        private async Task PrepareAndOpenPhiDialogAsync()
+        {
+            try
+            {
+                _phiPreviewDataUrl = await JS.InvokeAsync<string?>(
+                    "appInterop.captureCanvasDataUrl",
+                    _canvas,
+                    1400,
+                    0.90);
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                _phiPreviewDataUrl = null;
+            }
+
+            if (!_disposed && !string.IsNullOrWhiteSpace(_phiPreviewDataUrl))
+            {
+                _phiDialogOpen = true;
+            }
+        }
+
+        /// <summary>
+        /// Permanently applies the clinician's confirmed redaction boxes / margin crop onto the active
+        /// radiograph canvas (stripping all file metadata), updates the working image hash/dimensions,
+        /// and stores any kept patient details strictly in RAM for the Clinical Summary Report.
+        /// </summary>
+        /// <param name="decision">Confirmed de-identification parameters from <c>PhiDeidentificationDialog</c>.</param>
+        private async Task OnPhiDeidentificationAppliedAsync(PhiDeidentificationDecision decision)
+        {
+            _phiDialogOpen = false;
+            _ephemeralPatient = decision.TemporaryPatient;
+
+            if (_disposed || !_imageLoaded)
+            {
+                return;
+            }
+
+            var boxesPayload = decision.SelectedBoxes
+                .Select(b => new { x1 = b.X1, y1 = b.Y1, x2 = b.X2, y2 = b.Y2 })
+                .ToArray();
+            object? cropPayload = decision.Mode == DeidentificationMode.CropMargins && decision.CropBounds is { } cb
+                ? new { left = cb.Left, top = cb.Top, right = cb.Right, bottom = cb.Bottom }
+                : null;
+
+            try
+            {
+                var updated = await JS.InvokeAsync<JsDeidApplyResult>(
+                    "phiDeidInterop.applyDeidentificationToCanvas",
+                    _canvas,
+                    boxesPayload,
+                    cropPayload);
+
+                if (_disposed || updated is null)
+                {
+                    return;
+                }
+
+                var dimensionsChanged = updated.Width != _imageWidth || updated.Height != _imageHeight;
+                _imageWidth = updated.Width;
+                _imageHeight = updated.Height;
+                _currentImageHash = updated.ContentHash;
+                _isDeidentified = true;
+                _phiDetectedRegions = [];
+                _phiMetadataEntries = [];
+
+                // If outer margins were cropped after an earlier analysis, clear stale pre-crop contours so coordinates stay aligned.
+                if (dimensionsChanged && _results.Count > 0)
+                {
+                    _isEditMode = false;
+                    _originalResults = [];
+                    _originalResultsByFdi = [];
+                    _results = [];
+                    _resultsByFdi = [];
+                    _selectedFdi = null;
+                }
+
+                await RestoreSavedAnnotationsAsync(_currentImageHash);
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                _errorMessage = ex.Message;
+            }
+        }
+
+        /// <summary>Closes <c>PhiDeidentificationDialog</c> without modifying pixels while preserving any chosen ephemeral patient info.</summary>
+        /// <param name="temporaryPatient">Optional ephemeral patient details kept for this session's report.</param>
+        private void OnPhiDeidentificationSkipped(EphemeralPatientInfo? temporaryPatient)
+        {
+            _phiDialogOpen = false;
+            _ephemeralPatient = temporaryPatient;
+        }
+
+        /// <summary>
+        /// Exports the active radiograph canvas as a clean, metadata-free PNG with an anonymized
+        /// filename (<c>opg_deidentified_&lt;hash&gt;.png</c>) suitable for AI training datasets.
+        /// </summary>
+        private async Task ExportDeidentifiedPngAsync()
+        {
+            _shareMenuOpen = false;
+            if (!_imageLoaded || _disposed)
+            {
+                return;
+            }
+
+            _errorMessage = null;
+            var fileName = RadiographPhiDetector.BuildDeidentifiedFileName(_currentImageHash);
+            try
+            {
+                var caps = await ShareExportService.GetCapabilitiesAsync();
+                if (caps.CanSaveToFile)
+                {
+                    var pngBase64 = await JS.InvokeAsync<string?>("phiDeidInterop.exportCleanPng", _canvas, fileName, false);
+                    if (string.IsNullOrWhiteSpace(pngBase64))
+                    {
+                        return;
+                    }
+
+                    var pngBytes = Convert.FromBase64String(pngBase64);
+                    var saveResult = await ShareExportService.SavePngBytesAsync(pngBytes, fileName);
+                    if (!saveResult.Succeeded && !saveResult.Cancelled && !string.IsNullOrWhiteSpace(saveResult.Detail))
+                    {
+                        _errorMessage = saveResult.Detail;
+                    }
+                }
+                else
+                {
+                    await JS.InvokeAsync<string?>("phiDeidInterop.exportCleanPng", _canvas, fileName, true);
+                }
+            }
+            catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
+            {
+                _errorMessage = ex.Message;
+            }
+        }
 
         /// <summary>Unsubscribes service events, suppresses finalization, and cleans up any active JS drawing session.</summary>
         public async ValueTask DisposeAsync()

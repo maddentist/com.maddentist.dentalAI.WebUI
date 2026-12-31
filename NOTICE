@@ -80,6 +80,10 @@ components, each subject to its respective license:
   License: MIT License
   https://github.com/microsoft/onnxruntime
 
+- Tesseract.js & tesseract.js-core (Tesseract.js Contributors — bundled locally in SharedUI/wwwroot/lib/tesseract/)
+  License: Apache License 2.0
+  https://github.com/naptha/tesseract.js
+
 - Ultralytics YOLO11 (Ultralytics Inc.)
   License: AGPL-3.0 (or Ultralytics Enterprise License)
   https://github.com/ultralytics/ultralytics

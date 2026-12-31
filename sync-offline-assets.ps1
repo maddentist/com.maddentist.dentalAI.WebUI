@@ -147,9 +147,11 @@ $effectiveCooldownHours = if ($CooldownHours -ge 0) { $CooldownHours } elseif ($
 $sharedLibRoot = Join-Path $repoRoot "com.maddentist.dentalAI.SharedUI\wwwroot\lib"
 $ortDir = Join-Path $sharedLibRoot "onnxruntime-web"
 $fontsDir = Join-Path $sharedLibRoot "fonts"
+$tesseractDir = Join-Path $sharedLibRoot "tesseract"
 $ortManifestPath = Join-Path $ortDir "manifest.json"
 $fontsManifestPath = Join-Path $fontsDir "manifest.json"
 $fontsCssPath = Join-Path $fontsDir "fonts.css"
+$tesseractManifestPath = Join-Path $tesseractDir "manifest.json"
 $stampPath = Join-Path $repoRoot "com.maddentist.dentalAI.SharedUI\obj\offline-assets-sync.stamp.json"
 
 $ortPackage = [string]$cfg.onnxRuntimeWeb.packageName
@@ -163,6 +165,16 @@ $ortEntryScript = if ($null -ne $cfg.onnxRuntimeWeb.PSObject.Properties['entrySc
 $robotoWeights = @($cfg.fonts.robotoWeights | ForEach-Object { [int]$_ })
 $iconNames = @($cfg.fonts.materialSymbolIcons | ForEach-Object { [string]$_ })
 
+# Tesseract.js offline OCR configuration (optional in older manifests; enabled in current manifest).
+$hasTesseractCfg = $null -ne $cfg.PSObject.Properties['tesseract']
+$tessPackage = if ($hasTesseractCfg) { [string]$cfg.tesseract.packageName } else { "tesseract.js" }
+$tessCorePackage = if ($hasTesseractCfg) { [string]$cfg.tesseract.corePackageName } else { "tesseract.js-core" }
+$tessDistTag = if ($hasTesseractCfg) { [string]$cfg.tesseract.distTag } else { "latest" }
+$tessLangPrefix = if ($hasTesseractCfg) { [string]$cfg.tesseract.langPackagePrefix } else { "@tesseract.js-data/" }
+$tessLangFolder = if ($hasTesseractCfg) { [string]$cfg.tesseract.langDataFolder } else { "4.0.0" }
+$tessLanguages = if ($hasTesseractCfg) { @($cfg.tesseract.languages | ForEach-Object { [string]$_ }) } else { @("eng", "fra") }
+$tessConfigFingerprint = Get-Sha256Hex -Text ("$tessPackage|$tessCorePackage|$tessLangPrefix|$tessLangFolder|" + ($tessLanguages -join ","))
+
 # Verify icons are sorted strictly alphabetically (Google Fonts icon_names API requirement).
 $sortedIcons = @($iconNames | Sort-Object)
 if (($iconNames -join ",") -ne ($sortedIcons -join ",")) {
@@ -175,6 +187,29 @@ $fontsFingerprint = Get-Sha256Hex -Text (($robotoWeights -join ";") + "|" + ($ic
 $ortLocalReady = (Test-Path -LiteralPath (Join-Path $ortDir "ort.webgpu.min.js")) -and
                  (Test-Path -LiteralPath $ortManifestPath)
 $fontsLocalReady = (Test-Path -LiteralPath $fontsCssPath) -and (Test-Path -LiteralPath $fontsManifestPath)
+$tessLocalReady = (-not $hasTesseractCfg) -or (
+    (Test-Path -LiteralPath (Join-Path $tesseractDir "tesseract.min.js")) -and
+    (Test-Path -LiteralPath (Join-Path $tesseractDir "worker.min.js")) -and
+    (Test-Path -LiteralPath $tesseractManifestPath) -and
+    (@($tessLanguages | Where-Object { -not (Test-Path -LiteralPath (Join-Path $tesseractDir "$_.traineddata.gz")) }).Count -eq 0)
+)
+
+$tessFingerprintMatches = -not $hasTesseractCfg
+$currentTessVersion = ""
+if ($hasTesseractCfg -and $tessLocalReady) {
+    try {
+        $tm = Read-Utf8Json -Path $tesseractManifestPath
+        if ($null -ne $tm.PSObject.Properties['fingerprint'] -and [string]$tm.fingerprint -eq $tessConfigFingerprint) {
+            $tessFingerprintMatches = $true
+        }
+        if ($null -ne $tm.PSObject.Properties['version']) {
+            $currentTessVersion = [string]$tm.version
+        }
+    }
+    catch {
+        $tessFingerprintMatches = $false
+    }
+}
 
 $fontsFingerprintMatches = $false
 if ($fontsLocalReady) {
@@ -205,14 +240,15 @@ if ($ortLocalReady) {
 # ---------------------------------------------------------------------------
 # Step 2: Fast-Path Cooldown Check (Zero Network Latency During Normal F5 Builds)
 # ---------------------------------------------------------------------------
-if (-not $Force -and -not $CheckOnly -and $ortLocalReady -and $fontsLocalReady -and $fontsFingerprintMatches -and (Test-Path -LiteralPath $stampPath)) {
+if (-not $Force -and -not $CheckOnly -and $ortLocalReady -and $fontsLocalReady -and $fontsFingerprintMatches -and $tessLocalReady -and $tessFingerprintMatches -and (Test-Path -LiteralPath $stampPath)) {
     try {
         $stamp = Read-Utf8Json -Path $stampPath
         if ($null -ne $stamp.PSObject.Properties['checkedAtUtc']) {
             $lastChecked = [DateTimeOffset]::Parse([string]$stamp.checkedAtUtc)
             $elapsedHours = ([DateTimeOffset]::UtcNow - $lastChecked).TotalHours
             if ($elapsedHours -lt $effectiveCooldownHours) {
-                Write-SyncInfo "Using cached offline assets (onnxruntime-web v$currentOrtVersion, $($iconNames.Count) icons; next update check in $([Math]::Round($effectiveCooldownHours - $elapsedHours, 1))h)."
+                $tessLabel = if ($hasTesseractCfg) { ", tesseract.js v$currentTessVersion ($($tessLanguages -join '+'))" } else { "" }
+                Write-SyncInfo "Using cached offline assets (onnxruntime-web v$currentOrtVersion$tessLabel, $($iconNames.Count) icons; next update check in $([Math]::Round($effectiveCooldownHours - $elapsedHours, 1))h)."
                 exit 0
             }
         }
@@ -459,12 +495,149 @@ $localIconsCss
 }
 
 # ---------------------------------------------------------------------------
+# Step 4.5: Sync Offline Tesseract.js OCR Runtime + Core WASM + EN/FR Traineddata
+# ---------------------------------------------------------------------------
+if ($hasTesseractCfg) {
+    try {
+        $tessMeta = Invoke-RestMethod -Uri "https://registry.npmjs.org/$tessPackage/$tessDistTag" -Method Get -TimeoutSec 20 -Headers @{ "Accept" = "application/json" }
+        $latestTessVersion = [string]$tessMeta.version
+
+        if ($CheckOnly) {
+            if ($currentTessVersion -eq $latestTessVersion -and $tessLocalReady) {
+                Write-SyncInfo "Tesseract.js is up to date (v$currentTessVersion)."
+            }
+            else {
+                $installedTess = if ([string]::IsNullOrWhiteSpace($currentTessVersion)) { "none" } else { "v$currentTessVersion" }
+                Write-SyncInfo "Tesseract.js update available: installed=$installedTess -> latest=v$latestTessVersion"
+            }
+        }
+        elseif ($Force -or -not $tessLocalReady -or -not $tessFingerprintMatches -or $currentTessVersion -ne $latestTessVersion) {
+            Write-SyncInfo "Downloading $tessPackage v$latestTessVersion, $tessCorePackage, and language data ($($tessLanguages -join ', '))..."
+            $tessTemp = Join-Path ([System.IO.Path]::GetTempPath()) ("dentalai-tess-" + [Guid]::NewGuid().ToString("N"))
+            New-Item -ItemType Directory -Path $tessTemp -Force | Out-Null
+
+            # Helper to download, SHA-512 verify, and extract a single npm tarball.
+            $fetchNpmTarball = {
+                param([object]$Meta, [string]$SubDirName)
+                $tgz = Join-Path $tessTemp "$SubDirName.tgz"
+                Invoke-WebRequest -Uri ([string]$Meta.dist.tarball) -OutFile $tgz -TimeoutSec 60 -UseBasicParsing
+                $integrity = if ($null -ne $Meta.dist.PSObject.Properties['integrity']) { [string]$Meta.dist.integrity } else { "" }
+                if ($integrity.StartsWith("sha512-", [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $expectedH = $integrity.Substring(7)
+                    $actualH = Get-FileSha512Base64 -FilePath $tgz
+                    if ($actualH -ne $expectedH) {
+                        throw "SHA-512 integrity mismatch for $($Meta.name) v$($Meta.version)!"
+                    }
+                }
+                $dest = Join-Path $tessTemp $SubDirName
+                New-Item -ItemType Directory -Path $dest -Force | Out-Null
+                & tar -xzf $tgz -C $dest
+                if ($LASTEXITCODE -ne 0) {
+                    throw "tar extraction failed for $($Meta.name) (exit code $LASTEXITCODE)."
+                }
+                return (Join-Path $dest "package")
+            }
+
+            try {
+                # 1. tesseract.js main script + browser web worker.
+                $tessPkgRoot = & $fetchNpmTarball $tessMeta "tesseract-js"
+                $tessMinSrc = Join-Path $tessPkgRoot "dist\tesseract.min.js"
+                $tessWorkerSrc = Join-Path $tessPkgRoot "dist\worker.min.js"
+                if (-not (Test-Path -LiteralPath $tessMinSrc) -or -not (Test-Path -LiteralPath $tessWorkerSrc)) {
+                    throw "Extracted $tessPackage is missing dist/tesseract.min.js or dist/worker.min.js."
+                }
+
+                # 2. tesseract.js-core WASM engine (SIMD + LSTM variants for fast offline browser/WebView2 OCR).
+                $coreMeta = Invoke-RestMethod -Uri "https://registry.npmjs.org/$tessCorePackage/$tessDistTag" -Method Get -TimeoutSec 20 -Headers @{ "Accept" = "application/json" }
+                $coreVersion = [string]$coreMeta.version
+                $corePkgRoot = & $fetchNpmTarball $coreMeta "tesseract-core"
+
+                New-Item -ItemType Directory -Path $tesseractDir -Force | Out-Null
+                Get-ChildItem -LiteralPath $tesseractDir -File | Remove-Item -Force
+
+                $tessFiles = New-Object System.Collections.Generic.List[string]
+                Copy-Item -LiteralPath $tessMinSrc -Destination (Join-Path $tesseractDir "tesseract.min.js") -Force
+                $tessFiles.Add("tesseract.min.js")
+                Copy-Item -LiteralPath $tessWorkerSrc -Destination (Join-Path $tesseractDir "worker.min.js") -Force
+                $tessFiles.Add("worker.min.js")
+
+                $tessLicense = Join-Path $tessPkgRoot "LICENSE"
+                if (Test-Path -LiteralPath $tessLicense) {
+                    Copy-Item -LiteralPath $tessLicense -Destination (Join-Path $tesseractDir "LICENSE") -Force
+                }
+
+                # Bundle strictly the SIMD+LSTM WASM core pair (DentalAI already requires WASM SIMD
+                # and initializes Tesseract in LSTM-only OEM=1 mode, saving ~22 MB of unused core variants).
+                foreach ($coreFile in @(
+                    "tesseract-core-simd-lstm.wasm.js",
+                    "tesseract-core-simd-lstm.wasm"
+                )) {
+                    $srcCore = Join-Path $corePkgRoot $coreFile
+                    if (-not (Test-Path -LiteralPath $srcCore)) {
+                        throw "Extracted $tessCorePackage is missing required core file: $coreFile"
+                    }
+                    Copy-Item -LiteralPath $srcCore -Destination (Join-Path $tesseractDir $coreFile) -Force
+                    $tessFiles.Add($coreFile)
+                }
+
+                # 3. Language traineddata.gz files (EN + FR) from official @tesseract.js-data/* npm packages.
+                foreach ($lang in $tessLanguages) {
+                    $langPkgName = "$tessLangPrefix$lang"
+                    $langMeta = Invoke-RestMethod -Uri "https://registry.npmjs.org/$langPkgName/latest" -Method Get -TimeoutSec 20 -Headers @{ "Accept" = "application/json" }
+                    $langPkgRoot = & $fetchNpmTarball $langMeta "lang-$lang"
+                    $trainedSrc = Join-Path $langPkgRoot (Join-Path $tessLangFolder "$lang.traineddata.gz")
+                    if (-not (Test-Path -LiteralPath $trainedSrc)) {
+                        throw "Extracted $langPkgName is missing $tessLangFolder/$lang.traineddata.gz."
+                    }
+                    Copy-Item -LiteralPath $trainedSrc -Destination (Join-Path $tesseractDir "$lang.traineddata.gz") -Force
+                    $tessFiles.Add("$lang.traineddata.gz")
+                }
+
+                $tessManifest = [ordered]@{
+                    package     = $tessPackage
+                    version     = $latestTessVersion
+                    corePackage = $tessCorePackage
+                    coreVersion = $coreVersion
+                    languages   = $tessLanguages
+                    fingerprint = $tessConfigFingerprint
+                    syncedAtUtc = [DateTimeOffset]::UtcNow.ToString("O")
+                    files       = @($tessFiles | Sort-Object)
+                } | ConvertTo-Json -Depth 4
+                Write-Utf8Atomic -Path $tesseractManifestPath -Content $tessManifest
+
+                $tessLocalReady = $true
+                $currentTessVersion = $latestTessVersion
+                Write-SyncInfo "Vendored $tessPackage v$latestTessVersion + $tessCorePackage v$coreVersion + $($tessLanguages -join '+') ($($tessFiles.Count) files)."
+            }
+            finally {
+                if (Test-Path -LiteralPath $tessTemp) {
+                    Remove-Item -LiteralPath $tessTemp -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+        else {
+            Write-SyncInfo "Vendored $tessPackage v$currentTessVersion ($($tessLanguages -join '+')) is already up to date."
+        }
+    }
+    catch {
+        $anyFailure = $true
+        if ($tessLocalReady -and -not $Strict) {
+            Write-SyncWarn "Could not check/update $tessPackage online ($($_.Exception.Message)). Continuing with local vendored v$currentTessVersion."
+        }
+        else {
+            throw "Failed to sync $tessPackage and no local offline copy is available: $($_.Exception.Message)"
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
 # Step 5: Persist Cooldown Stamp When Online Check Succeeded
 # ---------------------------------------------------------------------------
 if (-not $CheckOnly -and -not $anyFailure) {
     $stampJson = [ordered]@{
         checkedAtUtc   = [DateTimeOffset]::UtcNow.ToString("O")
         onnxRuntimeWeb = $currentOrtVersion
+        tesseract      = $currentTessVersion
         fontsHash      = $fontsFingerprint
     } | ConvertTo-Json -Depth 3
     Write-Utf8Atomic -Path $stampPath -Content $stampJson

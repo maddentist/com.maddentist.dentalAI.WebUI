@@ -1265,6 +1265,106 @@
     <value>Prefer 100% offline desktop use?</value>
   </data>
 
+  <!-- Offline Radiograph PHI Detection & De-identification -->
+  <data name="About_DepTesseractDesc" xml:space="preserve">
+    <value>Offline WebAssembly OCR engine (EN/FR) for local panoramic X-ray PHI detection &amp; de-identification</value>
+  </data>
+  <data name="Progress_ScanningPatientInfo" xml:space="preserve">
+    <value>Checking radiograph borders for patient information (offline)...</value>
+  </data>
+  <data name="PhiDeid_ToolbarButton" xml:space="preserve">
+    <value>De-identify</value>
+  </data>
+  <data name="PhiDeid_ToolbarButtonTooltip" xml:space="preserve">
+    <value>Inspect, redact, or crop burned-in patient information from this radiograph</value>
+  </data>
+  <data name="PhiDeid_DeidentifiedBadge" xml:space="preserve">
+    <value>De-identified</value>
+  </data>
+  <data name="PhiDeid_DialogTitle" xml:space="preserve">
+    <value>De-identify Radiograph &amp; Patient Info</value>
+  </data>
+  <data name="PhiDeid_DialogSubtitle" xml:space="preserve">
+    <value>Review detected text overlays, keep patient info temporarily for this session's report, and scrub the image for safe AI training.</value>
+  </data>
+  <data name="PhiDeid_AutoDetectedBanner" xml:space="preserve">
+    <value>Detected {0} burned-in text region(s) on this radiograph. Review and redact or crop them before analysis or training export.</value>
+    <comment>{0} = number of detected text regions</comment>
+  </data>
+  <data name="PhiDeid_MetadataDetectedBanner" xml:space="preserve">
+    <value>Embedded file metadata ({0} entries) was detected and will be stripped automatically on apply.</value>
+    <comment>{0} = number of embedded PNG/JPEG text metadata entries</comment>
+  </data>
+  <data name="PhiDeid_NoTextDetectedHint" xml:space="preserve">
+    <value>No burned-in border text was automatically detected. You can still drag on the radiograph to draw manual redaction boxes or strip file metadata.</value>
+  </data>
+  <data name="PhiDeid_PreviewDrawHint" xml:space="preserve">
+    <value>Click any box to toggle it on/off, or drag on the radiograph to draw additional redaction boxes.</value>
+  </data>
+  <data name="PhiDeid_ModeSectionTitle" xml:space="preserve">
+    <value>Removal method</value>
+  </data>
+  <data name="PhiDeid_ModeRedact" xml:space="preserve">
+    <value>Redact (black boxes)</value>
+  </data>
+  <data name="PhiDeid_ModeRedactHint" xml:space="preserve">
+    <value>Paints solid black over selected regions while keeping exact original pixel dimensions.</value>
+  </data>
+  <data name="PhiDeid_ModeCrop" xml:space="preserve">
+    <value>Crop outer margins</value>
+  </data>
+  <data name="PhiDeid_ModeCropHint" xml:space="preserve">
+    <value>Trims clean outer border strips ({0}×{1} px) without cutting into the dental arch.</value>
+    <comment>{0} = resulting cropped width in px, {1} = resulting cropped height in px</comment>
+  </data>
+  <data name="PhiDeid_ModeCropUnavailable" xml:space="preserve">
+    <value>Unavailable because one or more selected boxes extend too far into the central radiograph. Use black-box redaction instead.</value>
+  </data>
+  <data name="PhiDeid_UndoManualBox" xml:space="preserve">
+    <value>Undo manual box</value>
+  </data>
+  <data name="PhiDeid_SelectAllBoxes" xml:space="preserve">
+    <value>Select all</value>
+  </data>
+  <data name="PhiDeid_ClearSelection" xml:space="preserve">
+    <value>Unselect all</value>
+  </data>
+  <data name="PhiDeid_DetectedRegionsTitle" xml:space="preserve">
+    <value>Detected &amp; manual regions ({0} selected)</value>
+    <comment>{0} = count of selected redaction regions</comment>
+  </data>
+  <data name="PhiDeid_ManualBoxLabel" xml:space="preserve">
+    <value>Manual redaction box</value>
+  </data>
+  <data name="PhiDeid_PatientInfoTitle" xml:space="preserve">
+    <value>Temporary patient info (Report only)</value>
+  </data>
+  <data name="PhiDeid_PatientInfoMemoryNote" xml:space="preserve">
+    <value>Held in memory only for this session's Clinical Summary Report — never saved to disk or exported with the image.</value>
+  </data>
+  <data name="PhiDeid_KeepForReportCheckbox" xml:space="preserve">
+    <value>Pre-fill Clinical Summary Report with these details for this session</value>
+  </data>
+  <data name="PhiDeid_SkipButton" xml:space="preserve">
+    <value>Keep original</value>
+  </data>
+  <data name="PhiDeid_ApplyButton" xml:space="preserve">
+    <value>Apply de-identification</value>
+  </data>
+  <data name="PhiDeid_Applying" xml:space="preserve">
+    <value>Applying...</value>
+  </data>
+  <data name="ShareMenu_ExportDeidPngTitle" xml:space="preserve">
+    <value>Export De-identified X-ray (PNG)</value>
+  </data>
+  <data name="ShareMenu_ExportDeidPngDesc" xml:space="preserve">
+    <value>Save metadata-free, scrubbed PNG with neutral filename for AI training</value>
+  </data>
+  <data name="PhiDeid_ExportPngSuccess" xml:space="preserve">
+    <value>Saved de-identified PNG: {0}</value>
+    <comment>{0} = saved filename or destination path</comment>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

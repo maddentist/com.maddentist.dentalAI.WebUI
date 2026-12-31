@@ -1,0 +1,429 @@
+/* Material 3 Modal Dialog for Offline Radiograph PHI Review, Redaction & Margin Cropping */
+.phi-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1085;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background-color: rgba(10, 16, 16, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.phi-dialog {
+    width: min(1040px, 100%);
+    max-height: min(92vh, 880px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: var(--md-dialog-shadow);
+}
+
+.phi-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+.phi-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.phi-title-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.phi-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.phi-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.phi-alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.phi-alert-banner.is-warn {
+    background-color: var(--md-path-caries-container);
+    color: var(--md-path-on-caries-container);
+    border: 1px solid color-mix(in srgb, var(--md-path-caries) 55%, transparent);
+}
+
+.phi-alert-banner.is-info {
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.phi-alert-banner .material-symbols-rounded {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.phi-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.95fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.phi-preview-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.phi-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.phi-preview-hint {
+    font-size: 0.75rem;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-preview-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.phi-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.phi-chip-btn:hover {
+    border-color: var(--md-sys-color-primary);
+}
+
+.phi-chip-btn .material-symbols-rounded {
+    font-size: 14px;
+}
+
+.phi-stage-frame {
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: #000000;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.phi-stage-inner {
+    position: relative;
+    width: 100%;
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+}
+
+.phi-preview-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+}
+
+.phi-overlay-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.phi-crop-shade {
+    fill: rgba(0, 0, 0, 0.72);
+    pointer-events: none;
+}
+
+.phi-crop-guide {
+    fill: none;
+    stroke: #4dd0e1;
+    stroke-width: 4;
+    stroke-dasharray: 14 8;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.phi-box {
+    cursor: pointer;
+    vector-effect: non-scaling-stroke;
+}
+
+.phi-box.is-selected {
+    fill: rgba(0, 0, 0, 0.78);
+    stroke: #ffb74d;
+    stroke-width: 2.2;
+}
+
+.phi-box.is-selected.is-phi {
+    fill: rgba(0, 0, 0, 0.86);
+    stroke: #ff5252;
+    stroke-width: 2.6;
+}
+
+.phi-box.is-unselected {
+    fill: rgba(255, 255, 255, 0.08);
+    stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+}
+
+.phi-box.is-draft {
+    fill: rgba(255, 82, 82, 0.25);
+    stroke: #ff5252;
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+    pointer-events: none;
+}
+
+.phi-region-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.phi-section-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-region-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 112px;
+    overflow-y: auto;
+}
+
+.phi-region-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+
+.phi-region-chip.is-selected {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: var(--md-sys-color-primary);
+    font-weight: 600;
+}
+
+.phi-region-chip.is-selected.is-phi {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+    border-color: var(--md-sys-color-error);
+}
+
+.phi-region-chip .material-symbols-rounded {
+    font-size: 14px;
+}
+
+.phi-controls-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.phi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 12px 14px;
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.phi-card-title {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+}
+
+.phi-radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    cursor: pointer;
+}
+
+.phi-radio-option.is-active {
+    border-color: var(--md-sys-color-primary);
+    background-color: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface-container));
+}
+
+.phi-radio-option.is-disabled {
+    opacity: 0.56;
+    cursor: not-allowed;
+}
+
+.phi-radio-option input {
+    margin-top: 3px;
+}
+
+.phi-radio-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-radio-meta strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    color: var(--md-sys-color-on-surface);
+}
+
+.phi-inline-icon {
+    font-size: 16px;
+}
+
+.phi-memory-note {
+    margin: 0;
+    font-size: 0.73rem;
+    line-height: 1.4;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+}
+
+.phi-patient-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.phi-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.71rem;
+    font-weight: 500;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.phi-field input {
+    height: 32px;
+    padding: 0 9px;
+    border-radius: var(--md-sys-shape-corner-small);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: 0.78rem;
+    min-width: 0;
+}
+
+.phi-field input:disabled {
+    opacity: 0.52;
+}
+
+.phi-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container);
+    flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+    .phi-workspace {
+        grid-template-columns: 1fr;
+    }
+}

@@ -365,3 +365,4 @@ FodyWeavers.xsd
 # Build-time vendored offline runtime assets (auto-populated by sync-offline-assets.ps1 from offline-assets.json)
 com.maddentist.dentalAI.SharedUI/wwwroot/lib/onnxruntime-web/
 com.maddentist.dentalAI.SharedUI/wwwroot/lib/fonts/
+com.maddentist.dentalAI.SharedUI/wwwroot/lib/tesseract/

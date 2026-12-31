@@ -21,6 +21,13 @@ public partial class ClinicalSummaryDialog
     [Parameter]
     public ClinicalSummaryInput? SummaryInput { get; set; }
 
+    /// <summary>
+    /// Optional ephemeral patient identification extracted temporarily from the loaded radiograph
+    /// during de-identification (held strictly in memory for this session; never saved).
+    /// </summary>
+    [Parameter]
+    public EphemeralPatientInfo? InitialPatient { get; set; }
+
     /// <summary>Callback invoked when the user closes the dialog.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -89,7 +96,11 @@ public partial class ClinicalSummaryDialog
             _statusMessage = null;
             _statusIsError = false;
             _includeRadiograph = true;
-            ClearEphemeralPatientFields();
+            // Pre-fill ephemeral patient fields from temporary de-identification extraction (or clear if none).
+            _patientFamilyName = InitialPatient?.FamilyName ?? string.Empty;
+            _patientFirstName = InitialPatient?.FirstName ?? string.Empty;
+            _patientDob = InitialPatient?.DateOfBirth ?? string.Empty;
+            _patientId = InitialPatient?.PatientId ?? string.Empty;
             _lastLanguage = L.CurrentLanguage;
             RebuildReport();
 

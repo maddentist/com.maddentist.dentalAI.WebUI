@@ -195,6 +195,47 @@ public sealed class WinUIShareExportService : IShareExportService
         }
     }
 
+    /// <inheritdoc />
+    public async Task<ShareExportResult> SavePngBytesAsync(byte[] pngBytes, string suggestedFileName)
+    {
+        try
+        {
+            var pickedFile = await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                var windows = Application.Current?.Windows;
+                var mauiWindow = windows is { Count: > 0 } ? windows[0] : null;
+                if (mauiWindow?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow)
+                {
+                    return null;
+                }
+
+                var picker = new FileSavePicker
+                {
+                    SuggestedStartLocation = PickerLocationId.PicturesLibrary,
+                    SuggestedFileName = Path.GetFileNameWithoutExtension(suggestedFileName)
+                };
+                picker.FileTypeChoices.Add("PNG Image", [".png"]);
+
+                var hwnd = WindowNative.GetWindowHandle(nativeWindow);
+                InitializeWithWindow.Initialize(picker, hwnd);
+
+                return await picker.PickSaveFileAsync();
+            });
+
+            if (pickedFile is null)
+            {
+                return new ShareExportResult(false, Cancelled: true);
+            }
+
+            await File.WriteAllBytesAsync(pickedFile.Path, pngBytes);
+            return new ShareExportResult(true, Cancelled: false, Detail: pickedFile.Path);
+        }
+        catch (Exception ex)
+        {
+            return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
+        }
+    }
+
     /// <summary>
     /// Invokes <c>CoreWebView2.PrintToPdfAsync</c> on the active WinUI <see cref="MainPage"/> WebView2
     /// using A4 portrait dimensions and background-color preservation so the mounted <c>#dentalai-print-root</c>

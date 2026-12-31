@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IOfflineAppToastService OfflineAppToast
 @inject ISupportToastService SupportToast
+@inject IShareExportService ShareExportService
 
 @if (IsPageBusy)
 {
@@ -107,7 +108,20 @@
                 </button>
             }
 
-            @if (_results.Count > 0)
+            @if (_imageLoaded)
+            {
+                <button type="button"
+                        class="md-btn @(_isDeidentified ? "md-btn-tonal" : "md-btn-outlined") @(IsFullscreen ? "md-btn-compact" : "")"
+                        title="@L["PhiDeid_ToolbarButtonTooltip"]"
+                        aria-label="@L["PhiDeid_ToolbarButtonTooltip"]"
+                        @onclick="OpenPhiDeidentificationDialogAsync"
+                        disabled="@_busy">
+                    <span class="material-symbols-rounded" aria-hidden="true">@(_isDeidentified ? "check_circle" : "privacy_tip")</span>
+                    <span>@(_isDeidentified ? L["PhiDeid_DeidentifiedBadge"] : L["PhiDeid_ToolbarButton"])</span>
+                </button>
+            }
+
+            @if (_results.Count > 0 || _imageLoaded)
             {
                 <div class="share-menu-anchor" @onkeydown="OnShareMenuKeyDown">
                     <button type="button"
@@ -131,31 +145,50 @@
                              style="@ShareMenuPanelStyle"
                              role="menu"
                              aria-label="@L["ShareMenu_Label"]">
-                            <button type="button"
-                                    class="share-menu-item"
-                                    role="menuitem"
-                                    @onclick="OpenClinicalSummaryDialogAsync">
-                                <span class="share-menu-item-icon" aria-hidden="true">
-                                    <span class="material-symbols-rounded">print</span>
-                                </span>
-                                <span class="share-menu-item-text">
-                                    <strong class="share-menu-item-title">@L["ShareMenu_ClinicalSummaryTitle"]</strong>
-                                    <span class="share-menu-item-desc">@L["ShareMenu_ClinicalSummaryDesc"]</span>
-                                </span>
-                            </button>
+                            @if (_results.Count > 0)
+                            {
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="OpenClinicalSummaryDialogAsync">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">print</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_ClinicalSummaryTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_ClinicalSummaryDesc"]</span>
+                                    </span>
+                                </button>
 
-                            <button type="button"
-                                    class="share-menu-item"
-                                    role="menuitem"
-                                    @onclick="OpenFhirShareDialog">
-                                <span class="share-menu-item-icon" aria-hidden="true">
-                                    <span class="material-symbols-rounded">code</span>
-                                </span>
-                                <span class="share-menu-item-text">
-                                    <strong class="share-menu-item-title">@L["ShareMenu_FhirTitle"]</strong>
-                                    <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
-                                </span>
-                            </button>
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="OpenFhirShareDialog">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">code</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_FhirTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
+                                    </span>
+                                </button>
+                            }
+
+                            @if (_imageLoaded)
+                            {
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="ExportDeidentifiedPngAsync">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">download</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_ExportDeidPngTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_ExportDeidPngDesc"]</span>
+                                    </span>
+                                </button>
+                            }
                         </div>
                     }
                 </div>
@@ -762,7 +795,18 @@
 
 <ClinicalSummaryDialog IsOpen="_clinicalSummaryOpen"
                        SummaryInput="_clinicalSummaryInput"
+                       InitialPatient="_ephemeralPatient"
                        OnClose="CloseClinicalSummaryDialog" />
+
+<PhiDeidentificationDialog IsOpen="_phiDialogOpen"
+                           PreviewDataUrl="_phiPreviewDataUrl"
+                           ImageWidth="_imageWidth"
+                           ImageHeight="_imageHeight"
+                           InitialRegions="_phiDetectedRegions"
+                           InitialPatient="_ephemeralPatient"
+                           MetadataEntries="_phiMetadataEntries"
+                           OnApply="OnPhiDeidentificationAppliedAsync"
+                           OnSkip="OnPhiDeidentificationSkipped" />
 
 @code {
     /// <summary>

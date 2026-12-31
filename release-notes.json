@@ -4,6 +4,14 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "Offline X-ray PHI Detection, Redaction/Cropping & Ephemeral Patient Report Fill",
+      "titleFr": "Détection hors ligne & anonymisation des informations patient (OCR, masquage / recadrage)",
+      "summaryEn": "Added 100% offline patient information detection on every loaded panoramic radiograph using vendored Tesseract.js (EN/FR) perimeter OCR and PNG/JPEG metadata inspection. When burned-in patient text or metadata is found, an interactive Review & Redact dialog lets clinicians confirm extracted patient details temporarily in RAM for the Clinical Summary Report (never saved), toggle or draw custom redaction boxes, choose black-box redaction or safe outer-margin cropping, strip all file metadata, and export a clean anonymized PNG (opg_deidentified_<hash>.png) for AI training.",
+      "summaryFr": "Ajout d'une détection 100 % hors ligne des informations patient sur chaque radiographie panoramique chargée grâce à Tesseract.js embarqué (EN/FR) sur les bordures et à l'inspection des métadonnées PNG/JPEG. Lorsqu'un texte incrusté ou une métadonnée est détecté, une fenêtre interactive permet de conserver temporairement l'identité en mémoire pour la fiche de synthèse clinique de la session (jamais enregistrée), d'activer ou tracer des masques manuels, de choisir entre masquage noir ou recadrage sûr des marges, de purger les métadonnées et d'exporter un PNG anonymisé (opg_deidentified_<hash>.png) pour l'entraînement IA."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "Offline Desktop App Toast (WebAssembly) & Official Buy Me a Coffee Support",
       "titleFr": "Notification application hors ligne (WebAssembly) & bouton officiel Buy Me a Coffee",
       "summaryEn": "Added a centered, dismissible 10-second toast notification on the WebAssembly web app (after startup dialogs are dismissed and after every completed AI inference) linking directly to the latest GitHub Release to encourage 100% offline Windows desktop use, plus the official unaltered Buy Me a Coffee support button bundled locally at the top of the About / Notice and What's New dialogs, a 5-second post-inference support toast, and an optional privacy-preserving one-time supporter email verification (email is never stored — checked once via a salted one-way hash) to disable the reminder on that device.",
