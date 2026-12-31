@@ -110,5 +110,10 @@ public sealed class OfflineAssetsManifestTests
         Assert.DoesNotContain("http://", cssContent, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Material Symbols Rounded", cssContent, StringComparison.Ordinal);
         Assert.Contains("Roboto", cssContent, StringComparison.Ordinal);
+
+        // Verify the official unaltered Buy Me a Coffee button image is bundled locally for offline use.
+        var bmcImage = Path.Combine(repoRoot, "com.maddentist.dentalAI.SharedUI", "wwwroot", "images", "bmc-default-yellow.png");
+        Assert.True(File.Exists(bmcImage), $"Missing bundled official Buy Me a Coffee button image: {bmcImage}");
+        Assert.True(new FileInfo(bmcImage).Length > 0, "Bundled Buy Me a Coffee button image is empty.");
     }
 }

@@ -57,6 +57,18 @@ public static class AttributionCatalog
     /// <summary>Official GitHub repository for DentalAI's UI &amp; inference application.</summary>
     public const string DentalAiRepoUrl = "https://github.com/maddentist/com.maddentist.dentalAI.WebUI";
 
+    /// <summary>Direct link to the latest published GitHub Release (per-user WinUI 3 offline desktop installers).</summary>
+    public const string LatestGitHubReleaseUrl = "https://github.com/maddentist/com.maddentist.dentalAI.WebUI/releases/latest";
+
+    /// <summary>Author's Buy Me a Coffee support page for voluntary project and AI compute funding.</summary>
+    public const string BuyMeACoffeeUrl = "https://www.buymeacoffee.com/maddentist";
+
+    /// <summary>
+    /// Privacy-preserving Cloudflare Worker endpoint that checks a salted one-way HMAC-SHA256 hash
+    /// of a supporter's email once on demand without storing or logging the raw email address.
+    /// </summary>
+    public const string SupporterVerifyEndpointUrl = "https://dentalai-sponsor.maddentist.workers.dev/verify";
+
     /// <summary>
     /// Lookup dictionary mapping SPDX identifiers to their <see cref="LicenseDefinition"/> metadata
     /// (official webpage, CORS-enabled SPDX raw plain-text URL, and localized offline summary key).

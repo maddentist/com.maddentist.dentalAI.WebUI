@@ -1203,6 +1203,68 @@
     <value>Unverified browser detected</value>
   </data>
 
+  <!-- Project Funding / Buy Me a Coffee Support Banner -->
+  <data name="Support_BuyMeACoffeeButton" xml:space="preserve">
+    <value>Buy me a coffee</value>
+    <comment>Official Buy Me a Coffee brand wording — do not translate.</comment>
+  </data>
+  <data name="Support_BuyMeACoffeeHint" xml:space="preserve">
+    <value>DentalAI is free &amp; open-source — help support development and AI training.</value>
+  </data>
+  <data name="Support_BuyMeACoffeeTooltip" xml:space="preserve">
+    <value>Support DentalAI development on Buy Me a Coffee (opens external webpage)</value>
+  </data>
+  <data name="Support_ToastAriaLabel" xml:space="preserve">
+    <value>Support DentalAI development</value>
+  </data>
+  <data name="Support_AlreadySupportedToggle" xml:space="preserve">
+    <value>Already supported? Hide post-analysis reminder</value>
+  </data>
+  <data name="Support_SupporterThankYou" xml:space="preserve">
+    <value>Thank you for supporting DentalAI! The post-analysis reminder is disabled on this device.</value>
+  </data>
+  <data name="Support_VerifyButton" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="Support_VerifyChecking" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="Support_VerifyEmailPlaceholder" xml:space="preserve">
+    <value>Email used on Buy Me a Coffee</value>
+  </data>
+  <data name="Support_VerifyEmailPrivacyNote" xml:space="preserve">
+    <value>Your email is never stored — neither in DentalAI nor on our server. It is checked once using a one-way cryptographic hash to verify your Buy Me a Coffee donation and disable the post-analysis reminder on this device.</value>
+  </data>
+  <data name="Support_VerifyInvalidEmail" xml:space="preserve">
+    <value>Please enter a valid email address.</value>
+  </data>
+  <data name="Support_VerifyNotFound" xml:space="preserve">
+    <value>No Buy Me a Coffee donation matched this email yet. If you just donated, wait a few seconds and try again.</value>
+  </data>
+  <data name="Support_VerifyOffline" xml:space="preserve">
+    <value>Unable to reach the verification service (offline or temporarily unavailable).</value>
+  </data>
+  <data name="Support_VerifySuccess" xml:space="preserve">
+    <value>Thank you! Your support is verified and the post-analysis reminder is now disabled on this device.</value>
+  </data>
+
+  <!-- WebAssembly Offline Desktop App Promotion Toast -->
+  <data name="OfflineToast_DismissTooltip" xml:space="preserve">
+    <value>Dismiss notification</value>
+  </data>
+  <data name="OfflineToast_DownloadButton" xml:space="preserve">
+    <value>Download latest release</value>
+  </data>
+  <data name="OfflineToast_Message" xml:space="preserve">
+    <value>Download the Windows desktop app for 100% offline analysis, native PDF export, and direct folder browsing.</value>
+  </data>
+  <data name="OfflineToast_RegionAriaLabel" xml:space="preserve">
+    <value>Offline Windows desktop app download suggestion</value>
+  </data>
+  <data name="OfflineToast_Title" xml:space="preserve">
+    <value>Prefer 100% offline desktop use?</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

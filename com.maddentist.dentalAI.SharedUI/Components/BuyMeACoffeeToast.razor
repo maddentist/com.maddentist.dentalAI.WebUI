@@ -1,0 +1,39 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@implements IDisposable
+@inject ISupportToastService SupportToast
+@inject ILocalizationService L
+
+@*
+  Non-dismissible 5-second post-inference support toast displaying Buy Me a Coffee's official,
+  unaltered yellow button image (`bmc-default-yellow.png`, 100% offline-safe) alongside the
+  localized open-source funding hint. Appears on both WebAssembly and WinUI 3 after each inference
+  unless suppressed for verified supporters.
+*@
+@if (!SupportToast.IsSuppressed && SupportToast.IsVisible)
+{
+    var durationSec = SupportToast.DisplayDuration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+
+    <aside @key="SupportToast.ShowSequence"
+           class="bmc-toast"
+           role="status"
+           aria-live="polite"
+           aria-label="@L["Support_ToastAriaLabel"]"
+           style="--bmc-toast-duration: @(durationSec)s;">
+        <div class="bmc-toast-body">
+            <span class="bmc-toast-hint">@L["Support_BuyMeACoffeeHint"]</span>
+            <a class="bmc-toast-link"
+               href="@AttributionCatalog.BuyMeACoffeeUrl"
+               target="_blank"
+               rel="noopener noreferrer"
+               title="@L["Support_BuyMeACoffeeTooltip"]"
+               aria-label="@L["Support_BuyMeACoffeeTooltip"]">
+                <img class="bmc-toast-img"
+                     src="_content/com.maddentist.dentalAI.SharedUI/images/bmc-default-yellow.png"
+                     alt="Buy me a coffee" />
+            </a>
+        </div>
+
+        <div class="bmc-toast-progress" aria-hidden="true"></div>
+    </aside>
+}

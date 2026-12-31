@@ -60,6 +60,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<IRadiographBrowserService, WinUIRadiographBrowserService>();
         builder.Services.AddSingleton<IShareExportService, WinUIShareExportService>();
         builder.Services.AddSingleton<IAppUpdateService, WinUIAppUpdateService>();
+        // Disabled on WinUI desktop because the user is already running the 100% offline native app.
+        builder.Services.AddSingleton<IOfflineAppToastService>(_ => new OfflineAppToastService(isWebHost: false));
+        // Non-dismissible 5s Buy Me a Coffee support toast shown after every completed AI inference.
+        builder.Services.AddSingleton<ISupportToastService, SupportToastService>();
+        // Optional one-time privacy-preserving Buy Me a Coffee supporter verification service.
+        builder.Services.AddSingleton<ISupporterVerificationService>(_ => new SupporterVerificationService());
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

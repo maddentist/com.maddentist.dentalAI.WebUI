@@ -1,5 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -58,8 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-
-  <!-- App Shell & Window Controls -->
   <data name="App_PanoramicFdiAndPathologySegmentation" xml:space="preserve">
     <value>Segmentation panoramique FDI &amp; pathologies</value>
   </data>
@@ -84,8 +141,6 @@
   <data name="Window_Minimize" xml:space="preserve">
     <value>Réduire</value>
   </data>
-
-  <!-- Home Toolbar & Workspace -->
   <data name="Home_AnalyzeRadiograph" xml:space="preserve">
     <value>Analyser la radio</value>
   </data>
@@ -119,8 +174,6 @@
   <data name="Home_UploadPanoramicToDetectLocally" xml:space="preserve">
     <value>Chargez une radiographie panoramique pour détecter localement les numéros FDI, contours et pathologies.</value>
   </data>
-
-  <!-- Summary, Filters & Overlays -->
   <data name="Summary_Absent" xml:space="preserve">
     <value>Absentes</value>
   </data>
@@ -154,8 +207,6 @@
   <data name="Overlay_OverlayLayers" xml:space="preserve">
     <value>Calques d'affichage</value>
   </data>
-
-  <!-- Dental Arches & Quadrants -->
   <data name="Arch_LowerDentalArch" xml:space="preserve">
     <value>Arcade inférieure (Q4 et Q3)</value>
   </data>
@@ -174,8 +225,6 @@
   <data name="Quadrant_Q4LowerRight" xml:space="preserve">
     <value>Q4 · Inférieur droit</value>
   </data>
-
-  <!-- Clinical Status & Pathologies -->
   <data name="Status_Absent" xml:space="preserve">
     <value>Absente</value>
   </data>
@@ -194,8 +243,6 @@
   <data name="Pathology_PeriapicalLesion" xml:space="preserve">
     <value>Lésion périapicale</value>
   </data>
-
-  <!-- Tooth Inspector, Tooltips & Legend -->
   <data name="Tooth_ContourPoints" xml:space="preserve">
     <value>Points contour</value>
   </data>
@@ -229,8 +276,6 @@
   <data name="Legend_ClientSideOnnxRuntime" xml:space="preserve">
     <value>ONNX Runtime en local</value>
   </data>
-
-  <!-- Progress & Errors -->
   <data name="Progress_BuildingDentalChart" xml:space="preserve">
     <value>Construction du schéma dentaire...</value>
   </data>
@@ -276,8 +321,6 @@
   <data name="Error_FolderNotFound" xml:space="preserve">
     <value>Dossier introuvable : {0}</value>
   </data>
-
-  <!-- Radiograph Browser Dialog -->
   <data name="Browser_BrowseFoldersForPanoramicXrays" xml:space="preserve">
     <value>Parcourir les dossiers de radiographies panoramiques</value>
   </data>
@@ -350,8 +393,6 @@
   <data name="BrowserQuick_Pictures" xml:space="preserve">
     <value>Images</value>
   </data>
-
-  <!-- Fullscreen Editor Mode -->
   <data name="Editor_AddTooth" xml:space="preserve">
     <value>Ajouter une dent</value>
   </data>
@@ -456,8 +497,6 @@
   <data name="Tooth_TooltipModifiedSuffix" xml:space="preserve">
     <value>Modifié</value>
   </data>
-
-  <!-- Pending Modifications Indicator & Dialog -->
   <data name="Pending_CouldNotReopenFile" xml:space="preserve">
     <value>Impossible de rouvrir cette radiographie — le fichier d'origine a peut-être été déplacé, renommé ou enregistré avant la prise en charge de la réouverture.</value>
   </data>
@@ -492,8 +531,6 @@
   <data name="Pending_UnnamedRadiograph" xml:space="preserve">
     <value>Radiographie sans nom</value>
   </data>
-
-  <!-- Model Information Dialog -->
   <data name="Home_ModelsReadyTooltip" xml:space="preserve">
     <value>Voir la précision des modèles IA, la version et la date d'entraînement</value>
   </data>
@@ -614,8 +651,6 @@
   <data name="ModelInfo_VersionLocal" xml:space="preserve">
     <value>Version locale</value>
   </data>
-
-  <!-- Legal Notice, Authorship & Attributions Dialog -->
   <data name="About_AcknowledgeButton" xml:space="preserve">
     <value>J'ai compris</value>
   </data>
@@ -752,8 +787,6 @@
   <data name="About_VisitWebpage" xml:space="preserve">
     <value>Visiter le site</value>
   </data>
-
-  <!-- What's New & Versioning Dialog -->
   <data name="Version_BadgeTooltip" xml:space="preserve">
     <value>DentalAI v{0} — cliquez pour voir les nouveautés et le journal des modifications</value>
     <comment>{0} = numéro de version complet xx.yy.zzzz</comment>
@@ -809,8 +842,6 @@
   <data name="WhatsNew_VersionSchemeHint" xml:space="preserve">
     <value>Format de version xx.yy.zzzz (modèle IA · interface · build). Cette fenêtre s'affiche automatiquement uniquement lorsque xx ou yy change.</value>
   </data>
-
-  <!-- HL7 FHIR Export & Share Dialog -->
   <data name="FhirExport_CopiedSuccess" xml:space="preserve">
     <value>JSON HL7 FHIR copié dans le presse-papiers.</value>
   </data>
@@ -904,8 +935,6 @@
   <data name="ShareMenu_Label" xml:space="preserve">
     <value>Options de partage et d'export</value>
   </data>
-
-  <!-- Printable / PDF Clinical Summary Sheet Dialog & Report -->
   <data name="SummaryReport_ActionsHeading" xml:space="preserve">
     <value>Imprimer, exporter ou partager</value>
   </data>
@@ -1049,8 +1078,6 @@
   <data name="SummaryReport_UnannotatedRadiographHeading" xml:space="preserve">
     <value>Radiographie panoramique originale (non annotée)</value>
   </data>
-
-  <!-- Anatomical Permanent Tooth Names (ISO 3950 / FDI) -->
   <data name="ToothName_ArchMandibular" xml:space="preserve">
     <value>mandibulaire</value>
   </data>
@@ -1095,8 +1122,6 @@
   <data name="ToothName_Type8" xml:space="preserve">
     <value>Troisième molaire</value>
   </data>
-
-  <!-- App Update Dialog & GitHub Releases Check (WinUI) -->
   <data name="Update_CancelDownload" xml:space="preserve">
     <value>Annuler</value>
   </data>
@@ -1159,8 +1184,6 @@
   <data name="Update_ViewOnGitHub" xml:space="preserve">
     <value>Voir sur GitHub</value>
   </data>
-
-  <!-- Browser Compatibility Banner -->
   <data name="BrowserCompat_BannerAriaLabel" xml:space="preserve">
     <value>Avertissement de compatibilité navigateur</value>
   </data>
@@ -1188,8 +1211,64 @@
   <data name="BrowserCompat_UnsupportedTitle" xml:space="preserve">
     <value>Navigateur non officiellement pris en charge</value>
   </data>
-
-  <!-- Not Found Page -->
+  <data name="Support_BuyMeACoffeeButton" xml:space="preserve">
+    <value>Buy me a coffee</value>
+    <comment>Official Buy Me a Coffee brand wording — do not translate.</comment>
+  </data>
+  <data name="Support_BuyMeACoffeeHint" xml:space="preserve">
+    <value>DentalAI est gratuit et open-source — aidez à soutenir le développement et l'entraînement IA.</value>
+  </data>
+  <data name="Support_BuyMeACoffeeTooltip" xml:space="preserve">
+    <value>Soutenir le développement de DentalAI sur Buy Me a Coffee (ouvre un site externe)</value>
+  </data>
+  <data name="Support_ToastAriaLabel" xml:space="preserve">
+    <value>Soutenir le développement de DentalAI</value>
+  </data>
+  <data name="Support_AlreadySupportedToggle" xml:space="preserve">
+    <value>Déjà contributeur ? Masquer le rappel après analyse</value>
+  </data>
+  <data name="Support_SupporterThankYou" xml:space="preserve">
+    <value>Merci pour votre soutien à DentalAI ! Le rappel après analyse est désactivé sur cet appareil.</value>
+  </data>
+  <data name="Support_VerifyButton" xml:space="preserve">
+    <value>Vérifier</value>
+  </data>
+  <data name="Support_VerifyChecking" xml:space="preserve">
+    <value>Vérification...</value>
+  </data>
+  <data name="Support_VerifyEmailPlaceholder" xml:space="preserve">
+    <value>Adresse e-mail utilisée sur Buy Me a Coffee</value>
+  </data>
+  <data name="Support_VerifyEmailPrivacyNote" xml:space="preserve">
+    <value>Votre adresse e-mail n'est jamais enregistrée — ni dans DentalAI ni sur notre serveur. Elle est vérifiée une seule fois via une empreinte cryptographique irréversible pour confirmer votre don Buy Me a Coffee et désactiver le rappel après analyse sur cet appareil.</value>
+  </data>
+  <data name="Support_VerifyInvalidEmail" xml:space="preserve">
+    <value>Veuillez saisir une adresse e-mail valide.</value>
+  </data>
+  <data name="Support_VerifyNotFound" xml:space="preserve">
+    <value>Aucun don Buy Me a Coffee n'a encore été trouvé pour cette adresse. Si vous venez de contribuer, patientez quelques secondes puis réessayez.</value>
+  </data>
+  <data name="Support_VerifyOffline" xml:space="preserve">
+    <value>Impossible de joindre le service de vérification (hors ligne ou temporairement indisponible).</value>
+  </data>
+  <data name="Support_VerifySuccess" xml:space="preserve">
+    <value>Merci ! Votre soutien est confirmé et le rappel après analyse est désormais désactivé sur cet appareil.</value>
+  </data>
+  <data name="OfflineToast_DismissTooltip" xml:space="preserve">
+    <value>Fermer la notification</value>
+  </data>
+  <data name="OfflineToast_DownloadButton" xml:space="preserve">
+    <value>Télécharger la dernière version</value>
+  </data>
+  <data name="OfflineToast_Message" xml:space="preserve">
+    <value>Téléchargez l'application bureau Windows pour une analyse 100% hors ligne, l'export PDF natif et l'accès direct aux dossiers.</value>
+  </data>
+  <data name="OfflineToast_RegionAriaLabel" xml:space="preserve">
+    <value>Suggestion de téléchargement de l'application bureau Windows hors ligne</value>
+  </data>
+  <data name="OfflineToast_Title" xml:space="preserve">
+    <value>Préférez-vous un usage 100% hors ligne ?</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

@@ -4,6 +4,14 @@
     {
       "category": "Ui",
       "date": "2026-12-31",
+      "titleEn": "Offline Desktop App Toast (WebAssembly) & Official Buy Me a Coffee Support",
+      "titleFr": "Notification application hors ligne (WebAssembly) & bouton officiel Buy Me a Coffee",
+      "summaryEn": "Added a centered, dismissible 10-second toast notification on the WebAssembly web app (after startup dialogs are dismissed and after every completed AI inference) linking directly to the latest GitHub Release to encourage 100% offline Windows desktop use, plus the official unaltered Buy Me a Coffee support button bundled locally at the top of the About / Notice and What's New dialogs, a 5-second post-inference support toast, and an optional privacy-preserving one-time supporter email verification (email is never stored — checked once via a salted one-way hash) to disable the reminder on that device.",
+      "summaryFr": "Ajout d'une notification toast centrée et fermable de 10 secondes dans l'application web WebAssembly (après fermeture des fenêtres de démarrage et après chaque analyse IA) avec lien direct vers la dernière version GitHub pour encourager l'usage 100 % hors ligne sur l'application bureau Windows, ainsi que du bouton officiel Buy Me a Coffee intégré localement en haut des fenêtres À propos / Avertissement et Nouveautés, d'un toast de soutien de 5 secondes après chaque analyse et d'une vérification facultative et confidentielle du don (l'adresse e-mail n'est jamais enregistrée — vérifiée une fois par empreinte salée irréversible) pour désactiver ce rappel sur l'appareil."
+    },
+    {
+      "category": "Ui",
+      "date": "2026-12-31",
       "titleEn": "Per-User Inno Setup Installer & GitHub Releases Auto-Update (WinUI 3)",
       "titleFr": "Installeur utilisateur Inno Setup & mise à jour via GitHub Releases (WinUI 3)",
       "summaryEn": "Added a per-user Inno Setup 6 installer workflow (publish-winui.ps1 -Installer, zero administrator privileges required) and an offline-safe WinUI GitHub Releases updater that automatically notifies users when a newer AI model version (xx) is published, offers a manual Check for updates button in What's New, verifies SHA-256 checksums, upgrades silently in place, and relaunches DentalAI automatically.",

@@ -41,10 +41,16 @@ public sealed class AttributionAndLicenseServiceTests
         Assert.NotEmpty(AttributionCatalog.Licenses);
         Assert.NotEmpty(AttributionCatalog.SoftwareAttributions);
 
-        // Verify top-level scientific/project URLs.
+        // Verify top-level scientific/project/support URLs.
         AssertHttpsUri(AttributionCatalog.DentalAiRepoUrl);
+        AssertHttpsUri(AttributionCatalog.LatestGitHubReleaseUrl);
+        Assert.EndsWith("/releases/latest", AttributionCatalog.LatestGitHubReleaseUrl, StringComparison.Ordinal);
         AssertHttpsUri(AttributionCatalog.DentexDatasetUrl);
         AssertHttpsUri(AttributionCatalog.DentexWinnerPaperUrl);
+        AssertHttpsUri(AttributionCatalog.BuyMeACoffeeUrl);
+        Assert.EndsWith("/maddentist", AttributionCatalog.BuyMeACoffeeUrl, StringComparison.Ordinal);
+        AssertHttpsUri(AttributionCatalog.SupporterVerifyEndpointUrl);
+        Assert.EndsWith("/verify", AttributionCatalog.SupporterVerifyEndpointUrl, StringComparison.Ordinal);
 
         // Verify every license definition carries valid official and SPDX raw-text URLs.
         foreach (var license in AttributionCatalog.Licenses.Values)

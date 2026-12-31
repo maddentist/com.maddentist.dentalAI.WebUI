@@ -1,0 +1,174 @@
+/* Official Unaltered Buy Me a Coffee Support Strip (Shared by About & What's New Dialogs) */
+.bmc-support-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    background-color: color-mix(in srgb, #ffdd00 10%, var(--md-sys-color-surface-container-low));
+    flex-shrink: 0;
+}
+
+.bmc-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+
+.bmc-hint-column {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.bmc-support-hint {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.bmc-verify-toggle {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.bmc-verify-toggle:hover {
+    filter: brightness(1.12);
+}
+
+.bmc-verify-toggle:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.bmc-supporter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--md-sys-color-primary);
+}
+
+.bmc-supporter-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+/* Anchor wrapper around the official unaltered Buy Me a Coffee button image */
+.bmc-button-link {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    line-height: 0;
+    text-decoration: none;
+    transition:
+        transform 140ms var(--md-sys-motion-standard),
+        filter 140ms var(--md-sys-motion-standard);
+}
+
+.bmc-button-link:hover {
+    transform: translateY(-1px);
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+}
+
+.bmc-button-link:active {
+    transform: translateY(0);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.bmc-button-link:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+}
+
+/* Preserve the official 217:60 button aspect ratio with zero distortion or color alteration */
+.bmc-button-img {
+    display: block;
+    height: 40px;
+    width: auto;
+    border: 0;
+}
+
+/* Collapsible One-Time Privacy-First Supporter Verification Panel */
+.bmc-verify-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.bmc-verify-privacy {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.42;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.bmc-verify-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bmc-verify-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--md-sys-shape-corner-small);
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-lowest);
+    color: var(--md-sys-color-on-surface);
+    font-family: inherit;
+    font-size: 0.8rem;
+}
+
+.bmc-verify-input:focus {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 1px;
+    border-color: var(--md-sys-color-primary);
+}
+
+.bmc-verify-submit {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 0.78rem;
+}
+
+.bmc-verify-status {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.38;
+}
+
+.bmc-verify-status.is-error {
+    color: var(--md-sys-color-error);
+}
+
+.bmc-verify-status.is-success {
+    color: var(--md-sys-color-primary);
+}
