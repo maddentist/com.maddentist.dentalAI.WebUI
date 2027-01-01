@@ -187,6 +187,22 @@ do {
 
 Write-Host "[KaggleSync-CI] Found $($allFiles.Count) output file(s) on $UserName/$KernelSlug (version: $(if ($null -ne $remoteVersion) { "v$remoteVersion" } else { 'unknown' }))."
 
+# Fallback safely to committed ONNX models when Kaggle has 0 outputs (e.g., training is currently running)
+# unless the caller explicitly requires a minimum new Kaggle model version ($ExpectedMinVersion -gt 0).
+if ($allFiles.Count -eq 0 -and $ExpectedMinVersion -le 0) {
+    $hasLocalRequired = ($requiredModels | Where-Object {
+        -not (Test-Path -LiteralPath (Join-Path $uiModelsDir $_))
+    }).Count -eq 0
+    $hasLocalPathology = ($pathologyModels | Where-Object {
+        Test-Path -LiteralPath (Join-Path $uiModelsDir $_)
+    }).Count -gt 0
+
+    if ($hasLocalRequired -and $hasLocalPathology) {
+        Write-Warning "[KaggleSync-CI] Kaggle returned 0 output file(s) (training may be in progress). Falling back to ONNX models committed in the repository."
+        exit 0
+    }
+}
+
 # Step 4: Match and atomically download required FDI model, pathology models, and eval JSON reports.
 $targets = $requiredModels + $pathologyModels + $optionalReports
 $downloadedNames = New-Object System.Collections.Generic.List[string]
