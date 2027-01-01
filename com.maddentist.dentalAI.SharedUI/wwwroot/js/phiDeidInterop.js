@@ -896,6 +896,52 @@ window.phiDeidInterop = {
     },
 
     /**
+     * Re-encodes raw image bytes (PNG/JPEG/WebP/BMP) through an offscreen Canvas 2D surface
+     * to produce a metadata-free PNG byte array returned as Base64.
+     * Used when submitting existing pending studies whose cached source bytes have no EXIF/text stripping yet.
+     *
+     * @param {string} base64Bytes Base64-encoded source radiograph bytes.
+     * @param {string} mimeType MIME type hint (e.g., `image/png` or `image/jpeg`).
+     * @returns {Promise<string|null>} Base64-encoded clean PNG bytes, or null if decoding fails.
+     */
+    async stripBytesToCleanPng(base64Bytes, mimeType) {
+        if (!base64Bytes) return null;
+
+        const binaryStr = atob(base64Bytes);
+        const len = binaryStr.length;
+        const raw = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            raw[i] = binaryStr.charCodeAt(i);
+        }
+
+        const srcBlob = new Blob([raw], { type: mimeType || 'image/png' });
+        const bitmap = await createImageBitmap(srcBlob);
+        try {
+            const offscreen = document.createElement('canvas');
+            offscreen.width = bitmap.width;
+            offscreen.height = bitmap.height;
+            const ctx = offscreen.getContext('2d');
+            if (!ctx) return null;
+            ctx.drawImage(bitmap, 0, 0);
+
+            const cleanBlob = await new Promise((resolve, reject) => {
+                offscreen.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG strip failed.'))), 'image/png');
+            });
+
+            const buf = await cleanBlob.arrayBuffer();
+            const outBytes = new Uint8Array(buf);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < outBytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, outBytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        } finally {
+            bitmap.close();
+        }
+    },
+
+    /**
      * Returns the bounding client rectangle of a preview image/SVG element so Blazor pointer
      * handlers can convert viewport coordinates into native radiograph pixel coordinates accurately.
      *

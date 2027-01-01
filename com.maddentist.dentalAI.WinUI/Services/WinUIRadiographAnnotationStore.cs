@@ -67,8 +67,8 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
                         var rec = JsonSerializer.Deserialize<RadiographRecord>(json, JsonOptions);
                         if (rec is null) continue;
 
+                        // Surface both edited and unedited studies so any completed inference can be sent for review.
                         int modCount = rec.Results.Count(t => t.IsModified);
-                        if (modCount <= 0) continue;
 
                         summaries.Add(new RadiographRecordSummary(
                             rec.ImageHash,

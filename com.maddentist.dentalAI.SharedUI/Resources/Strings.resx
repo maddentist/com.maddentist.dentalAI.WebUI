@@ -1393,6 +1393,96 @@
     <value>No region selected — only embedded file metadata will be stripped.</value>
   </data>
 
+  <!-- Opt-in Annotation Review Submission Consent Dialog -->
+  <data name="ReviewSubmit_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ReviewSubmit_CheckingHash" xml:space="preserve">
+    <value>Checking whether this radiograph is already stored...</value>
+  </data>
+  <data name="ReviewSubmit_ConsentCheckbox" xml:space="preserve">
+    <value>I confirm that I have permission to share this anonymized radiograph and its annotations to help improve DentalAI.</value>
+  </data>
+  <data name="ReviewSubmit_DialogSubtitle" xml:space="preserve">
+    <value>Help improve DentalAI with explicit opt-in sharing of de-identified studies and annotations</value>
+  </data>
+  <data name="ReviewSubmit_DialogTitle" xml:space="preserve">
+    <value>Send for review</value>
+  </data>
+  <data name="ReviewSubmit_ErrorGeneric" xml:space="preserve">
+    <value>Could not send submission: {0}</value>
+    <comment>{0} = diagnostic error message</comment>
+  </data>
+  <data name="ReviewSubmit_ImageAnonymizedReady" xml:space="preserve">
+    <value>Anonymized PNG ready (if needed)</value>
+  </data>
+  <data name="ReviewSubmit_ImageAnnotationsOnly" xml:space="preserve">
+    <value>Annotations only (PNG needed if new)</value>
+  </data>
+  <data name="ReviewSubmit_ImagePhiPending" xml:space="preserve">
+    <value>PHI check unresolved</value>
+  </data>
+  <data name="ReviewSubmit_ImageStatusLabel" xml:space="preserve">
+    <value>Image payload</value>
+  </data>
+  <data name="ReviewSubmit_ModifiedTeethLabel" xml:space="preserve">
+    <value>Modified teeth</value>
+  </data>
+  <data name="ReviewSubmit_NeedsAnonymizedImage" xml:space="preserve">
+    <value>This radiograph is not yet stored in the review queue. Open the study, de-identify it, and try sending again.</value>
+  </data>
+  <data name="ReviewSubmit_OpenButtonTooltip" xml:space="preserve">
+    <value>Send this study's annotations for review (explicit consent required)</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyDedup" xml:space="preserve">
+    <value>If the radiograph is already known, only the annotations are uploaded. Otherwise, only the metadata-stripped anonymized PNG is sent.</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyHash" xml:space="preserve">
+    <value>A pre-anonymization SHA-256 digest is checked via a server-salted HMAC so the raw hash is never stored.</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyNoPhi" xml:space="preserve">
+    <value>No patient name, date of birth, or original file metadata is ever transmitted.</value>
+  </data>
+  <data name="ReviewSubmit_SendButton" xml:space="preserve">
+    <value>Send for review</value>
+  </data>
+  <data name="ReviewSubmit_Sending" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="ReviewSubmit_StudyLabel" xml:space="preserve">
+    <value>Study</value>
+  </data>
+  <data name="ReviewSubmit_SuccessKnownImage" xml:space="preserve">
+    <value>Sent for review. This radiograph was already stored, so only the annotations were uploaded.</value>
+  </data>
+  <data name="ReviewSubmit_SuccessNewImage" xml:space="preserve">
+    <value>Sent for review. The anonymized radiograph and annotations were stored for review.</value>
+  </data>
+  <data name="ReviewSubmit_UnresolvedPhiWarning" xml:space="preserve">
+    <value>Potential patient identifiers (PHI) are still unresolved on this radiograph. Please redact or crop it before sending a new image.</value>
+  </data>
+
+  <!-- Pending Reviews Exit Warning Dialog -->
+  <data name="PendingReviewsExit_CloseAnyway" xml:space="preserve">
+    <value>Close anyway</value>
+  </data>
+  <data name="PendingReviewsExit_DialogBody" xml:space="preserve">
+    <value>You have {0} study(ies) with pending modifications that have not been sent for review yet. Would you like to review them before closing DentalAI?</value>
+    <comment>{0} = number of studies with pending modifications</comment>
+  </data>
+  <data name="PendingReviewsExit_DialogTitle" xml:space="preserve">
+    <value>Pending reviews remaining</value>
+  </data>
+  <data name="PendingReviewsExit_ReviewPending" xml:space="preserve">
+    <value>Review pending</value>
+  </data>
+  <data name="PendingReviewsExit_Stay" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Pending_UneditedBadge" xml:space="preserve">
+    <value>AI baseline (unedited)</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

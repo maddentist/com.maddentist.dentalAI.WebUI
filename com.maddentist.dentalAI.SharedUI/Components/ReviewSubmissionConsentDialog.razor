@@ -1,0 +1,132 @@
+@using com.maddentist.dentalAI.SharedUI.Generated
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@using com.maddentist.dentalAI.SharedUI.Models
+@using com.maddentist.dentalAI.SharedUI.Services
+@inject ILocalizationService L
+@inject IAnnotationReviewSubmissionService ReviewService
+@inject IAppSettingsService AppSettings
+
+@if (IsOpen && Request is not null)
+{
+    <div class="review-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="review-consent-title"
+         tabindex="-1"
+         @onkeydown="OnKeyDown"
+         @onclick="OnScrimClickAsync">
+        <div class="review-dialog" @onclick:stopPropagation="true">
+            <header class="review-header">
+                <div class="review-title-group">
+                    <span class="review-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">upload_file</span>
+                    </span>
+                    <div>
+                        <h2 id="review-consent-title" class="review-title">@L["ReviewSubmit_DialogTitle"]</h2>
+                        <p class="review-subtitle">@L["ReviewSubmit_DialogSubtitle"]</p>
+                    </div>
+                </div>
+                @if (!_isSubmitting)
+                {
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="@L["Window_Close"]"
+                            aria-label="@L["Window_Close"]"
+                            @onclick="CloseAsync">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                }
+            </header>
+
+            <div class="review-body">
+                <section class="review-summary-card">
+                    <div class="review-summary-row">
+                        <span class="review-summary-label">@L["ReviewSubmit_StudyLabel"]</span>
+                        <span class="review-summary-value">@StudyDisplayName</span>
+                    </div>
+                    <div class="review-summary-row">
+                        <span class="review-summary-label">@L["ReviewSubmit_ModifiedTeethLabel"]</span>
+                        <span class="review-summary-value">@ModifiedToothCount</span>
+                    </div>
+                    <div class="review-summary-row">
+                        <span class="review-summary-label">@L["ReviewSubmit_ImageStatusLabel"]</span>
+                        <span class="review-summary-value">
+                            @if (Request.HasUnresolvedPhi)
+                            {
+                                <span class="review-chip warning">@L["ReviewSubmit_ImagePhiPending"]</span>
+                            }
+                            else if (Request.AnonymizedPngBytes is { Length: > 0 })
+                            {
+                                <span class="review-chip ready">@L["ReviewSubmit_ImageAnonymizedReady"]</span>
+                            }
+                            else
+                            {
+                                <span class="review-chip neutral">@L["ReviewSubmit_ImageAnnotationsOnly"]</span>
+                            }
+                        </span>
+                    </div>
+                </section>
+
+                <ul class="review-privacy-list">
+                    <li>
+                        <span class="material-symbols-rounded" aria-hidden="true">privacy_tip</span>
+                        <span>@L["ReviewSubmit_PrivacyHash"]</span>
+                    </li>
+                    <li>
+                        <span class="material-symbols-rounded" aria-hidden="true">image</span>
+                        <span>@L["ReviewSubmit_PrivacyDedup"]</span>
+                    </li>
+                    <li>
+                        <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                        <span>@L["ReviewSubmit_PrivacyNoPhi"]</span>
+                    </li>
+                </ul>
+
+                @if (Request.HasUnresolvedPhi)
+                {
+                    <div class="review-alert warning" role="alert">
+                        <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+                        <span>@L["ReviewSubmit_UnresolvedPhiWarning"]</span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_statusMessage))
+                {
+                    <div class="review-alert @(_statusKind)" role="status" aria-live="polite">
+                        <span class="material-symbols-rounded" aria-hidden="true">@StatusIcon</span>
+                        <span>@_statusMessage</span>
+                    </div>
+                }
+
+                @if (!_submitted)
+                {
+                    <label class="review-consent-row">
+                        <input type="checkbox"
+                               @bind="_consentConfirmed"
+                               disabled="@_isSubmitting" />
+                        <span>@L["ReviewSubmit_ConsentCheckbox"]</span>
+                    </label>
+                }
+            </div>
+
+            <footer class="review-footer">
+                <button type="button"
+                        class="md-btn md-btn-outlined"
+                        disabled="@_isSubmitting"
+                        @onclick="CloseAsync">
+                    @(_submitted ? L["Window_Close"] : L["ReviewSubmit_Cancel"])
+                </button>
+                @if (!_submitted)
+                {
+                    <button type="button"
+                            class="md-btn md-btn-filled"
+                            disabled="@(!CanSubmit)"
+                            @onclick="SubmitAsync">
+                        <span class="material-symbols-rounded" aria-hidden="true">upload_file</span>
+                        <span>@(_isSubmitting ? L["ReviewSubmit_Sending"] : L["ReviewSubmit_SendButton"])</span>
+                    </button>
+                }
+            </footer>
+        </div>
+    </div>
+}

@@ -8,6 +8,7 @@
 @inject IOfflineAppToastService OfflineAppToast
 @inject ISupportToastService SupportToast
 @inject IShareExportService ShareExportService
+@inject IReviewSubmissionPromptService ReviewPrompt
 
 @if (IsPageBusy)
 {
@@ -173,6 +174,22 @@
                                         <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
                                     </span>
                                 </button>
+
+                                @if (!string.IsNullOrWhiteSpace(_currentImageHash))
+                                {
+                                    <button type="button"
+                                            class="share-menu-item"
+                                            role="menuitem"
+                                            @onclick="OpenReviewConsentFromWorkspaceAsync">
+                                        <span class="share-menu-item-icon" aria-hidden="true">
+                                            <span class="material-symbols-rounded">upload_file</span>
+                                        </span>
+                                        <span class="share-menu-item-text">
+                                            <strong class="share-menu-item-title">@L["ReviewSubmit_DialogTitle"]</strong>
+                                            <span class="share-menu-item-desc">@L["ReviewSubmit_OpenButtonTooltip"]</span>
+                                        </span>
+                                    </button>
+                                }
                             }
 
                             @if (_imageLoaded)

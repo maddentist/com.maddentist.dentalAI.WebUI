@@ -14,6 +14,8 @@
 @inject IAppUpdateService UpdateService
 @inject IOfflineAppToastService OfflineAppToast
 @inject ISupportToastService SupportToast
+@inject IReviewSubmissionPromptService ReviewPrompt
+@inject IPendingExitGuardService ExitGuard
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -214,11 +216,22 @@
                                 <span class="pending-item-meta">
                                     <span class="pending-item-name" title="@displayName">@displayName</span>
                                     <span class="pending-item-sub">
-                                        <span class="pending-item-badge">@L.Format("Pending_ModifiedTeethCount", item.ModifiedToothCount)</span>
+                                        <span class="pending-item-badge">
+                                            @(item.ModifiedToothCount > 0
+                                                ? L.Format("Pending_ModifiedTeethCount", item.ModifiedToothCount)
+                                                : L["Pending_UneditedBadge"])
+                                        </span>
                                         <span>@item.UpdatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</span>
                                     </span>
                                 </span>
                                 <span class="material-symbols-rounded pending-item-open-icon" aria-hidden="true">folder_open</span>
+                            </button>
+                            <button type="button"
+                                    class="md-icon-btn"
+                                    title="@L["ReviewSubmit_OpenButtonTooltip"]"
+                                    aria-label="@L["ReviewSubmit_OpenButtonTooltip"]"
+                                    @onclick="() => OpenReviewConsentForPendingAsync(item.ImageHash)">
+                                <span class="material-symbols-rounded">upload_file</span>
                             </button>
                             <button type="button"
                                     class="md-icon-btn pending-item-delete"
@@ -266,6 +279,65 @@
                      UpdateInfo="_availableUpdate"
                      IsAutoPrompt="_updateDialogIsAutoPrompt"
                      OnClose="CloseUpdateDialog" />
+
+    <ReviewSubmissionConsentDialog IsOpen="_reviewDialogOpen"
+                                   Request="_reviewRequest"
+                                   OnSubmitted="OnReviewSubmittedAsync"
+                                   OnClose="CloseReviewDialog" />
+
+    @if (_exitPromptOpen)
+    {
+        <div class="pending-scrim"
+             role="alertdialog"
+             aria-modal="true"
+             aria-labelledby="exit-warning-title"
+             tabindex="-1"
+             @onkeydown="OnExitPromptKeyDown"
+             @onclick="CancelExitPrompt">
+            <div class="pending-dialog" style="max-width: 480px;" @onclick:stopPropagation="true">
+                <header class="pending-dialog-header">
+                    <div class="pending-title-group">
+                        <span class="pending-title-icon" aria-hidden="true">
+                            <span class="material-symbols-rounded">warning</span>
+                        </span>
+                        <div>
+                            <h2 id="exit-warning-title" class="pending-dialog-title">@L["PendingReviewsExit_DialogTitle"]</h2>
+                        </div>
+                    </div>
+                    <button type="button"
+                            class="md-icon-btn"
+                            title="@L["PendingReviewsExit_Stay"]"
+                            aria-label="@L["PendingReviewsExit_Stay"]"
+                            @onclick="CancelExitPrompt">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </header>
+                <div class="pending-dialog-body">
+                    <p style="margin: 0; line-height: 1.45;">
+                        @L.Format("PendingReviewsExit_DialogBody", _pendingRecords.Count)
+                    </p>
+                </div>
+                <footer class="pending-dialog-footer">
+                    <button type="button"
+                            class="md-btn md-btn-outlined"
+                            @onclick="ConfirmCloseAnyway">
+                        @L["PendingReviewsExit_CloseAnyway"]
+                    </button>
+                    <button type="button"
+                            class="md-btn md-btn-outlined"
+                            @onclick="CancelExitPrompt">
+                        @L["PendingReviewsExit_Stay"]
+                    </button>
+                    <button type="button"
+                            class="md-btn md-btn-filled"
+                            @onclick="OpenPendingFromExitPrompt">
+                        <span class="material-symbols-rounded" aria-hidden="true">edit_note</span>
+                        <span>@L["PendingReviewsExit_ReviewPending"]</span>
+                    </button>
+                </footer>
+            </div>
+        </div>
+    }
 
     <div class="app-toast-stack">
         <BuyMeACoffeeToast />
@@ -328,6 +400,15 @@
     /// <summary>Metadata for the remote GitHub Release offered in <c>AppUpdateDialog</c>.</summary>
     private AppUpdateInfo? _availableUpdate;
 
+    /// <summary>Controls visibility of the pending-reviews warning dialog triggered when closing the app.</summary>
+    private bool _exitPromptOpen;
+
+    /// <summary>Controls visibility of the opt-in annotation review consent dialog.</summary>
+    private bool _reviewDialogOpen;
+
+    /// <summary>Active study payload passed to <see cref="ReviewSubmissionConsentDialog"/>.</summary>
+    private ReviewSubmissionRequest? _reviewRequest;
+
     /// <summary>Queues an automatic AI-model update prompt until startup Disclaimer / What's New dialogs close.</summary>
     private AppUpdateInfo? _pendingAutoUpdate;
 
@@ -360,6 +441,8 @@
         FullscreenService.FullscreenChanged += OnFullscreenChanged;
         L.LanguageChanged += OnLanguageChanged;
         AnnotationStore.StoreChanged += OnAnnotationStoreChanged;
+        ReviewPrompt.OpenRequested += OnReviewPromptOpenRequested;
+        ExitGuard.ExitPromptRequested += OnExitPromptRequested;
     }
 
     /// <summary>
@@ -373,6 +456,7 @@
         {
             await L.InitializeAsync();
             await FullscreenService.InitializeAsync();
+            _ = await ClientIdentityPreferences.GetOrCreateClientIdAsync(AppSettings);
             await RefreshPendingRecordsAsync();
 
             // Restore local supporter unlock boolean (100% offline — zero network requests on startup).
@@ -655,15 +739,115 @@
     private async Task RefreshPendingRecordsAsync()
     {
         _pendingRecords = await AnnotationStore.ListSummariesAsync();
+        ExitGuard.PendingCount = _pendingRecords.Count;
         if (_pendingRecords.Count == 0)
         {
             _pendingDialogOpen = false;
+            _exitPromptOpen = false;
         }
+
+        // On WebAssembly, toggle the browser beforeunload confirmation when unsent pending reviews remain.
+        if (!FullscreenService.HasWindowControls)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("appInterop.setBeforeUnloadWarning", _pendingRecords.Count > 0);
+            }
+            catch (JSException)
+            {
+                // Ignore during shutdown or prerender.
+            }
+        }
+
         await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Displays the exit warning modal when the user attempts to close WinUI with pending reviews.</summary>
+    private void OnExitPromptRequested()
+    {
+        if (_disposed) return;
+        _exitPromptOpen = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Keeps the app open and dismisses the exit warning modal.</summary>
+    private void CancelExitPrompt() => _exitPromptOpen = false;
+
+    /// <summary>Closes the exit warning modal and opens the Pending Modifications dialog.</summary>
+    private void OpenPendingFromExitPrompt()
+    {
+        _exitPromptOpen = false;
+        _pendingDialogOpen = _pendingRecords.Count > 0;
+    }
+
+    /// <summary>Allows the next WinUI close attempt to bypass the pending-reviews warning and closes the window.</summary>
+    private void ConfirmCloseAnyway()
+    {
+        _exitPromptOpen = false;
+        ExitGuard.AllowNextClose();
+        FullscreenService.CloseWindow();
+    }
+
+    /// <summary>Cancels the exit warning dialog when pressing Escape.</summary>
+    private void OnExitPromptKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _exitPromptOpen = false;
+        }
     }
 
     /// <summary>Refreshes the pending-changes badge whenever any component saves or deletes edits.</summary>
     private void OnAnnotationStoreChanged() => _ = InvokeAsync(RefreshPendingRecordsAsync);
+
+    /// <summary>Opens the review consent modal for a pending study stored in <see cref="AnnotationStore"/>.</summary>
+    private async Task OpenReviewConsentForPendingAsync(string imageHash)
+    {
+        var record = await AnnotationStore.GetAsync(imageHash);
+        if (record is null || _disposed)
+        {
+            return;
+        }
+
+        // CRITICAL PRIVACY GUARANTEE: NEVER load/upload raw un-redacted source bytes from disk/IndexedDB.
+        // Only attach PNG bytes that were explicitly verified clean (0 PHI marks) or redacted/cropped via the PHI dialog.
+        var verifiedCleanPng = ReviewPrompt.GetDeidentifiedPng(imageHash);
+
+        _pendingDialogOpen = false;
+        _reviewRequest = new ReviewSubmissionRequest(record.ImageHash, record, verifiedCleanPng);
+        _reviewDialogOpen = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Handles requests from pages (e.g. post-inference workspace) to open the review consent dialog.</summary>
+    private void OnReviewPromptOpenRequested(ReviewSubmissionRequest request)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _reviewRequest = request;
+        _reviewDialogOpen = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Removes a successfully submitted study from the local Pending Modifications store without reverting open edits.</summary>
+    private async Task OnReviewSubmittedAsync(string imageHash)
+    {
+        if (!string.IsNullOrWhiteSpace(imageHash))
+        {
+            ReviewPrompt.MarkSubmitted(imageHash);
+            await AnnotationStore.DeleteAsync(imageHash);
+        }
+    }
+
+    /// <summary>Closes the opt-in review submission consent dialog.</summary>
+    private void CloseReviewDialog()
+    {
+        _reviewDialogOpen = false;
+        _reviewRequest = null;
+    }
 
     /// <summary>Initiates a native WinUI window drag when left-dragging the custom top app bar in windowed mode.</summary>
     private void OnTopBarMouseDown(MouseEventArgs e)
@@ -694,5 +878,7 @@
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;
         L.LanguageChanged -= OnLanguageChanged;
         AnnotationStore.StoreChanged -= OnAnnotationStoreChanged;
+        ReviewPrompt.OpenRequested -= OnReviewPromptOpenRequested;
+        ExitGuard.ExitPromptRequested -= OnExitPromptRequested;
     }
 }
