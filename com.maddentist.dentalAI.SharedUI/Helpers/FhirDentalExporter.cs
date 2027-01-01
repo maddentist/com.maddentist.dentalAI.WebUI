@@ -60,6 +60,9 @@ public static class FhirDentalExporter
     /// <summary>Canonical URI for HL7 observation category codes.</summary>
     public const string ObservationCategorySystem = "http://terminology.hl7.org/CodeSystem/observation-category";
 
+    /// <summary>Canonical URI for Unified Code for Units of Measure (UCUM).</summary>
+    public const string UcumSystem = "http://unitsofmeasure.org";
+
     /// <summary>LOINC code for panoramic dental radiograph (Orthopantomogram).</summary>
     public const string PanoramicLoincCode = "24828-6";
 
@@ -377,10 +380,10 @@ public static class FhirDentalExporter
     public static (string SnomedCode, string SnomedDisplay, string ClinicalLabel) MapPathologyToSnomed(PathologyKind kind) =>
         kind switch
         {
-            PathologyKind.Caries => ("80967001", "Dental caries", "Caries"),
-            PathologyKind.DeepCaries => ("80967001", "Dental caries", "Deep Caries"),
-            PathologyKind.Impacted => ("235104008", "Impacted tooth", "Impacted"),
-            PathologyKind.PeriapicalLesion => ("34282009", "Disorder of periapical tissues of tooth", "Periapical Lesion"),
+            PathologyKind.Caries => ("80967001", "Dental caries", DentalTaxonomyConstants.Caries),
+            PathologyKind.DeepCaries => ("80967001", "Dental caries", DentalTaxonomyConstants.DeepCaries),
+            PathologyKind.Impacted => ("235104008", "Impacted tooth", DentalTaxonomyConstants.Impacted),
+            PathologyKind.PeriapicalLesion => ("34282009", "Disorder of periapical tissues of tooth", DentalTaxonomyConstants.PeriapicalLesion),
             _ => ("64572001", "Disease", "Unspecified pathology")
         };
 
@@ -477,7 +480,7 @@ public static class FhirDentalExporter
             {
                 value = Math.Round(Math.Clamp(tooth.ToothScore, 0f, 1f) * 100.0, 1),
                 unit = "%",
-                system = "http://unitsofmeasure.org",
+                system = UcumSystem,
                 code = "%"
             }
         });
@@ -500,7 +503,7 @@ public static class FhirDentalExporter
                 {
                     value = Math.Round(Math.Clamp(pathology.Score, 0f, 1f) * 100.0, 1),
                     unit = "%",
-                    system = "http://unitsofmeasure.org",
+                    system = UcumSystem,
                     code = "%"
                 }
             });

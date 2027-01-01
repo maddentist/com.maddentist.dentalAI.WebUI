@@ -43,12 +43,12 @@ public static class ToothAnatomyEstimator
         bool isRightSide = cx < midX; // Patient's anatomical right appears on the viewer's left.
         bool isUpper = cy < midY;
 
-        string[] quadrantFromMidline = (isUpper, isRightSide) switch
+        IReadOnlyList<string> quadrantFromMidline = (isUpper, isRightSide) switch
         {
-            (true, true) => ["11", "12", "13", "14", "15", "16", "17", "18"],
-            (true, false) => ["21", "22", "23", "24", "25", "26", "27", "28"],
-            (false, true) => ["41", "42", "43", "44", "45", "46", "47", "48"],
-            (false, false) => ["31", "32", "33", "34", "35", "36", "37", "38"]
+            (true, true) => DentalTaxonomyConstants.UpperRightFromMidline,
+            (true, false) => DentalTaxonomyConstants.UpperLeftFromMidline,
+            (false, true) => DentalTaxonomyConstants.LowerRightFromMidline,
+            (false, false) => DentalTaxonomyConstants.LowerLeftFromMidline
         };
 
         var absentInQuadrant = quadrantFromMidline.Where(absent.Contains).ToList();

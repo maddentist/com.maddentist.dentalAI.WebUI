@@ -1487,6 +1487,17 @@
     <value>AI baseline (unedited)</value>
   </data>
 
+  <!-- Anonymous Diagnostics & Telemetry (Opt-in) -->
+  <data name="Telemetry_SectionTitle" xml:space="preserve">
+    <value>Anonymous Diagnostics &amp; Usage</value>
+  </data>
+  <data name="Telemetry_ToggleLabel" xml:space="preserve">
+    <value>Share anonymous error reports and usage statistics</value>
+  </data>
+  <data name="Telemetry_PrivacyNote" xml:space="preserve">
+    <value>Off by default. Sends only app version, OS/host, warning/error events, and anonymous usage milestones (never radiographs, filenames, or patient data).</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

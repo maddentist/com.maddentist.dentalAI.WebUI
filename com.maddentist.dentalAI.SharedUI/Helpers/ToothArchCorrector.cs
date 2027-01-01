@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using com.maddentist.dentalAI.SharedUI.Models;
 using com.maddentist.dentalAI.SharedUI.Services;
 
@@ -23,13 +24,7 @@ namespace com.maddentist.dentalAI.SharedUI.Helpers;
 public static class ToothArchCorrector
 {
     /// <summary>Canonical 32 permanent FDI codes aligned with YOLO class indices <c>0..31</c>.</summary>
-    private static readonly string[] FdiClasses =
-    [
-        "11", "12", "13", "14", "15", "16", "17", "18",
-        "21", "22", "23", "24", "25", "26", "27", "28",
-        "31", "32", "33", "34", "35", "36", "37", "38",
-        "41", "42", "43", "44", "45", "46", "47", "48"
-    ];
+    private static readonly ImmutableArray<string> FdiClasses = DentalTaxonomyConstants.FdiClasses;
 
     /// <summary>
     /// Viewer left-to-right arch ordering for each jaw quadrant on a standard panoramic radiograph:

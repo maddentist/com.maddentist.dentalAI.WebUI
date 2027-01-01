@@ -383,7 +383,9 @@ window.appInterop = {
      * and activates `body.dentalai-printing` so `@media print` (used by both `window.print()`
      * and WinUI `CoreWebView2.PrintToPdfAsync`) renders exclusively the white A4 summary sheet.
      * Waits for embedded images to decode and two animation frames before resolving.
-     * @param {string} htmlFragment Self-contained HTML/CSS/SVG summary markup.
+     * Security contract: callers must HTML-encode all untrusted or user-supplied values
+     * (such as ephemeral patient fields) before constructing `htmlFragment`.
+     * @param {string} htmlFragment Self-contained, pre-escaped HTML/CSS/SVG summary markup.
      * @returns {Promise<void>}
      */
     async mountPrintSheet(htmlFragment) {

@@ -300,14 +300,8 @@ public static class DentalChartEditor
         Pathologies: []);
 
     /// <summary>Maps a <see cref="PathologyKind"/> to its neutral English serialization name.</summary>
-    public static string GetDefaultPathologyName(PathologyKind kind) => kind switch
-    {
-        PathologyKind.Impacted => "Impacted",
-        PathologyKind.Caries => "Caries",
-        PathologyKind.PeriapicalLesion => "Periapical Lesion",
-        PathologyKind.DeepCaries => "Deep Caries",
-        _ => kind.ToString()
-    };
+    public static string GetDefaultPathologyName(PathologyKind kind) =>
+        DentalTaxonomyConstants.GetPathologyName(kind);
 
     /// <summary>Formats the neutral English <see cref="ToothResult.Status"/> summary from pathologies.</summary>
     public static string BuildNeutralStatus(IReadOnlyList<ToothPathology> pathologies) =>

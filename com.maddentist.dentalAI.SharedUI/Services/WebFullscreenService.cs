@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Services;
@@ -7,8 +9,10 @@ namespace com.maddentist.dentalAI.SharedUI.Services;
 /// DOM Fullscreen API (<c>document.documentElement.requestFullscreen</c>) via <c>appInterop.js</c>.
 /// </summary>
 /// <param name="js">Blazor JavaScript runtime used to invoke fullscreen interop helpers.</param>
-public sealed class WebFullscreenService(IJSRuntime js) : IFullscreenService
+/// <param name="logger">Optional structured logger for fullscreen interop diagnostics.</param>
+public sealed class WebFullscreenService(IJSRuntime js, ILogger<WebFullscreenService>? logger = null) : IFullscreenService
 {
+    private readonly ILogger<WebFullscreenService> _logger = logger ?? NullLogger<WebFullscreenService>.Instance;
     /// <summary>Managed callback handle passed to JS so browser fullscreenchange events notify .NET.</summary>
     private DotNetObjectReference<WebFullscreenService>? _dotNetRef;
 
@@ -51,7 +55,7 @@ public sealed class WebFullscreenService(IJSRuntime js) : IFullscreenService
         }
         catch (JSException ex)
         {
-            Console.WriteLine($"Fullscreen listener setup failed: {ex.Message}");
+            DentalLogMessages.FullscreenListenerSetupFailed(_logger, ex);
         }
     }
 
@@ -65,7 +69,7 @@ public sealed class WebFullscreenService(IJSRuntime js) : IFullscreenService
         }
         catch (JSException ex)
         {
-            Console.WriteLine($"Fullscreen toggle failed: {ex.Message}");
+            DentalLogMessages.FullscreenToggleFailed(_logger, ex);
         }
     }
 
