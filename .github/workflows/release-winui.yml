@@ -342,6 +342,77 @@ jobs:
             --notes-file $notesFile `
             --latest
 
+      - name: Update defaultAiVersion in version.json when a newer AI model is released
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL_VER: ${{ steps.meta.outputs.version }}
+        run: |
+          if ($env:REL_VER -notmatch '^(\d+)\.\d+\.\d+$') {
+            Write-Warning "Could not parse AI version from '$env:REL_VER'; skipping version.json update."
+            exit 0
+          }
+          $builtAi = [int]$Matches[1]
+          $minFloor = 15
+
+          # Pull latest master first so we compare against the newest committed defaultAiVersion.
+          git fetch origin master
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Could not fetch origin/master; skipping defaultAiVersion update."
+            exit 0
+          }
+          git checkout -B master origin/master
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Could not checkout origin/master; skipping defaultAiVersion update."
+            exit 0
+          }
+
+          $versionPath = "version.json"
+          $raw = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $versionPath), [System.Text.Encoding]::UTF8)
+          $cfg = $raw | ConvertFrom-Json
+          $currentDefault = if ($null -ne $cfg.PSObject.Properties['defaultAiVersion'] -and $null -ne $cfg.defaultAiVersion) {
+            [int]$cfg.defaultAiVersion
+          } else {
+            0
+          }
+
+          $targetDefault = [Math]::Max($minFloor, $builtAi)
+          if ($targetDefault -le $currentDefault) {
+            Write-Host "version.json defaultAiVersion ($currentDefault) is already >= $targetDefault."
+            exit 0
+          }
+
+          # Replace only the numeric defaultAiVersion field to preserve formatting and comments/notes.
+          $updated = [regex]::Replace(
+            $raw,
+            '("defaultAiVersion"\s*:\s*)\d+',
+            "`${1}$targetDefault",
+            1
+          )
+          if ($updated -eq $raw) {
+            Write-Warning "Could not locate defaultAiVersion field in version.json."
+            exit 0
+          }
+
+          [System.IO.File]::WriteAllText((Resolve-Path -LiteralPath $versionPath), $updated, (New-Object System.Text.UTF8Encoding($false)))
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore(ci): bump defaultAiVersion to $targetDefault [skip ci]"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "git commit failed; skipping push."
+            exit 0
+          }
+
+          git push origin master
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Could not push version.json update to master (check branch protection settings)."
+            exit 0
+          }
+
+          Write-Host "Updated version.json defaultAiVersion from $currentDefault to $targetDefault and pushed to master."
+
       - name: Prune older GitHub Releases (keep 2 most recent)
         shell: pwsh
         env:
