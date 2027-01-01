@@ -71,6 +71,12 @@ public partial class PhiDeidentificationDialog
     /// <summary>Element reference to the interactive preview container for pointer coordinate conversion.</summary>
     private ElementReference _stageRef;
 
+    /// <summary>Element reference to the live result preview canvas rendered directly from the active radiograph.</summary>
+    private ElementReference _resultPreviewCanvas;
+
+    /// <summary>Last rendered signature for the live result preview canvas to avoid redundant JS redraws.</summary>
+    private string? _lastResultPreviewSignature;
+
     /// <summary>Tracks prior open state so parameters initialize working state once per dialog open.</summary>
     private bool _wasOpen;
 
@@ -127,13 +133,75 @@ public partial class PhiDeidentificationDialog
             _applying = false;
             _isDrawing = false;
             _draftBox = null;
+            _lastResultPreviewSignature = null;
         }
 
         _wasOpen = IsOpen;
     }
 
+    /// <summary>
+    /// Redraws the live result preview canvas directly from the active radiograph canvas whenever
+    /// the dialog opens or the selected boxes / removal mode / crop bounds change.
+    /// </summary>
+    /// <param name="firstRender">True on initial component render.</param>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!IsOpen || ImageWidth <= 0 || ImageHeight <= 0)
+        {
+            _lastResultPreviewSignature = null;
+            return;
+        }
+
+        var selectedBoxes = _regions.Where(r => r.IsSelected).ToList();
+        var cropBounds = _mode == DeidentificationMode.CropMargins
+            ? RadiographPhiDetector.ComputeSuggestedMarginCrop(ImageWidth, ImageHeight, _regions)
+            : null;
+        var effectiveMode = cropBounds is not null
+            ? DeidentificationMode.CropMargins
+            : DeidentificationMode.RedactBlackBoxes;
+
+        var sig = BuildResultPreviewSignature(effectiveMode, selectedBoxes, cropBounds);
+        if (string.Equals(sig, _lastResultPreviewSignature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var boxesPayload = selectedBoxes
+            .Select(b => new { x1 = b.X1, y1 = b.Y1, x2 = b.X2, y2 = b.Y2 })
+            .ToArray();
+        object? cropPayload = cropBounds is { } cb
+            ? new { left = cb.Left, top = cb.Top, right = cb.Right, bottom = cb.Bottom }
+            : null;
+
+        try
+        {
+            await JS.InvokeAsync<bool>(
+                "phiDeidInterop.renderResultPreview",
+                _resultPreviewCanvas,
+                boxesPayload,
+                cropPayload);
+            _lastResultPreviewSignature = sig;
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException)
+        {
+            // Ignore transient interop failures while the modal or canvas is tearing down.
+        }
+    }
+
     /// <summary>Formats a double coordinate using invariant culture for SVG attributes.</summary>
     private static string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+
+    /// <summary>Builds a deterministic signature describing the current live result preview state.</summary>
+    private string BuildResultPreviewSignature(
+        DeidentificationMode mode,
+        IReadOnlyList<PhiRegionBox> selectedBoxes,
+        CropBounds? crop)
+    {
+        var cropKey = crop is { } cb ? $"{cb.Left},{cb.Top},{cb.Right},{cb.Bottom}" : "none";
+        var boxesKey = string.Join(";", selectedBoxes.Select(b =>
+            string.Create(CultureInfo.InvariantCulture, $"{b.X1:0.#},{b.Y1:0.#},{b.X2:0.#},{b.Y2:0.#}")));
+        return $"{ImageWidth}x{ImageHeight}|{mode}|{cropKey}|{boxesKey}";
+    }
 
     /// <summary>Toggles whether a detected or manual region will be redacted/cropped.</summary>
     private void ToggleRegion(string id)

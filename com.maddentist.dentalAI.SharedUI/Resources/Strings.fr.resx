@@ -1367,6 +1367,34 @@
     <value>PNG anonymisé enregistré : {0}</value>
     <comment>{0} = nom de fichier ou chemin de destination</comment>
   </data>
+  <data name="PhiDeid_UnresolvedWarningTitle" xml:space="preserve">
+    <value>Données d'identification patient détectées</value>
+  </data>
+  <data name="PhiDeid_UnresolvedWarningBody" xml:space="preserve">
+    <value>{0} élément(s) identifiant le patient non résolu(s) détecté(s) sur cette radiographie. Le mode Éditeur est désactivé tant que l'image n'est pas anonymisée ou ignorée comme faux positif.</value>
+    <comment>{0} = nombre total de zones OCR et métadonnées fichier identifiant le patient non résolues</comment>
+  </data>
+  <data name="PhiDeid_ReviewAndRedactButton" xml:space="preserve">
+    <value>Vérifier et masquer</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveButton" xml:space="preserve">
+    <value>Ignorer (faux positif)</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveTooltip" xml:space="preserve">
+    <value>Confirmer qu'aucune donnée d'identification patient n'est présente sur cette radiographie et déverrouiller le mode Éditeur</value>
+  </data>
+  <data name="PhiDeid_EditorLockedTooltip" xml:space="preserve">
+    <value>Le mode Éditeur est désactivé tant que des données d'identification patient non résolues sont détectées sur cette radiographie</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewTitle" xml:space="preserve">
+    <value>Aperçu du résultat</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewHint" xml:space="preserve">
+    <value>Aperçu en direct de la radiographie après application de la sélection et de la méthode choisies.</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewNoChanges" xml:space="preserve">
+    <value>Aucune zone sélectionnée — seules les métadonnées du fichier seront supprimées.</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

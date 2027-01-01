@@ -100,6 +100,26 @@ public sealed record CropBounds(int Left, int Top, int Right, int Bottom)
 }
 
 /// <summary>
+/// Summarizes unresolved patient-identifying findings remaining on the active radiograph
+/// (burned-in <see cref="PhiRegionKind.PatientInfo"/> OCR regions and/or patient-identifying file metadata).
+/// </summary>
+/// <param name="UnresolvedRegions">Detected <see cref="PhiRegionKind.PatientInfo"/> regions not yet redacted or cropped.</param>
+/// <param name="UnresolvedMetadata">Embedded file metadata entries coherent with patient identification data not yet stripped.</param>
+public sealed record UnresolvedPhiSummary(
+    IReadOnlyList<PhiRegionBox> UnresolvedRegions,
+    IReadOnlyList<string> UnresolvedMetadata)
+{
+    /// <summary>Returns <c>true</c> when at least one unresolved patient-identifying region or metadata entry remains.</summary>
+    public bool HasUnresolvedPhi => UnresolvedRegions.Count > 0 || UnresolvedMetadata.Count > 0;
+
+    /// <summary>Total count of unresolved patient-identifying items (regions plus metadata entries).</summary>
+    public int TotalCount => UnresolvedRegions.Count + UnresolvedMetadata.Count;
+
+    /// <summary>Shared clean summary with zero unresolved patient-identifying findings.</summary>
+    public static UnresolvedPhiSummary None { get; } = new([], []);
+}
+
+/// <summary>
 /// Pure helper providing offline PNG/JPEG metadata inspection, bilingual EN/FR clinical PHI parsing
 /// (family name, first name, date of birth, patient ID), safe perimeter crop calculation, and
 /// anonymized training PNG filename generation.
@@ -114,6 +134,9 @@ public static partial class RadiographPhiDetector
 
     /// <summary>Extra pixel safety padding added around cropped text edges so anti-aliased glyphs never linger.</summary>
     private const int CropSafetyPaddingPx = 8;
+
+    /// <summary>Minimum fraction of a detected PHI box's area that must be covered or cropped away to count as resolved.</summary>
+    private const double MinRedactionCoverageFraction = 0.85;
 
     /// <summary>
     /// Compiled word-boundary regex matching technical X-ray exposure or manufacturer tokens
@@ -146,9 +169,24 @@ public static partial class RadiographPhiDetector
     [GeneratedRegex(@"(?i)\b(?:first\s*name|given\s*name|pr[eé]nom)\s*[:=\-]\s*([A-Za-zÀ-ÖØ-ÿ'\-]{2,}(?:\s+[A-Za-zÀ-ÖØ-ÿ'\-]{2,})?)")]
     private static partial Regex LabeledFirstNameRegex();
 
-    /// <summary>Regex matching combined <c>Patient: LAST, First</c> or <c>Patient: LAST First</c> lines.</summary>
-    [GeneratedRegex(@"(?i)\b(?:patient|pat\.?\s*name|name|nom\s*/\s*pr[eé]nom)\s*[:=\-]\s*([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})(?:\s*,\s*|\s+)([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})")]
+    /// <summary>Regex matching combined <c>Patient: LAST, First</c>, <c>Patient: LAST^^First</c>, or <c>Patient: LAST First</c> lines.</summary>
+    [GeneratedRegex(@"(?i)\b(?:patient|pat\.?\s*name|name|nom\s*/\s*pr[eé]nom)\s*[:=\-]\s*([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})(?:\s*\^{1,3}\s*|\s*,\s*|\s+)([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})")]
     private static partial Regex LabeledCombinedNameRegex();
+
+    /// <summary>
+    /// Regex matching DICOM <c>PN</c> caret-separated patient names burned into panoramic radiographs
+    /// (e.g., <c>DUPONT^Jean</c>, <c>DUPONT^^Jean-Luc</c>, <c>DE LA TOUR^^JEAN</c>).
+    /// </summary>
+    [GeneratedRegex(@"\b([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'\-]{1,}(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,}){0,2})\s*\^{1,3}\s*([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'\-]{1,}(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,}){0,2})\b")]
+    private static partial Regex DicomCaretNameRegex();
+
+    /// <summary>
+    /// Regex matching spaced carets or common OCR misreads (<c>^ ^</c>, <c>~ ~</c>, <c>" "</c>, <c>* *</c>, <c>°</c>, <c>¨</c>)
+    /// between letter tokens so DICOM <c>NAME^^First</c> headers normalize cleanly before pattern matching.
+    /// Intentionally excludes the ASCII apostrophe (<c>'</c>) to preserve names such as <c>O'Brien</c>.
+    /// </summary>
+    [GeneratedRegex(@"(?<=\p{L})\s*[\^~*""“”°¨]+(?:\s*[\^~*""“”°¨]+)*\s*(?=\p{L})")]
+    private static partial Regex OcrNameSeparatorRegex();
 
     /// <summary>Regex matching honorific-prefixed names such as <c>M. DUPONT Jean</c> or <c>Mrs. SMITH Jane</c>.</summary>
     [GeneratedRegex(@"\b(?:M\.|Mr\.?|Mme\.?|Mlle\.?|Mrs\.?|Ms\.?|Dr\.?)\s+([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})\s+([A-Za-zÀ-ÖØ-öø-ÿ'\-]{2,})")]
@@ -161,6 +199,13 @@ public static partial class RadiographPhiDetector
     /// <summary>Regex matching PNG/JPEG text metadata keys likely to carry patient or author information.</summary>
     [GeneratedRegex(@"(?i)(?:patient|name|nom|prenom|dob|birth|id|ipp|mrn|comment|desc|author|title|subject|creator)")]
     private static partial Regex MetadataPhiKeyRegex();
+
+    /// <summary>
+    /// Regex matching metadata keys that specifically denote patient identity (excluding generic keys such as
+    /// <c>Software</c>, <c>Comment</c>, or <c>Creator</c>, which are only flagged if their value contains PHI).
+    /// </summary>
+    [GeneratedRegex(@"(?i)(?:^|[:_\-\s])(?:patient(?:[\s_\-]*(?:name|id))?|nom(?:\s*de\s*famille)?|pr[eé]nom|surname|family[\s_\-]*name|first[\s_\-]*name|given[\s_\-]*name|dob|d\.?o\.?b\.?|birth(?:[\s_\-]*date)?|ddn|naissance|ipp|mrn|pid|pat\.?[\s_\-]*id)(?:$|[:_\-\s])")]
+    private static partial Regex StrictPatientMetadataKeyRegex();
 
     /// <summary>Regex matching a plausible word (3+ letters containing at least one vowel/accented vowel).</summary>
     [GeneratedRegex(@"(?i)[A-Za-zÀ-ÖØ-öø-ÿ]*[AEIOUYÀÂÄÉÈÊËÎÏÔÖÙÛÜŸ][A-Za-zÀ-ÖØ-öø-ÿ]*")]
@@ -206,21 +251,15 @@ public static partial class RadiographPhiDetector
 
         var heightFraction = boxHeight / imageHeight;
         var widthFraction = boxWidth / imageWidth;
-        if (heightFraction > 0.10)
+        if (heightFraction > 0.22)
         {
             return false;
         }
 
-        var trimmed = text.Trim();
+        var trimmed = NormalizeOcrSeparators(text.Trim());
         var nonSpaceChars = trimmed.Count(c => !char.IsWhiteSpace(c));
         var alnumChars = trimmed.Count(char.IsLetterOrDigit);
         if (nonSpaceChars == 0 || alnumChars < 3)
-        {
-            return false;
-        }
-
-        // Reject excessively wide boxes unless they contain dense multi-character text at high confidence.
-        if (widthFraction > 0.55 && (alnumChars < 10 || confidence < 75))
         {
             return false;
         }
@@ -238,22 +277,32 @@ public static partial class RadiographPhiDetector
             return false;
         }
 
-        // Step 3: Structured clinical PHI lines (name/DOB/ID) pass at >= 58% confidence.
+        // Step 3: Structured clinical PHI lines (name/DOB/ID, including DICOM `NAME^^First` headers)
+        // pass at >= 45% confidence because caret separators or large bold fonts can slightly lower OCR scores.
         if (ClassifyOcrLine(trimmed) == PhiRegionKind.PatientInfo)
         {
-            return confidence >= 58;
+            return confidence >= 45;
         }
 
-        // Step 4: Generic burned-in overlay text requires stronger confidence (>= 68%) AND at least one
-        // linguistically plausible word (3+ letters with a vowel), a known clinical token, or a 4+ digit number.
-        if (confidence < 68)
+        // Reject excessively wide non-PHI boxes unless they contain dense multi-character text at high confidence.
+        if (widthFraction > 0.55 && (alnumChars < 10 || confidence < 75))
         {
             return false;
         }
 
+        // Step 4: Lines containing a 4+ digit number (e.g., IDs, years, `X:1243 Y:5464`) or a known
+        // clinical token frequently score lower in LSTM OCR because they are not dictionary words.
+        // The JS connected-component glyph filter already removes bone speckle, so accept them at >= 45%.
         if (FourPlusDigitsRegex().IsMatch(trimmed) || KnownClinicalTokenRegex().IsMatch(trimmed))
         {
-            return true;
+            return confidence >= 45;
+        }
+
+        // Step 5: Generic burned-in overlay text requires stronger confidence (>= 65%) AND at least one
+        // linguistically plausible word (3+ letters with a vowel).
+        if (confidence < 65)
+        {
+            return false;
         }
 
         var words = trimmed.Split([' ', ',', ':', ';', '/', '\\', '|', '(', ')', '[', ']'], StringSplitOptions.RemoveEmptyEntries);
@@ -319,12 +368,18 @@ public static partial class RadiographPhiDetector
 
         if (ocrLines is not null)
         {
-            allLines.AddRange(ocrLines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()));
+            allLines.AddRange(
+                ocrLines
+                    .Where(l => !string.IsNullOrWhiteSpace(l))
+                    .Select(l => NormalizeOcrSeparators(l.Trim())));
         }
 
         if (metadataLines is not null)
         {
-            allLines.AddRange(metadataLines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()));
+            allLines.AddRange(
+                metadataLines
+                    .Where(l => !string.IsNullOrWhiteSpace(l))
+                    .Select(l => NormalizeOcrSeparators(l.Trim())));
         }
 
         if (allLines.Count == 0)
@@ -391,6 +446,18 @@ public static partial class RadiographPhiDetector
                     firstName = CleanNameToken(combinedMatch.Groups[2].Value);
                 }
             }
+
+            if (familyName is null && firstName is null)
+            {
+                var caretMatch = DicomCaretNameRegex().Match(line);
+                if (caretMatch.Success &&
+                    !IsTechnicalText(caretMatch.Groups[1].Value) &&
+                    !IsTechnicalText(caretMatch.Groups[2].Value))
+                {
+                    familyName = CleanNameToken(caretMatch.Groups[1].Value);
+                    firstName = CleanNameToken(caretMatch.Groups[2].Value);
+                }
+            }
         }
 
         // Pass 2: Unlabeled clinical header heuristics (honorifics, `LASTNAME Firstname`, and birth dates).
@@ -455,13 +522,21 @@ public static partial class RadiographPhiDetector
             return PhiRegionKind.OverlayText;
         }
 
-        var trimmed = text.Trim();
+        var trimmed = NormalizeOcrSeparators(text.Trim());
         if (PatientIdRegex().IsMatch(trimmed) ||
             LabeledDobRegex().IsMatch(trimmed) ||
             LabeledFamilyNameRegex().IsMatch(trimmed) ||
             LabeledFirstNameRegex().IsMatch(trimmed) ||
             LabeledCombinedNameRegex().IsMatch(trimmed) ||
             HonorificNameRegex().IsMatch(trimmed))
+        {
+            return PhiRegionKind.PatientInfo;
+        }
+
+        var caretMatch = DicomCaretNameRegex().Match(trimmed);
+        if (caretMatch.Success &&
+            !IsTechnicalText(caretMatch.Groups[1].Value) &&
+            !IsTechnicalText(caretMatch.Groups[2].Value))
         {
             return PhiRegionKind.PatientInfo;
         }
@@ -557,6 +632,351 @@ public static partial class RadiographPhiDetector
         }
 
         return new CropBounds(cropLeft, cropTop, cropRight, cropBottom);
+    }
+
+    /// <summary>
+    /// Determines whether an extracted PNG/JPEG metadata line (<c>"Key: Value"</c>) is coherent with
+    /// patient identification data rather than benign software/encoder metadata (such as <c>Software: GIMP</c>).
+    /// </summary>
+    /// <param name="entry">Metadata entry formatted as <c>"Key: Value"</c> or free text.</param>
+    /// <returns><c>true</c> when the entry contains patient-identifying text or uses an explicit patient-identity key.</returns>
+    public static bool IsPatientIdentifyingMetadata(string? entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry))
+        {
+            return false;
+        }
+
+        var trimmed = entry.Trim();
+
+        // Step 1: Flag any metadata entry whose full text classifies as patient info or parses a patient field.
+        if (ClassifyOcrLine(trimmed) == PhiRegionKind.PatientInfo)
+        {
+            return true;
+        }
+
+        if (ParsePatientInfo([], [trimmed]).HasAnyField)
+        {
+            return true;
+        }
+
+        // Step 2: Also flag entries with an explicit patient-identity key (e.g., `PatientName: ...`) and non-technical value.
+        var colonIndex = trimmed.IndexOf(':', StringComparison.Ordinal);
+        if (colonIndex > 0 && colonIndex < trimmed.Length - 1)
+        {
+            var key = trimmed[..colonIndex].Trim();
+            var value = trimmed[(colonIndex + 1)..].Trim();
+            if (!string.IsNullOrWhiteSpace(value) &&
+                !IsTechnicalText(value) &&
+                StrictPatientMetadataKeyRegex().IsMatch(key))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns <c>true</c> when a detected region's bounding box is oriented horizontally
+    /// (<c>width &gt;= height</c>), distinguishing horizontal text lines (which may contain
+    /// patient-identifying information) from vertical side-margin manufacturer labels (<c>height &gt; width</c>).
+    /// </summary>
+    /// <param name="box">Detected or manual region box in native radiograph pixel coordinates.</param>
+    /// <returns><c>true</c> when horizontal or square; <c>false</c> when vertically oriented.</returns>
+    public static bool IsHorizontalRegion(PhiRegionBox box) =>
+        Math.Abs(box.X2 - box.X1) >= Math.Abs(box.Y2 - box.Y1);
+
+    /// <summary>
+    /// Evaluates the currently remaining OCR regions and embedded file metadata entries to determine
+    /// whether any unresolved text that could identify a patient remains on the active radiograph:
+    /// any <see cref="PhiRegionKind.PatientInfo"/> region, any horizontally oriented OCR text region
+    /// (<see cref="IsHorizontalRegion"/>), or any patient-identifying file metadata entry.
+    /// Vertically oriented side-margin overlays (such as manufacturer names) and benign encoder
+    /// metadata do not trigger an unresolved patient-data warning.
+    /// </summary>
+    /// <param name="regions">Remaining OCR/manual regions tracked on the radiograph.</param>
+    /// <param name="metadataEntries">Remaining embedded PNG/JPEG text metadata entries.</param>
+    /// <returns>An <see cref="UnresolvedPhiSummary"/> listing unresolved regions and metadata.</returns>
+    public static UnresolvedPhiSummary EvaluateUnresolvedPhi(
+        IReadOnlyList<PhiRegionBox>? regions,
+        IReadOnlyList<string>? metadataEntries)
+    {
+        // Step 1: Flag all non-manual PatientInfo regions and any horizontal OCR text (vertical side labels excluded).
+        var unresolvedRegions = regions is { Count: > 0 }
+            ? regions.Where(r => !r.IsManual && (r.Kind == PhiRegionKind.PatientInfo || IsHorizontalRegion(r))).ToList()
+            : [];
+
+        // Step 2: Keep only file metadata lines coherent with patient identification data.
+        var unresolvedMetadata = metadataEntries is { Count: > 0 }
+            ? metadataEntries.Where(IsPatientIdentifyingMetadata).ToList()
+            : [];
+
+        return unresolvedRegions.Count == 0 && unresolvedMetadata.Count == 0
+            ? UnresolvedPhiSummary.None
+            : new UnresolvedPhiSummary(unresolvedRegions, unresolvedMetadata);
+    }
+
+    /// <summary>
+    /// Computes which previously detected OCR regions remain visible and uncovered on the radiograph
+    /// after applying black-box redactions and/or an outer-margin crop. Regions covered by applied
+    /// redaction boxes (by matching ID or &gt;= 85% area coverage) or trimmed away by the crop are removed;
+    /// surviving regions are translated into post-crop pixel coordinates when cropping occurred.
+    /// </summary>
+    /// <param name="existingRegions">Detected regions present before the apply operation.</param>
+    /// <param name="mode">Removal mode that was applied.</param>
+    /// <param name="appliedBoxes">Redaction rectangles painted solid black in pre-crop pixel coordinates.</param>
+    /// <param name="cropBounds">Crop rectangle kept when <paramref name="mode"/> is <see cref="DeidentificationMode.CropMargins"/>; otherwise <c>null</c>.</param>
+    /// <returns>Remaining uncovered regions (pre-selected for follow-up review if any survive).</returns>
+    public static IReadOnlyList<PhiRegionBox> ComputeRemainingRegionsAfterApply(
+        IReadOnlyList<PhiRegionBox>? existingRegions,
+        DeidentificationMode mode,
+        IReadOnlyList<PhiRegionBox>? appliedBoxes,
+        CropBounds? cropBounds)
+    {
+        if (existingRegions is null || existingRegions.Count == 0)
+        {
+            return [];
+        }
+
+        var applied = appliedBoxes ?? [];
+        var appliedIds = new HashSet<string>(
+            applied.Where(b => !string.IsNullOrWhiteSpace(b.Id)).Select(b => b.Id),
+            StringComparer.Ordinal);
+        var activeCrop = mode == DeidentificationMode.CropMargins ? cropBounds : null;
+        var remaining = new List<PhiRegionBox>();
+
+        foreach (var region in existingRegions)
+        {
+            // Step 1: Ignore transient manual boxes; only track original detected OCR regions.
+            if (region.IsManual)
+            {
+                continue;
+            }
+
+            // Step 2: Check whether this region was directly selected or geometrically covered by applied black boxes.
+            if ((!string.IsNullOrWhiteSpace(region.Id) && appliedIds.Contains(region.Id)) ||
+                IsRegionCoveredByBoxes(region, applied))
+            {
+                continue;
+            }
+
+            var rx1 = Math.Min(region.X1, region.X2);
+            var ry1 = Math.Min(region.Y1, region.Y2);
+            var rx2 = Math.Max(region.X1, region.X2);
+            var ry2 = Math.Max(region.Y1, region.Y2);
+            var regionArea = Math.Max(1.0, (rx2 - rx1) * (ry2 - ry1));
+
+            // Step 3: If an outer-margin crop was applied, drop regions trimmed off and rebase survivors.
+            if (activeCrop is not null)
+            {
+                var ix1 = Math.Max(rx1, activeCrop.Left);
+                var iy1 = Math.Max(ry1, activeCrop.Top);
+                var ix2 = Math.Min(rx2, activeCrop.Right);
+                var iy2 = Math.Min(ry2, activeCrop.Bottom);
+
+                if (ix2 <= ix1 || iy2 <= iy1)
+                {
+                    continue;
+                }
+
+                var visibleFraction = ((ix2 - ix1) * (iy2 - iy1)) / regionArea;
+                if (1.0 - visibleFraction >= MinRedactionCoverageFraction)
+                {
+                    continue;
+                }
+
+                remaining.Add(region with
+                {
+                    X1 = Math.Round(ix1 - activeCrop.Left, 1),
+                    Y1 = Math.Round(iy1 - activeCrop.Top, 1),
+                    X2 = Math.Round(ix2 - activeCrop.Left, 1),
+                    Y2 = Math.Round(iy2 - activeCrop.Top, 1),
+                    IsSelected = true
+                });
+                continue;
+            }
+
+            remaining.Add(region with { IsSelected = true });
+        }
+
+        return remaining;
+    }
+
+    /// <summary>
+    /// Checks whether one or more applied redaction rectangles cover at least
+    /// <see cref="MinRedactionCoverageFraction"/> (85%) of <paramref name="region"/>'s area.
+    /// </summary>
+    private static bool IsRegionCoveredByBoxes(PhiRegionBox region, IReadOnlyList<PhiRegionBox> appliedBoxes)
+    {
+        if (appliedBoxes.Count == 0)
+        {
+            return false;
+        }
+
+        var rx1 = Math.Min(region.X1, region.X2);
+        var ry1 = Math.Min(region.Y1, region.Y2);
+        var rx2 = Math.Max(region.X1, region.X2);
+        var ry2 = Math.Max(region.Y1, region.Y2);
+        var rw = rx2 - rx1;
+        var rh = ry2 - ry1;
+        var area = rw * rh;
+        if (area <= 0)
+        {
+            return true;
+        }
+
+        // Fast path: check single-box area overlap and collect boxes intersecting this region.
+        var intersecting = new List<(double X1, double Y1, double X2, double Y2)>();
+        foreach (var box in appliedBoxes)
+        {
+            var bx1 = Math.Min(box.X1, box.X2);
+            var by1 = Math.Min(box.Y1, box.Y2);
+            var bx2 = Math.Max(box.X1, box.X2);
+            var by2 = Math.Max(box.Y1, box.Y2);
+
+            var ix1 = Math.Max(rx1, bx1);
+            var iy1 = Math.Max(ry1, by1);
+            var ix2 = Math.Min(rx2, bx2);
+            var iy2 = Math.Min(ry2, by2);
+
+            if (ix2 <= ix1 || iy2 <= iy1)
+            {
+                continue;
+            }
+
+            var overlap = (ix2 - ix1) * (iy2 - iy1);
+            if (overlap / area >= MinRedactionCoverageFraction)
+            {
+                return true;
+            }
+
+            intersecting.Add((bx1, by1, bx2, by2));
+        }
+
+        if (intersecting.Count < 2)
+        {
+            return false;
+        }
+
+        // Multi-box union path: evaluate an 8x8 uniform cell-center grid inside the region.
+        const int GridSteps = 8;
+        var coveredCells = 0;
+        const int TotalCells = GridSteps * GridSteps;
+        for (var gx = 0; gx < GridSteps; gx++)
+        {
+            var px = rx1 + ((gx + 0.5) / GridSteps) * rw;
+            for (var gy = 0; gy < GridSteps; gy++)
+            {
+                var py = ry1 + ((gy + 0.5) / GridSteps) * rh;
+                for (var b = 0; b < intersecting.Count; b++)
+                {
+                    var box = intersecting[b];
+                    if (px >= box.X1 && px <= box.X2 && py >= box.Y1 && py <= box.Y2)
+                    {
+                        coveredCells++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return (double)coveredCells / TotalCells >= MinRedactionCoverageFraction;
+    }
+
+    /// <summary>
+    /// Normalizes spaced DICOM caret separators and common OCR look-alikes between letters
+    /// (e.g., <c>DERBANNE^ ^Mathieu</c>, <c>DERBANNE~ ~Mathieu</c>) into canonical <c>^^</c>.
+    /// </summary>
+    /// <param name="text">Raw OCR or metadata text line.</param>
+    /// <returns>Normalized text with OCR separator artifacts collapsed to <c>^^</c>.</returns>
+    internal static string NormalizeOcrSeparators(string text) =>
+        string.IsNullOrEmpty(text) ? text : OcrNameSeparatorRegex().Replace(text, "^^");
+
+    /// <summary>
+    /// Propagates <see cref="PhiRegionKind.PatientInfo"/> classification transitively across
+    /// stacked header blocks: any non-manual, non-technical <see cref="PhiRegionKind.OverlayText"/>
+    /// line with at least 3 alphanumeric characters that sits directly above or below (and horizontally
+    /// aligned with) a confirmed <see cref="PhiRegionKind.PatientInfo"/> line is upgraded to
+    /// <see cref="PhiRegionKind.PatientInfo"/> so garbled adjacent name or coordinate lines stay flagged.
+    /// </summary>
+    /// <param name="regions">Detected OCR/manual regions (not mutated).</param>
+    /// <returns>New list containing regions with header-block propagation applied.</returns>
+    public static IReadOnlyList<PhiRegionBox> PropagatePatientInfoToHeaderBlock(
+        IReadOnlyList<PhiRegionBox> regions)
+    {
+        if (regions is null || regions.Count == 0)
+        {
+            return [];
+        }
+
+        var result = regions.ToList();
+        var changed = true;
+
+        while (changed)
+        {
+            changed = false;
+            for (var i = 0; i < result.Count; i++)
+            {
+                var candidate = result[i];
+                if (candidate.IsManual ||
+                    candidate.Kind != PhiRegionKind.OverlayText ||
+                    string.IsNullOrWhiteSpace(candidate.Text) ||
+                    IsTechnicalText(candidate.Text) ||
+                    candidate.Text.Count(char.IsLetterOrDigit) < 3)
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < result.Count; j++)
+                {
+                    if (i == j || result[j].Kind != PhiRegionKind.PatientInfo)
+                    {
+                        continue;
+                    }
+
+                    if (AreVerticallyAdjacentHeaderLines(candidate, result[j]))
+                    {
+                        result[i] = candidate with { Kind = PhiRegionKind.PatientInfo };
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Returns <c>true</c> when two OCR line boxes are vertically stacked and left-aligned or
+    /// horizontally overlapping enough to belong to the same burned-in radiograph header block.
+    /// </summary>
+    private static bool AreVerticallyAdjacentHeaderLines(PhiRegionBox a, PhiRegionBox b)
+    {
+        var ax1 = Math.Min(a.X1, a.X2);
+        var ay1 = Math.Min(a.Y1, a.Y2);
+        var ax2 = Math.Max(a.X1, a.X2);
+        var ay2 = Math.Max(a.Y1, a.Y2);
+
+        var bx1 = Math.Min(b.X1, b.X2);
+        var by1 = Math.Min(b.Y1, b.Y2);
+        var bx2 = Math.Max(b.X1, b.X2);
+        var by2 = Math.Max(b.Y1, b.Y2);
+
+        var h = Math.Min(Math.Max(1.0, ay2 - ay1), Math.Max(1.0, by2 - by1));
+        var vGap = Math.Max(0.0, Math.Max(ay1, by1) - Math.Min(ay2, by2));
+        if (vGap > 1.2 * h)
+        {
+            return false;
+        }
+
+        var leftAligned = Math.Abs(ax1 - bx1) <= 1.5 * h;
+        var minW = Math.Min(Math.Max(1.0, ax2 - ax1), Math.Max(1.0, bx2 - bx1));
+        var hOverlap = Math.Max(0.0, Math.Min(ax2, bx2) - Math.Max(ax1, bx1));
+        var overlapsEnough = hOverlap >= 0.30 * minW;
+
+        return leftAligned || overlapsEnough;
     }
 
     /// <summary>

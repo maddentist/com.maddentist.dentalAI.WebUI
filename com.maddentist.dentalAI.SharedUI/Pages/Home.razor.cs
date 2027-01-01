@@ -140,6 +140,12 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>True once the active radiograph has been redacted/cropped and stripped of metadata.</summary>
         private bool _isDeidentified;
 
+        /// <summary>
+        /// True when the clinician explicitly dismissed the unresolved-PHI warning as an OCR false positive
+        /// for the active radiograph (resets automatically whenever a new radiograph is loaded or re-scanned).
+        /// </summary>
+        private bool _phiWarningDismissed;
+
         /// <summary>DTO matching a single OCR line returned by <c>phiDeidInterop.scanPerimeterText</c>.</summary>
         private sealed record JsOcrLine(double X1, double Y1, double X2, double Y2, string Text, double Confidence);
 
@@ -221,8 +227,29 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>True whenever the full-page grayed-out busy scrim should block user interaction.</summary>
         private bool IsPageBusy => _busy || (!_modelsLoaded && string.IsNullOrEmpty(_errorMessage));
 
-        /// <summary>True only when fullscreen is active, edit mode is toggled on, and chart results exist.</summary>
-        private bool IsEditorActive => IsFullscreen && _isEditMode && _results.Count > 0;
+        /// <summary>
+        /// Current unresolved patient-identifying findings on the active radiograph (returns
+        /// <see cref="UnresolvedPhiSummary.None"/> once resolved or dismissed as a false positive).
+        /// </summary>
+        private UnresolvedPhiSummary UnresolvedPhi =>
+            _phiWarningDismissed
+                ? UnresolvedPhiSummary.None
+                : RadiographPhiDetector.EvaluateUnresolvedPhi(_phiDetectedRegions, _phiMetadataEntries);
+
+        /// <summary>True when the loaded radiograph still has unresolved patient-identifying text or metadata.</summary>
+        private bool HasUnresolvedPhi => _imageLoaded && UnresolvedPhi.HasUnresolvedPhi;
+
+        /// <summary>
+        /// True when the persistent unresolved-PHI warning banner should appear above the radiograph
+        /// (shown only after the review dialog is closed/skipped while patient-identifying data remains unresolved).
+        /// </summary>
+        private bool ShowPhiWarningBanner => HasUnresolvedPhi && !_phiDialogOpen;
+
+        /// <summary>True while Editor Mode is disabled due to unresolved patient-identifying data.</summary>
+        private bool IsEditorLockedByPhi => HasUnresolvedPhi;
+
+        /// <summary>True only when fullscreen is active, edit mode is toggled on, chart results exist, and no unresolved PHI locks the editor.</summary>
+        private bool IsEditorActive => IsFullscreen && _isEditMode && _results.Count > 0 && !IsEditorLockedByPhi;
 
         /// <summary>True when at least one of the 32 FDI slots is currently Absent (available for adding a tooth).</summary>
         private bool HasAbsentTeeth => _results.Any(t => !t.IsPresent);
@@ -705,6 +732,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _selectedFdi = null;
             _ephemeralPatient = null;
             _isDeidentified = false;
+            _phiWarningDismissed = false;
             _phiDialogOpen = false;
             _phiPreviewDataUrl = null;
             _phiDetectedRegions = [];
@@ -784,7 +812,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>Toggles fullscreen Editor Mode on or off, aborting any active contour draft on exit.</summary>
         private async Task ToggleEditModeAsync()
         {
-            if (!IsFullscreen || _results.Count == 0) return;
+            if (!IsFullscreen || _results.Count == 0 || IsEditorLockedByPhi) return;
             _isEditMode = !_isEditMode;
             _hideEditingOverlay = false;
             if (_isEditMode)
@@ -1266,6 +1294,8 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 return;
             }
 
+            _phiWarningDismissed = false;
+
             // Step 1: Parse embedded PNG/JPEG text metadata in pure C#.
             var metadataLines = rawHeaderBytes is { Length: > 0 }
                 ? RadiographPhiDetector.ExtractEmbeddedTextMetadata(rawHeaderBytes)
@@ -1278,6 +1308,11 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             try
             {
                 var ocrOutcome = await JS.InvokeAsync<JsPhiScanOutcome?>("phiDeidInterop.scanPerimeterText", _canvas);
+                if (ocrOutcome is { Available: false } && !string.IsNullOrWhiteSpace(ocrOutcome.Error))
+                {
+                    Console.WriteLine($"[DentalAI PHI] Offline OCR unavailable: {ocrOutcome.Error}");
+                }
+
                 if (ocrOutcome?.Lines is { Count: > 0 })
                 {
                     var idx = 0;
@@ -1293,6 +1328,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
                         idx++;
                         var kind = RadiographPhiDetector.ClassifyOcrLine(line.Text);
+                        var isHorizontal = bw >= bh;
                         regions.Add(new PhiRegionBox(
                             Id: $"ocr-{idx}",
                             X1: line.X1,
@@ -1302,7 +1338,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                             Text: line.Text,
                             Confidence: line.Confidence,
                             Kind: kind,
-                            IsSelected: true,
+                            IsSelected: isHorizontal || kind == PhiRegionKind.PatientInfo,
                             IsManual: false));
                     }
                 }
@@ -1317,11 +1353,16 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 return;
             }
 
-            _phiDetectedRegions = regions;
+            var finalRegions = RadiographPhiDetector.PropagatePatientInfoToHeaderBlock(regions);
+            _phiDetectedRegions = finalRegions;
+            if (HasUnresolvedPhi)
+            {
+                _isEditMode = false;
+            }
 
             // Step 3: Temporarily parse family name, first name, DOB, and ID (held in RAM only).
             var parsed = RadiographPhiDetector.ParsePatientInfo(
-                regions.Select(r => r.Text),
+                finalRegions.Select(r => r.Text),
                 metadataLines);
             _ephemeralPatient = parsed.HasAnyField ? parsed : null;
 
@@ -1405,9 +1446,25 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 _imageWidth = updated.Width;
                 _imageHeight = updated.Height;
                 _currentImageHash = updated.ContentHash;
-                _isDeidentified = true;
-                _phiDetectedRegions = [];
+
+                // Step 1: Canvas PNG re-encoding always strips embedded PNG/JPEG file metadata chunks.
                 _phiMetadataEntries = [];
+
+                // Step 2: Retain any originally detected OCR regions that were neither redacted nor cropped away.
+                _phiDetectedRegions = RadiographPhiDetector.ComputeRemainingRegionsAfterApply(
+                    _phiDetectedRegions,
+                    decision.Mode,
+                    decision.SelectedBoxes,
+                    decision.CropBounds);
+
+                // Step 3: Mark de-identified and unlock Editor Mode only once zero unresolved patient-identifying regions remain.
+                var remainingPhi = RadiographPhiDetector.EvaluateUnresolvedPhi(_phiDetectedRegions, _phiMetadataEntries);
+                _isDeidentified = !remainingPhi.HasUnresolvedPhi;
+                if (remainingPhi.HasUnresolvedPhi)
+                {
+                    _phiWarningDismissed = false;
+                    _isEditMode = false;
+                }
 
                 // If outer margins were cropped after an earlier analysis, clear stale pre-crop contours so coordinates stay aligned.
                 if (dimensionsChanged && _results.Count > 0)
@@ -1434,6 +1491,15 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         {
             _phiDialogOpen = false;
             _ephemeralPatient = temporaryPatient;
+        }
+
+        /// <summary>
+        /// Dismisses the persistent unresolved-PHI warning for the active radiograph after the clinician
+        /// confirms the detection is an OCR false positive, re-enabling Editor Mode without altering pixels.
+        /// </summary>
+        private void DismissPhiWarningAsFalsePositive()
+        {
+            _phiWarningDismissed = true;
         }
 
         /// <summary>

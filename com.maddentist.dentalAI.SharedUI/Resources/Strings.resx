@@ -1364,6 +1364,34 @@
     <value>Saved de-identified PNG: {0}</value>
     <comment>{0} = saved filename or destination path</comment>
   </data>
+  <data name="PhiDeid_UnresolvedWarningTitle" xml:space="preserve">
+    <value>Patient identification data detected</value>
+  </data>
+  <data name="PhiDeid_UnresolvedWarningBody" xml:space="preserve">
+    <value>{0} unresolved patient-identifying item(s) detected on this radiograph. Editor Mode is disabled until the image is de-identified or dismissed as a false positive.</value>
+    <comment>{0} = total number of unresolved patient-identifying OCR regions and embedded file metadata entries</comment>
+  </data>
+  <data name="PhiDeid_ReviewAndRedactButton" xml:space="preserve">
+    <value>Review &amp; redact</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveButton" xml:space="preserve">
+    <value>Dismiss (false positive)</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveTooltip" xml:space="preserve">
+    <value>Confirm that no patient identification data is present on this radiograph and unlock Editor Mode</value>
+  </data>
+  <data name="PhiDeid_EditorLockedTooltip" xml:space="preserve">
+    <value>Editor Mode is disabled while unresolved patient identification data is detected on this radiograph</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewTitle" xml:space="preserve">
+    <value>Result preview</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewHint" xml:space="preserve">
+    <value>Live preview of the radiograph after applying your current selection and removal method.</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewNoChanges" xml:space="preserve">
+    <value>No region selected — only embedded file metadata will be stripped.</value>
+  </data>
 
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">

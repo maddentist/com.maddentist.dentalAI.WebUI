@@ -190,6 +190,21 @@
                                 </div>
                             </div>
                         }
+
+                        @if (ImageWidth > 0 && ImageHeight > 0)
+                        {
+                            <div class="phi-result-preview">
+                                <span class="phi-section-label">@L["PhiDeid_ResultPreviewTitle"]</span>
+                                <div class="phi-result-frame"
+                                     role="img"
+                                     aria-label="@L["PhiDeid_ResultPreviewTitle"]">
+                                    <canvas @ref="_resultPreviewCanvas" class="phi-result-canvas"></canvas>
+                                </div>
+                                <span class="phi-result-hint">
+                                    @(selectedCount == 0 ? L["PhiDeid_ResultPreviewNoChanges"] : L["PhiDeid_ResultPreviewHint"])
+                                </span>
+                            </div>
+                        }
                     </div>
 
                     <!-- Right: Removal Mode & Ephemeral Patient Info for Report -->
