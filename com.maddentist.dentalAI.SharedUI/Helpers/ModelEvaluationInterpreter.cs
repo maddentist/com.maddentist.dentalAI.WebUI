@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using com.maddentist.dentalAI.SharedUI.Models;
@@ -12,8 +13,7 @@ namespace com.maddentist.dentalAI.SharedUI.Helpers;
 public static class ModelEvaluationInterpreter
 {
     /// <summary>Canonical display order for the 4 DENTEX dental pathology classes.</summary>
-    private static readonly string[] CanonicalPathologies =
-        ["Impacted", "Caries", "Periapical Lesion", "Deep Caries"];
+    private static readonly ImmutableArray<string> CanonicalPathologies = DentalTaxonomyConstants.DiseaseClasses;
 
     /// <summary>Shared case-insensitive JSON serializer options for parsing synced model JSON files.</summary>
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -337,7 +337,7 @@ public static class ModelEvaluationInterpreter
         // Step 2: Append any extra pathology keys that might be added in future dataset revisions.
         foreach (var kv in scores.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
-            if (Array.IndexOf(CanonicalPathologies, kv.Key) >= 0) continue;
+            if (CanonicalPathologies.Contains(kv.Key, StringComparer.Ordinal)) continue;
             result.Add(new ClassPerformanceEntry(
                 kv.Key,
                 Math.Clamp(kv.Value, 0.0, 1.0),

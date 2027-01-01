@@ -1,4 +1,5 @@
 using System.Globalization;
+using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -52,20 +53,20 @@ public partial class ModelInfoDialog
     /// <summary>Translates a canonical English DENTEX pathology name into the active UI language.</summary>
     private string LocalizePathologyName(string canonicalName) => canonicalName switch
     {
-        "Impacted" => L["Pathology_Impacted"],
-        "Caries" => L["Pathology_Caries"],
-        "Periapical Lesion" => L["Pathology_PeriapicalLesion"],
-        "Deep Caries" => L["Pathology_DeepCaries"],
+        DentalTaxonomyConstants.Impacted => L["Pathology_Impacted"],
+        DentalTaxonomyConstants.Caries => L["Pathology_Caries"],
+        DentalTaxonomyConstants.PeriapicalLesion => L["Pathology_PeriapicalLesion"],
+        DentalTaxonomyConstants.DeepCaries => L["Pathology_DeepCaries"],
         _ => canonicalName
     };
 
     /// <summary>Returns the semantic pathology bar color class matching the radiograph overlay legend.</summary>
     private static string GetPathologyBarCssClass(string canonicalName) => canonicalName switch
     {
-        "Impacted" => "bar-impacted",
-        "Caries" => "bar-caries",
-        "Periapical Lesion" => "bar-periapical",
-        "Deep Caries" => "bar-deep-caries",
+        DentalTaxonomyConstants.Impacted => "bar-impacted",
+        DentalTaxonomyConstants.Caries => "bar-caries",
+        DentalTaxonomyConstants.PeriapicalLesion => "bar-periapical",
+        DentalTaxonomyConstants.DeepCaries => "bar-deep-caries",
         _ => "bar-default"
     };
 
