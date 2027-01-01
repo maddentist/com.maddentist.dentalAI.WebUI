@@ -791,6 +791,10 @@
     <value>DentalAI v{0} — cliquez pour voir les nouveautés et le journal des modifications</value>
     <comment>{0} = numéro de version complet xx.yy.zzzz</comment>
   </data>
+  <data name="Version_BadgeTooltipUpdateAvailable" xml:space="preserve">
+    <value>DentalAI v{0} — mise à jour v{1} disponible. Cliquez pour voir les nouveautés et le journal des modifications</value>
+    <comment>{0} = numéro de version actuel xx.yy.zzzz, {1} = nouvelle version disponible xx.yy.zzzz</comment>
+  </data>
   <data name="Version_FormatBreakdown" xml:space="preserve">
     <value>Modèle IA v{0} · Interface v{1} · Build #{2}</value>
     <comment>{0} = version IA xx, {1} = version interface yy, {2} = numéro de build zzzz</comment>
