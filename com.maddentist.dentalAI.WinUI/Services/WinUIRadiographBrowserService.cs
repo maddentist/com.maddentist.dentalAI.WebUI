@@ -178,8 +178,9 @@ public sealed class WinUIRadiographBrowserService(ILocalizationService loc) : IR
             var mime = string.IsNullOrWhiteSpace(thumb.ContentType) ? "image/jpeg" : thumb.ContentType;
             return $"data:{mime};base64,{Convert.ToBase64String(bytes)}";
         }
-        catch
+        catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WinUIRadiographBrowserService), "get_thumbnail", ex);
             return null;
         }
     }

@@ -149,8 +149,9 @@ public partial class RadiographBrowserDialog
                 StateHasChanged();
             }
         }
-        catch
+        catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(RadiographBrowserDialog), "language_refresh", ex);
             // Ignore transient refresh failures on language switch.
         }
     }
@@ -192,8 +193,9 @@ public partial class RadiographBrowserDialog
             _thumbObserver = await JS.InvokeAsync<IJSObjectReference?>(
                 "fileBrowserInterop.observeThumbnails", _bodyRef, _dotNetRef);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(RadiographBrowserDialog), "observer_setup", ex);
             // Observer setup is best-effort.
         }
     }
@@ -239,6 +241,7 @@ public partial class RadiographBrowserDialog
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(RadiographBrowserDialog), "browser_operation", ex);
             _error = ex.Message;
         }
         finally
@@ -264,6 +267,7 @@ public partial class RadiographBrowserDialog
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(RadiographBrowserDialog), "browser_operation", ex);
             _error = ex.Message;
         }
         finally
@@ -286,6 +290,7 @@ public partial class RadiographBrowserDialog
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(RadiographBrowserDialog), "browser_operation", ex);
             _error = ex.Message;
         }
         finally
@@ -511,6 +516,7 @@ public partial class RadiographBrowserDialog
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(RadiographBrowserDialog), "browser_operation", ex);
             _error = ex.Message;
         }
         finally

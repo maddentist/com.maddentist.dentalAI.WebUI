@@ -97,6 +97,7 @@ public sealed class LicenseTextService : ILicenseTextService, IDisposable
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(LicenseTextService), "fetch_license_text", ex);
             // Offline, CORS-blocked, or timed out — caller displays the localized fallback summary & official link.
             return null;
         }

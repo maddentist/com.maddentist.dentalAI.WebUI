@@ -80,6 +80,7 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
                 {
+                    DentalExceptionTelemetry.RecordWarning(nameof(WinUIAppUpdateService), "fetch_update_manifest", ex);
                     // Proceed with GitHub release asset metadata alone if manifest fetch fails.
                     manifestJson = null;
                 }
@@ -98,6 +99,7 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WinUIAppUpdateService), "check_for_update", ex);
             return new AppUpdateCheckResult(AppUpdateCheckStatus.OfflineOrUnavailable, ErrorDetail: ex.Message);
         }
     }
@@ -217,6 +219,7 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIAppUpdateService), "download_and_install_update", ex);
             TryDeleteFile(tempPath);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }

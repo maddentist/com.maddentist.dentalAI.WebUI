@@ -171,4 +171,109 @@ public sealed class DentalTelemetryTests
         Assert.Equal("webui", events[1].GetProperty("host").GetString());
         Assert.Equal("browser", events[1].GetProperty("osFamily").GetString());
     }
+
+    [Fact]
+    public async Task RemoteTelemetryClient_SendCommentAsync_PostsEvenWhenAutoTelemetryIsOff()
+    {
+        using var handler = new RecordingHandler();
+        using var http = new HttpClient(handler);
+        using var client = new RemoteTelemetryClient("winui", http, "https://telemetry.example.invalid");
+
+        // Automated telemetry remains disabled (default off).
+        var sent = await client.SendCommentAsync("  Great tool, minor lag on zoom.  ", "feature");
+
+        Assert.True(sent);
+        Assert.Equal(1, handler.CallCount);
+
+        using var doc = JsonDocument.Parse(handler.Bodies[0]);
+        var ev = doc.RootElement.GetProperty("events")[0];
+        Assert.Equal("comment", ev.GetProperty("eventType").GetString());
+        Assert.Equal("user_comment", ev.GetProperty("eventName").GetString());
+        Assert.Equal("feature", ev.GetProperty("category").GetString());
+        Assert.Equal("Great tool, minor lag on zoom.", ev.GetProperty("message").GetString());
+        Assert.Equal("winui", ev.GetProperty("host").GetString());
+    }
+
+    [Fact]
+    public async Task RemoteTelemetryClient_SendCommentAsync_RejectsWhitespaceAndNormalizesCategory()
+    {
+        using var handler = new RecordingHandler();
+        using var http = new HttpClient(handler);
+        using var client = new RemoteTelemetryClient("webui", http, "https://telemetry.example.invalid");
+
+        Assert.False(await client.SendCommentAsync("   ", "bug"));
+        Assert.Equal(0, handler.CallCount);
+
+        Assert.True(await client.SendCommentAsync("Hello", "unknown-cat"));
+        using var doc = JsonDocument.Parse(handler.Bodies[0]);
+        Assert.Equal("general", doc.RootElement.GetProperty("events")[0].GetProperty("category").GetString());
+    }
+
+    [Fact]
+    public void DentalExceptionTelemetry_RecordsWarningErrorAndUnhandledIntoSink()
+    {
+        var sink = new InMemoryTelemetrySink(capacity: 10);
+        DentalExceptionTelemetry.Configure(sink);
+        try
+        {
+            DentalExceptionTelemetry.RecordWarning("TestSvc", "op_warn", new IOException("temp failure"));
+            DentalExceptionTelemetry.RecordError("TestSvc", "op_err", new InvalidOperationException("bad state"));
+            DentalExceptionTelemetry.RecordUnhandled("AppDomain", new TimeoutException("boom"));
+
+            var entries = sink.GetRecentEntries();
+            Assert.Equal(3, entries.Count);
+            Assert.Equal(LogLevel.Warning, entries[0].Level);
+            Assert.Equal(DentalExceptionTelemetry.HandledWarningEventId, entries[0].EventId);
+            Assert.Equal(nameof(IOException), entries[0].ExceptionType);
+            Assert.Equal(LogLevel.Error, entries[1].Level);
+            Assert.Equal(DentalExceptionTelemetry.HandledErrorEventId, entries[1].EventId);
+            Assert.Equal(LogLevel.Critical, entries[2].Level);
+            Assert.Equal(DentalExceptionTelemetry.UnhandledExceptionEventId, entries[2].EventId);
+        }
+        finally
+        {
+            DentalExceptionTelemetry.Configure(null);
+        }
+    }
+
+    [Fact]
+    public void InferenceTelemetryBuilder_IncludesHardwareModelAndEnforcesWorkerCaps()
+    {
+        var props = InferenceTelemetryBuilder.BuildProperties(
+            appVariant: "WINUI",
+            aiModelVersion: 15,
+            pipelineMode: "two_stage_crop",
+            teethPresent: 28,
+            imageWidth: 2400,
+            imageHeight: 1200,
+            hardware: new HardwareDiagnosticsSnapshot
+            {
+                CpuCores = 16,
+                RamGb = 16,
+                SupportsWebGpu = true,
+                SupportsWasmSimd = true,
+                GpuVendor = "Google Inc. (NVIDIA)",
+                GpuRenderer = new string('G', 120),
+                UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/134.0.0.0 Edg/134.0.1.2",
+                Platform = "Windows",
+                OsVersion = "15.0.0",
+                Architecture = "x86"
+            },
+            appVersion: "15.17.0224",
+            osDescription: "Microsoft Windows 11",
+            processArch: "x64");
+
+        Assert.True(props.Count <= InferenceTelemetryBuilder.MaxProperties);
+        Assert.Equal("winui", props["variant"]);
+        Assert.Equal("15", props["ai_ver"]);
+        Assert.Equal("15.17.0224", props["app_ver"]);
+        Assert.Equal("two_stage_crop", props["pipeline"]);
+        Assert.Equal("webgpu", props["provider"]);
+        Assert.Equal("16", props["cpu_cores"]);
+        Assert.Equal("16", props["ram_gb"]);
+        Assert.Equal("Edge/134", props["engine"]);
+        Assert.Equal("2400x1200", props["image_size"]);
+        Assert.Equal("x64", props["cpu_arch"]);
+        Assert.Equal(InferenceTelemetryBuilder.MaxValueLength, props["gpu"].Length);
+    }
 }

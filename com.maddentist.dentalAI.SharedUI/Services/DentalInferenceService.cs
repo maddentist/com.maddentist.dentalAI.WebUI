@@ -115,6 +115,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(DentalInferenceService), "load_models", ex);
             throw new InvalidOperationException(loc.Format("Error_ErrorLoadingModels", ex.Message), ex);
         }
     }
@@ -132,6 +133,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(DentalInferenceService), "load_radiograph_file", ex);
             throw new InvalidOperationException(loc.Format("Error_ErrorLoadingRadiograph", ex.Message), ex);
         }
     }
@@ -150,6 +152,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(DentalInferenceService), "load_radiograph_bytes", ex);
             throw new InvalidOperationException(loc.Format("Error_ErrorLoadingRadiograph", ex.Message), ex);
         }
     }
@@ -223,6 +226,7 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(DentalInferenceService), "analyze_radiograph", ex);
             throw new InvalidOperationException(loc.Format("Error_ErrorRunningAnalysis", ex.Message), ex);
         }
 

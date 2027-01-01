@@ -114,6 +114,7 @@ public partial class ReviewSubmissionConsentDialog : ComponentBase
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(ReviewSubmissionConsentDialog), "submit_review", ex);
             _statusKind = "error";
             _statusMessage = L.Format("ReviewSubmit_ErrorGeneric", ex.Message);
         }

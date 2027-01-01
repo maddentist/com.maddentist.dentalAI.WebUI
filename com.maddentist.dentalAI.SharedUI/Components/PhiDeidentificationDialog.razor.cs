@@ -1,5 +1,6 @@
 using System.Globalization;
 using com.maddentist.dentalAI.SharedUI.Helpers;
+using com.maddentist.dentalAI.SharedUI.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -184,6 +185,7 @@ public partial class PhiDeidentificationDialog
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(PhiDeidentificationDialog), "render_result_preview", ex);
             // Ignore transient interop failures while the modal or canvas is tearing down.
         }
     }
@@ -244,8 +246,9 @@ public partial class PhiDeidentificationDialog
         {
             _stageRect = await JS.InvokeAsync<ElementRectDto?>("phiDeidInterop.getElementRect", _stageRef);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(PhiDeidentificationDialog), "get_stage_rect", ex);
             _stageRect = null;
         }
 
