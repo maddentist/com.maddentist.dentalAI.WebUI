@@ -43,5 +43,6 @@ builder.Services.AddScoped<ISupporterVerificationService>(_ => new SupporterVeri
 // Opt-in annotation review submission service (only calls the network when explicit consent is confirmed).
 builder.Services.AddScoped<IAnnotationReviewSubmissionService>(_ => new AnnotationReviewSubmissionService());
 builder.Services.AddScoped<IReviewSubmissionPromptService, ReviewSubmissionPromptService>();
+builder.Services.AddScoped<IPendingExitGuardService, PendingExitGuardService>();
 
 await builder.Build().RunAsync();

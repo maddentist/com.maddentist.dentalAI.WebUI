@@ -72,6 +72,7 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
         bool consentConfirmed,
         string? modelVersion = null,
         string? clientVersion = null,
+        string? clientId = null,
         CancellationToken cancellationToken = default)
     {
         // Strict opt-in privacy guard: never touch the network without explicit consent.
@@ -106,6 +107,7 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
                 consentConfirmed = true,
                 modelVersion,
                 clientVersion,
+                clientId,
                 originalResults = record.OriginalResults,
                 results = record.Results,
             }, JsonOptions);
@@ -161,7 +163,8 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
                 Success: true,
                 StoredNewImage: body?.StoredNewImage ?? false,
                 SubmissionId: body?.SubmissionId,
-                ImageId: body?.ImageId);
+                ImageId: body?.ImageId,
+                ReplacedExisting: body?.ReplacedExisting ?? false);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -209,5 +212,5 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
         GC.SuppressFinalize(this);
     }
 
-    private sealed record ServerSubmitResponse(string? SubmissionId, string? ImageId, bool StoredNewImage, string? Status);
+    private sealed record ServerSubmitResponse(string? SubmissionId, string? ImageId, bool StoredNewImage, bool ReplacedExisting, string? Status);
 }

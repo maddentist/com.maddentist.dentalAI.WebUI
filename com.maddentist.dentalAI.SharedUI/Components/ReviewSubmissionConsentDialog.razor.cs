@@ -1,4 +1,5 @@
 using com.maddentist.dentalAI.SharedUI.Generated;
+using com.maddentist.dentalAI.SharedUI.Helpers;
 using com.maddentist.dentalAI.SharedUI.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -78,13 +79,15 @@ public partial class ReviewSubmissionConsentDialog : ComponentBase
         {
             // Never attach an un-anonymized canvas image if unresolved PHI warnings remain.
             var safePng = Request.HasUnresolvedPhi ? null : Request.AnonymizedPngBytes;
+            var clientId = await ClientIdentityPreferences.GetOrCreateClientIdAsync(AppSettings);
             var outcome = await ReviewService.SubmitForReviewAsync(
                 Request.OriginalHash,
                 Request.Record,
                 safePng,
                 consentConfirmed: true,
                 modelVersion: AppReleaseManifest.CurrentVersion.AiVersion.ToString("D2", System.Globalization.CultureInfo.InvariantCulture),
-                clientVersion: AppReleaseManifest.CurrentVersion.FullVersion);
+                clientVersion: AppReleaseManifest.CurrentVersion.FullVersion,
+                clientId: clientId);
 
             if (outcome.Success)
             {

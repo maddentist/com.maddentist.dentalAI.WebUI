@@ -17,6 +17,7 @@ public sealed record ReviewCheckResult(bool Known, string? ImageId);
 /// <param name="SubmissionId">Server-assigned submission identifier when successful.</param>
 /// <param name="ImageId">Server-assigned anonymized image identifier when successful.</param>
 /// <param name="NeedsAnonymizedImage">True when the radiograph is unknown to the server and an anonymized PNG must be supplied.</param>
+/// <param name="ReplacedExisting">True when this submission updated an earlier submission from the same installation for the same radiograph.</param>
 /// <param name="ErrorMessage">Optional diagnostic message when <paramref name="Success"/> is false.</param>
 public sealed record ReviewSubmissionOutcome(
     bool Success,
@@ -24,6 +25,7 @@ public sealed record ReviewSubmissionOutcome(
     string? SubmissionId = null,
     string? ImageId = null,
     bool NeedsAnonymizedImage = false,
+    bool ReplacedExisting = false,
     string? ErrorMessage = null);
 
 /// <summary>
@@ -50,6 +52,7 @@ public interface IAnnotationReviewSubmissionService
     /// <param name="consentConfirmed">Must be <c>true</c>; otherwise no network request is performed.</param>
     /// <param name="modelVersion">Optional AI model version string.</param>
     /// <param name="clientVersion">Optional DentalAI client version string.</param>
+    /// <param name="clientId">Optional anonymous installation UUID so repeated submissions from this client replace the previous one.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
     Task<ReviewSubmissionOutcome> SubmitForReviewAsync(
         string originalHash,
@@ -58,5 +61,6 @@ public interface IAnnotationReviewSubmissionService
         bool consentConfirmed,
         string? modelVersion = null,
         string? clientVersion = null,
+        string? clientId = null,
         CancellationToken cancellationToken = default);
 }

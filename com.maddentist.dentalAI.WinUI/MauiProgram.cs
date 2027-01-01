@@ -69,6 +69,7 @@ public static class MauiProgram
         // Opt-in annotation review submission service (only calls the network when explicit consent is confirmed).
         builder.Services.AddSingleton<IAnnotationReviewSubmissionService>(_ => new AnnotationReviewSubmissionService());
         builder.Services.AddSingleton<IReviewSubmissionPromptService, ReviewSubmissionPromptService>();
+        builder.Services.AddSingleton<IPendingExitGuardService, PendingExitGuardService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

@@ -1462,6 +1462,27 @@
     <value>Potential patient identifiers (PHI) are still unresolved on this radiograph. Please redact or crop it before sending a new image.</value>
   </data>
 
+  <!-- Pending Reviews Exit Warning Dialog -->
+  <data name="PendingReviewsExit_CloseAnyway" xml:space="preserve">
+    <value>Close anyway</value>
+  </data>
+  <data name="PendingReviewsExit_DialogBody" xml:space="preserve">
+    <value>You have {0} study(ies) with pending modifications that have not been sent for review yet. Would you like to review them before closing DentalAI?</value>
+    <comment>{0} = number of studies with pending modifications</comment>
+  </data>
+  <data name="PendingReviewsExit_DialogTitle" xml:space="preserve">
+    <value>Pending reviews remaining</value>
+  </data>
+  <data name="PendingReviewsExit_ReviewPending" xml:space="preserve">
+    <value>Review pending</value>
+  </data>
+  <data name="PendingReviewsExit_Stay" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Pending_UneditedBadge" xml:space="preserve">
+    <value>AI baseline (unedited)</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

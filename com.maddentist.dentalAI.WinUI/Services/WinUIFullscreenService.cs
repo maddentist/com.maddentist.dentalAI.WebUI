@@ -9,9 +9,9 @@ namespace com.maddentist.dentalAI.WinUI.Services;
 /// <summary>
 /// Manages native WinUI 3 window presentation: frameless title-bar removal, true OS-level
 /// <see cref="AppWindowPresenterKind.FullScreen"/> mode (which persists across file pickers),
-/// Win32 caption-drag forwarding, minimize, and close.
+/// Win32 caption-drag forwarding, minimize, and close (with pending-reviews exit guard).
 /// </summary>
-public sealed class WinUIFullscreenService : IFullscreenService
+public sealed class WinUIFullscreenService(IPendingExitGuardService exitGuard) : IFullscreenService
 {
     /// <summary>Win32 message sent to initiate a non-client left-button press (used to trigger OS window drag).</summary>
     private const uint WM_NCLBUTTONDOWN = 0x00A1;
@@ -96,6 +96,13 @@ public sealed class WinUIFullscreenService : IFullscreenService
     /// <inheritdoc />
     public void CloseWindow()
     {
+        // Intercept explicit UI close button clicks directly because Window.Close() may bypass AppWindow.Closing.
+        if (exitGuard.ShouldInterceptClose())
+        {
+            exitGuard.RequestExitPrompt();
+            return;
+        }
+
         MainThread.BeginInvokeOnMainThread(() =>
         {
             EnsureAppWindow();
@@ -167,9 +174,20 @@ public sealed class WinUIFullscreenService : IFullscreenService
         if (_appWindow is not null)
         {
             _appWindow.Changed += OnAppWindowChanged;
+            _appWindow.Closing += OnAppWindowClosing;
         }
 
         return _appWindow;
+    }
+
+    /// <summary>Cancels window closing when unsent pending reviews exist and asks the UI to warn the user.</summary>
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (exitGuard.ShouldInterceptClose())
+        {
+            args.Cancel = true;
+            exitGuard.RequestExitPrompt();
+        }
     }
 
     /// <summary>Reacts to OS-level presenter transitions (e.g., Win+Shift+Enter or monitor changes).</summary>
@@ -201,6 +219,7 @@ public sealed class WinUIFullscreenService : IFullscreenService
         if (_appWindow is not null)
         {
             _appWindow.Changed -= OnAppWindowChanged;
+            _appWindow.Closing -= OnAppWindowClosing;
             _appWindow = null;
         }
         _nativeWindow = null;

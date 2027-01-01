@@ -1462,6 +1462,25 @@
   <data name="ReviewSubmit_UnresolvedPhiWarning" xml:space="preserve">
     <value>Des données identifiantes (PHI) potentielles restent non résolues sur ce cliché. Veuillez les masquer ou recadrer avant d'envoyer une nouvelle image.</value>
   </data>
+  <data name="PendingReviewsExit_CloseAnyway" xml:space="preserve">
+    <value>Fermer quand même</value>
+  </data>
+  <data name="PendingReviewsExit_DialogBody" xml:space="preserve">
+    <value>Vous avez {0} étude(s) avec des modifications en attente qui n'ont pas encore été envoyées pour révision. Souhaitez-vous les consulter avant de fermer DentalAI ?</value>
+    <comment>{0} = nombre d'études avec des modifications en attente</comment>
+  </data>
+  <data name="PendingReviewsExit_DialogTitle" xml:space="preserve">
+    <value>Révisions en attente</value>
+  </data>
+  <data name="PendingReviewsExit_ReviewPending" xml:space="preserve">
+    <value>Voir les révisions</value>
+  </data>
+  <data name="PendingReviewsExit_Stay" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Pending_UneditedBadge" xml:space="preserve">
+    <value>IA brute (non modifiée)</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

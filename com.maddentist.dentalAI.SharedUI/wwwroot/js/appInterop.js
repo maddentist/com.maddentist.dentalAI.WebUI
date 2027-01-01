@@ -691,5 +691,22 @@ window.appInterop = {
                 document.removeEventListener('cancel', onFileInputDone, true);
             }
         };
+    },
+
+    /**
+     * Enables or disables the browser `beforeunload` warning when unsent pending reviews exist.
+     * @param {boolean} enabled True to prompt the user before closing or refreshing the tab.
+     */
+    setBeforeUnloadWarning(enabled) {
+        if (enabled && !this._beforeUnloadHandler) {
+            this._beforeUnloadHandler = (e) => {
+                e.preventDefault();
+                e.returnValue = '';
+            };
+            window.addEventListener('beforeunload', this._beforeUnloadHandler);
+        } else if (!enabled && this._beforeUnloadHandler) {
+            window.removeEventListener('beforeunload', this._beforeUnloadHandler);
+            this._beforeUnloadHandler = null;
+        }
     }
 };

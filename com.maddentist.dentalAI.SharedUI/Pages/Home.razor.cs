@@ -412,6 +412,12 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             var stored = await AnnotationStore.GetAsync(_currentImageHash);
             if (!_disposed && stored is null)
             {
+                // Keep clinician edits on screen when removal came from sending the study for review (not Discard).
+                if (ReviewPrompt.ConsumeSubmitted(_currentImageHash))
+                {
+                    return;
+                }
+
                 ApplyResults(_originalResults.Select(t => t with { IsModified = false }).ToList());
                 StateHasChanged();
             }
@@ -789,7 +795,17 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
                 if (!string.IsNullOrWhiteSpace(_currentImageHash))
                 {
-                    await AnnotationStore.DeleteAsync(_currentImageHash);
+                    // Persist the unedited baseline inference so even unedited studies appear in Pending Reviews
+                    // and can be submitted to expand the training dataset.
+                    await AnnotationStore.SaveAsync(new RadiographRecord(
+                        ImageHash: _currentImageHash,
+                        FileName: _currentFileName,
+                        ImageWidth: _imageWidth,
+                        ImageHeight: _imageHeight,
+                        UpdatedAt: DateTimeOffset.UtcNow,
+                        OriginalResults: fresh,
+                        Results: fresh,
+                        SourcePath: _currentSourcePath));
                 }
 
                 // Show the non-dismissible 5s Buy Me a Coffee support toast (both WebUI & WinUI)
@@ -811,7 +827,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
         /// <summary>
         /// Opens the opt-in review submission consent dialog for the active post-inference study.
-        /// Captures a metadata-stripped anonymized PNG from the canvas only when no unresolved PHI warnings remain.
+        /// Only attaches PNG bytes that were explicitly verified clean (0 PHI marks) or redacted/cropped via the PHI dialog.
         /// </summary>
         private async Task OpenReviewConsentFromWorkspaceAsync()
         {
@@ -821,22 +837,8 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 return;
             }
 
-            byte[]? anonymizedPng = null;
-            if (!HasUnresolvedPhi)
-            {
-                try
-                {
-                    var base64 = await JS.InvokeAsync<string?>("phiDeidInterop.exportCleanPng", _canvas, "anonymized.png", false);
-                    if (!string.IsNullOrWhiteSpace(base64))
-                    {
-                        anonymizedPng = Convert.FromBase64String(base64);
-                    }
-                }
-                catch (JSException)
-                {
-                    // Proceed without PNG; server will accept annotations if the radiograph is already known.
-                }
-            }
+            // CRITICAL PRIVACY GUARANTEE: only attach verified-clean / redacted PNG bytes cached by the PHI flow.
+            byte[]? anonymizedPng = ReviewPrompt.GetDeidentifiedPng(_currentImageHash);
 
             var record = new RadiographRecord(
                 ImageHash: _currentImageHash,
@@ -852,6 +854,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 Record: record,
                 AnonymizedPngBytes: anonymizedPng,
                 HasUnresolvedPhi: HasUnresolvedPhi));
+            await Task.CompletedTask;
         }
 
         /// <summary>Toggles fullscreen Editor Mode on or off, aborting any active contour draft on exit.</summary>
@@ -1416,6 +1419,37 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             {
                 await PrepareAndOpenPhiDialogAsync();
             }
+            else if (regions.Count == 0 && metadataLines.Count == 0 && !string.IsNullOrWhiteSpace(_currentImageHash))
+            {
+                // OCR and metadata checks confirmed zero PHI: cache the clean metadata-stripped canvas PNG.
+                await CacheDeidentifiedCanvasPngAsync(_currentImageHash);
+            }
+        }
+
+        /// <summary>
+        /// Exports the active de-identified canvas as a metadata-free PNG and caches it in
+        /// <see cref="IReviewSubmissionPromptService"/> under the provided hash key(s).
+        /// </summary>
+        private async Task CacheDeidentifiedCanvasPngAsync(params string?[] hashKeys)
+        {
+            try
+            {
+                var base64 = await JS.InvokeAsync<string?>("phiDeidInterop.exportCleanPng", _canvas, "anonymized.png", false);
+                if (string.IsNullOrWhiteSpace(base64)) return;
+
+                var bytes = Convert.FromBase64String(base64);
+                foreach (var key in hashKeys)
+                {
+                    if (!string.IsNullOrWhiteSpace(key))
+                    {
+                        ReviewPrompt.SetDeidentifiedPng(key, bytes);
+                    }
+                }
+            }
+            catch (JSException)
+            {
+                // If PNG capture fails, review submissions will only succeed for already-known radiographs.
+            }
         }
 
         /// <summary>Opens the Radiograph De-identification &amp; Patient Info Review modal manually from the toolbar.</summary>
@@ -1503,12 +1537,19 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     decision.CropBounds);
 
                 // Step 3: Mark de-identified and unlock Editor Mode only once zero unresolved patient-identifying regions remain.
+                var previousHash = _currentImageHash;
                 var remainingPhi = RadiographPhiDetector.EvaluateUnresolvedPhi(_phiDetectedRegions, _phiMetadataEntries);
                 _isDeidentified = !remainingPhi.HasUnresolvedPhi;
                 if (remainingPhi.HasUnresolvedPhi)
                 {
                     _phiWarningDismissed = false;
                     _isEditMode = false;
+                }
+                else
+                {
+                    // Cache the redacted/cropped PNG under both the pre- and post-anonymization hashes
+                    // so Pending Modifications and Share menu NEVER fall back to un-redacted file bytes.
+                    await CacheDeidentifiedCanvasPngAsync(updated.ContentHash, previousHash);
                 }
 
                 // If outer margins were cropped after an earlier analysis, clear stale pre-crop contours so coordinates stay aligned.

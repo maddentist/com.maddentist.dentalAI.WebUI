@@ -1,8 +1,10 @@
 @using com.maddentist.dentalAI.SharedUI.Generated
+@using com.maddentist.dentalAI.SharedUI.Helpers
 @using com.maddentist.dentalAI.SharedUI.Models
 @using com.maddentist.dentalAI.SharedUI.Services
 @inject ILocalizationService L
 @inject IAnnotationReviewSubmissionService ReviewService
+@inject IAppSettingsService AppSettings
 
 @if (IsOpen && Request is not null)
 {
