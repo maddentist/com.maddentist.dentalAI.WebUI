@@ -115,5 +115,13 @@ public sealed class OfflineAssetsManifestTests
         var bmcImage = Path.Combine(repoRoot, "com.maddentist.dentalAI.SharedUI", "wwwroot", "images", "bmc-default-yellow.png");
         Assert.True(File.Exists(bmcImage), $"Missing bundled official Buy Me a Coffee button image: {bmcImage}");
         Assert.True(new FileInfo(bmcImage).Length > 0, "Bundled Buy Me a Coffee button image is empty.");
+
+        // Verify vendored offline Tesseract.js OCR runtime + EN/FR traineddata exist locally.
+        var tessDir = Path.Combine(libDir, "tesseract");
+        Assert.True(File.Exists(Path.Combine(tessDir, "tesseract.min.js")), "Missing vendored tesseract.min.js");
+        Assert.True(File.Exists(Path.Combine(tessDir, "worker.min.js")), "Missing vendored Tesseract worker.min.js");
+        Assert.True(File.Exists(Path.Combine(tessDir, "eng.traineddata.gz")), "Missing vendored eng.traineddata.gz");
+        Assert.True(File.Exists(Path.Combine(tessDir, "fra.traineddata.gz")), "Missing vendored fra.traineddata.gz");
+        Assert.True(File.Exists(Path.Combine(tessDir, "manifest.json")), "Missing vendored Tesseract manifest.json");
     }
 }

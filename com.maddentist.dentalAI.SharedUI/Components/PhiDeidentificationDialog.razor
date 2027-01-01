@@ -1,0 +1,309 @@
+@using System.Globalization
+@using com.maddentist.dentalAI.SharedUI.Helpers
+@inject ILocalizationService L
+@inject IJSRuntime JS
+
+@if (IsOpen)
+{
+    var selectedCount = _regions.Count(r => r.IsSelected);
+    var cropBounds = RadiographPhiDetector.ComputeSuggestedMarginCrop(ImageWidth, ImageHeight, _regions);
+    var canCrop = cropBounds is not null;
+    var activeMode = _mode == DeidentificationMode.CropMargins && canCrop
+        ? DeidentificationMode.CropMargins
+        : DeidentificationMode.RedactBlackBoxes;
+
+    <div class="phi-scrim"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="phi-dialog-title"
+         tabindex="-1"
+         @onkeydown="OnDialogKeyDown"
+         @onclick="SkipAsync">
+        <div class="phi-dialog" @onclick:stopPropagation="true">
+            <header class="phi-header">
+                <div class="phi-title-group">
+                    <span class="phi-title-icon" aria-hidden="true">
+                        <span class="material-symbols-rounded">privacy_tip</span>
+                    </span>
+                    <div>
+                        <h2 id="phi-dialog-title" class="phi-title">@L["PhiDeid_DialogTitle"]</h2>
+                        <p class="phi-subtitle">@L["PhiDeid_DialogSubtitle"]</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="md-icon-btn"
+                        title="@L["Window_Close"]"
+                        aria-label="@L["Window_Close"]"
+                        disabled="@_applying"
+                        @onclick="SkipAsync">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </header>
+
+            <div class="phi-body">
+                @if (_regions.Count > 0)
+                {
+                    <div class="phi-alert-banner is-warn" role="status">
+                        <span class="material-symbols-rounded" aria-hidden="true">warning</span>
+                        <span>@L.Format("PhiDeid_AutoDetectedBanner", _regions.Count)</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="phi-alert-banner is-info" role="status">
+                        <span class="material-symbols-rounded" aria-hidden="true">info</span>
+                        <span>@L["PhiDeid_NoTextDetectedHint"]</span>
+                    </div>
+                }
+
+                @if (MetadataEntries.Count > 0)
+                {
+                    <div class="phi-alert-banner is-info" role="status">
+                        <span class="material-symbols-rounded" aria-hidden="true">privacy_tip</span>
+                        <span>@L.Format("PhiDeid_MetadataDetectedBanner", MetadataEntries.Count)</span>
+                    </div>
+                }
+
+                <div class="phi-workspace">
+                    <!-- Left: Interactive Radiograph Preview with Click-to-Toggle & Drag-to-Redact SVG Overlay -->
+                    <div class="phi-preview-column">
+                        <div class="phi-preview-toolbar">
+                            <span class="phi-preview-hint">@L["PhiDeid_PreviewDrawHint"]</span>
+                            <div class="phi-preview-actions">
+                                @if (_regions.Any(r => r.IsManual))
+                                {
+                                    <button type="button"
+                                            class="phi-chip-btn"
+                                            @onclick="UndoLastManualBox">
+                                        <span class="material-symbols-rounded" aria-hidden="true">undo</span>
+                                        <span>@L["PhiDeid_UndoManualBox"]</span>
+                                    </button>
+                                }
+                                @if (_regions.Count > 0)
+                                {
+                                    <button type="button" class="phi-chip-btn" @onclick="() => SetAllSelected(true)">
+                                        @L["PhiDeid_SelectAllBoxes"]
+                                    </button>
+                                    <button type="button" class="phi-chip-btn" @onclick="() => SetAllSelected(false)">
+                                        @L["PhiDeid_ClearSelection"]
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="phi-stage-frame">
+                            @if (!string.IsNullOrWhiteSpace(PreviewDataUrl) && ImageWidth > 0 && ImageHeight > 0)
+                            {
+                                <div class="phi-stage-inner"
+                                     @ref="_stageRef"
+                                     @onpointerdown="OnStagePointerDownAsync"
+                                     @onpointermove="OnStagePointerMove"
+                                     @onpointerup="OnStagePointerUp"
+                                     @onpointerleave="OnStagePointerUp">
+                                    <img class="phi-preview-img"
+                                         src="@PreviewDataUrl"
+                                         alt=""
+                                         draggable="false" />
+
+                                    <svg class="phi-overlay-svg"
+                                         viewBox="0 0 @ImageWidth @ImageHeight"
+                                         preserveAspectRatio="none">
+                                        @if (activeMode == DeidentificationMode.CropMargins && cropBounds is not null)
+                                        {
+                                            <!-- Dim outer strips that will be cropped away -->
+                                            @if (cropBounds.Top > 0)
+                                            {
+                                                <rect x="0" y="0" width="@ImageWidth" height="@cropBounds.Top" class="phi-crop-shade" />
+                                            }
+                                            @if (cropBounds.Bottom < ImageHeight)
+                                            {
+                                                <rect x="0" y="@cropBounds.Bottom" width="@ImageWidth" height="@(ImageHeight - cropBounds.Bottom)" class="phi-crop-shade" />
+                                            }
+                                            @if (cropBounds.Left > 0)
+                                            {
+                                                <rect x="0" y="@cropBounds.Top" width="@cropBounds.Left" height="@cropBounds.Height" class="phi-crop-shade" />
+                                            }
+                                            @if (cropBounds.Right < ImageWidth)
+                                            {
+                                                <rect x="@cropBounds.Right" y="@cropBounds.Top" width="@(ImageWidth - cropBounds.Right)" height="@cropBounds.Height" class="phi-crop-shade" />
+                                            }
+                                            <rect x="@cropBounds.Left"
+                                                  y="@cropBounds.Top"
+                                                  width="@cropBounds.Width"
+                                                  height="@cropBounds.Height"
+                                                  class="phi-crop-guide" />
+                                        }
+
+                                        @foreach (var box in _regions)
+                                        {
+                                            var bx = Math.Min(box.X1, box.X2);
+                                            var by = Math.Min(box.Y1, box.Y2);
+                                            var bw = Math.Max(4, Math.Abs(box.X2 - box.X1));
+                                            var bh = Math.Max(4, Math.Abs(box.Y2 - box.Y1));
+                                            var boxClass = box.IsSelected
+                                                ? (box.Kind == PhiRegionKind.PatientInfo ? "phi-box is-selected is-phi" : "phi-box is-selected")
+                                                : "phi-box is-unselected";
+
+                                            <rect x="@F(bx)"
+                                                  y="@F(by)"
+                                                  width="@F(bw)"
+                                                  height="@F(bh)"
+                                                  class="@boxClass"
+                                                  @onpointerdown:stopPropagation="true"
+                                                  @onclick="() => ToggleRegion(box.Id)" />
+                                        }
+
+                                        @if (_isDrawing && _draftBox is { } draft)
+                                        {
+                                            var dx = Math.Min(draft.X1, draft.X2);
+                                            var dy = Math.Min(draft.Y1, draft.Y2);
+                                            var dw = Math.Abs(draft.X2 - draft.X1);
+                                            var dh = Math.Abs(draft.Y2 - draft.Y1);
+                                            <rect x="@F(dx)" y="@F(dy)" width="@F(dw)" height="@F(dh)" class="phi-box is-draft" />
+                                        }
+                                    </svg>
+                                </div>
+                            }
+                        </div>
+
+                        @if (_regions.Count > 0)
+                        {
+                            <div class="phi-region-list">
+                                <span class="phi-section-label">@L.Format("PhiDeid_DetectedRegionsTitle", selectedCount)</span>
+                                <div class="phi-region-chips">
+                                    @foreach (var box in _regions)
+                                    {
+                                        var label = box.IsManual
+                                            ? L["PhiDeid_ManualBoxLabel"]
+                                            : (box.Text.Length > 34 ? box.Text[..34] + "…" : box.Text);
+                                        <button type="button"
+                                                class="phi-region-chip @(box.IsSelected ? "is-selected" : "") @(box.Kind == PhiRegionKind.PatientInfo ? "is-phi" : "")"
+                                                title="@(box.IsManual ? L["PhiDeid_ManualBoxLabel"] : box.Text)"
+                                                @onclick="() => ToggleRegion(box.Id)">
+                                            <span class="material-symbols-rounded" aria-hidden="true">
+                                                @(box.IsSelected ? "check" : "visibility")
+                                            </span>
+                                            <span>@label</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        @if (ImageWidth > 0 && ImageHeight > 0)
+                        {
+                            <div class="phi-result-preview">
+                                <span class="phi-section-label">@L["PhiDeid_ResultPreviewTitle"]</span>
+                                <div class="phi-result-frame"
+                                     role="img"
+                                     aria-label="@L["PhiDeid_ResultPreviewTitle"]">
+                                    <canvas @ref="_resultPreviewCanvas" class="phi-result-canvas"></canvas>
+                                </div>
+                                <span class="phi-result-hint">
+                                    @(selectedCount == 0 ? L["PhiDeid_ResultPreviewNoChanges"] : L["PhiDeid_ResultPreviewHint"])
+                                </span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Right: Removal Mode & Ephemeral Patient Info for Report -->
+                    <div class="phi-controls-column">
+                        <section class="phi-card">
+                            <h3 class="phi-card-title">@L["PhiDeid_ModeSectionTitle"]</h3>
+
+                            <label class="phi-radio-option @(activeMode == DeidentificationMode.RedactBlackBoxes ? "is-active" : "")">
+                                <input type="radio"
+                                       name="phi-mode"
+                                       checked="@(activeMode == DeidentificationMode.RedactBlackBoxes)"
+                                       @onchange="() => _mode = DeidentificationMode.RedactBlackBoxes" />
+                                <span class="phi-radio-meta">
+                                    <strong>@L["PhiDeid_ModeRedact"]</strong>
+                                    <span>@L["PhiDeid_ModeRedactHint"]</span>
+                                </span>
+                            </label>
+
+                            <label class="phi-radio-option @(activeMode == DeidentificationMode.CropMargins ? "is-active" : "") @(!canCrop ? "is-disabled" : "")">
+                                <input type="radio"
+                                       name="phi-mode"
+                                       disabled="@(!canCrop)"
+                                       checked="@(activeMode == DeidentificationMode.CropMargins)"
+                                       @onchange="() => _mode = DeidentificationMode.CropMargins" />
+                                <span class="phi-radio-meta">
+                                    <strong>
+                                        <span class="material-symbols-rounded phi-inline-icon" aria-hidden="true">crop</span>
+                                        @L["PhiDeid_ModeCrop"]
+                                    </strong>
+                                    <span>
+                                        @(canCrop && cropBounds is not null
+                                            ? L.Format("PhiDeid_ModeCropHint", cropBounds.Width, cropBounds.Height)
+                                            : L["PhiDeid_ModeCropUnavailable"])
+                                    </span>
+                                </span>
+                            </label>
+                        </section>
+
+                        <section class="phi-card">
+                            <h3 class="phi-card-title">@L["PhiDeid_PatientInfoTitle"]</h3>
+                            <p class="phi-memory-note">@L["PhiDeid_PatientInfoMemoryNote"]</p>
+
+                            <label class="phi-checkbox-row">
+                                <input type="checkbox" @bind="_keepForReport" />
+                                <span>@L["PhiDeid_KeepForReportCheckbox"]</span>
+                            </label>
+
+                            <div class="phi-patient-grid">
+                                <label class="phi-field">
+                                    <span>@L["SummaryReport_PatientFamilyName"]</span>
+                                    <input type="text"
+                                           autocomplete="off"
+                                           disabled="@(!_keepForReport)"
+                                           @bind="_familyName" />
+                                </label>
+                                <label class="phi-field">
+                                    <span>@L["SummaryReport_PatientFirstName"]</span>
+                                    <input type="text"
+                                           autocomplete="off"
+                                           disabled="@(!_keepForReport)"
+                                           @bind="_firstName" />
+                                </label>
+                                <label class="phi-field">
+                                    <span>@L["SummaryReport_PatientDob"]</span>
+                                    <input type="date"
+                                           autocomplete="off"
+                                           disabled="@(!_keepForReport)"
+                                           value="@_dob"
+                                           @oninput="e => _dob = e.Value?.ToString() ?? string.Empty" />
+                                </label>
+                                <label class="phi-field">
+                                    <span>@L["SummaryReport_PatientId"]</span>
+                                    <input type="text"
+                                           autocomplete="off"
+                                           disabled="@(!_keepForReport)"
+                                           @bind="_patientId" />
+                                </label>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="phi-footer">
+                <button type="button"
+                        class="md-btn md-btn-outlined"
+                        disabled="@_applying"
+                        @onclick="SkipAsync">
+                    @L["PhiDeid_SkipButton"]
+                </button>
+
+                <button type="button"
+                        class="md-btn md-btn-filled"
+                        disabled="@_applying"
+                        @onclick="ApplyAsync">
+                    <span class="material-symbols-rounded" aria-hidden="true">@(_applying ? "hourglass_top" : "privacy_tip")</span>
+                    <span>@(_applying ? L["PhiDeid_Applying"] : L["PhiDeid_ApplyButton"])</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+}

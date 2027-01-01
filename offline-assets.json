@@ -5,6 +5,14 @@
     "distTag": "latest",
     "entryScript": "ort.webgpu.min.js"
   },
+  "tesseract": {
+    "packageName": "tesseract.js",
+    "corePackageName": "tesseract.js-core",
+    "distTag": "latest",
+    "langPackagePrefix": "@tesseract.js-data/",
+    "langDataFolder": "4.0.0",
+    "languages": ["eng", "fra"]
+  },
   "fonts": {
     "robotoWeights": [400, 500, 700],
     "materialSymbolIcons": [
@@ -18,6 +26,7 @@
       "close",
       "code",
       "content_copy",
+      "crop",
       "dark_mode",
       "dashboard",
       "delete",
@@ -43,6 +52,7 @@
       "photo_library",
       "picture_as_pdf",
       "print",
+      "privacy_tip",
       "radiology",
       "remove",
       "restart_alt",

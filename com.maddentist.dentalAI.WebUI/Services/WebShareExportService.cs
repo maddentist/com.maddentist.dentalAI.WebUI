@@ -83,4 +83,8 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
     /// <inheritdoc />
     public Task<ShareExportResult> SharePdfFromPrintRootAsync(string suggestedFileName, string title) =>
         Task.FromResult(new ShareExportResult(false, Cancelled: false, Detail: "Direct PDF sharing is available only in the WinUI desktop app."));
+
+    /// <inheritdoc />
+    public Task<ShareExportResult> SavePngBytesAsync(byte[] pngBytes, string suggestedFileName) =>
+        Task.FromResult(new ShareExportResult(false, Cancelled: false, Detail: "Use browser download via phiDeidInterop.exportCleanPng on WebAssembly."));
 }

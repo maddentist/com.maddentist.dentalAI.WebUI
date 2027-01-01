@@ -1269,6 +1269,132 @@
   <data name="OfflineToast_Title" xml:space="preserve">
     <value>Préférez-vous un usage 100% hors ligne ?</value>
   </data>
+  <data name="About_DepTesseractDesc" xml:space="preserve">
+    <value>Moteur OCR WebAssembly hors ligne (EN/FR) pour la détection et l'anonymisation locale des radiographies</value>
+  </data>
+  <data name="Progress_ScanningPatientInfo" xml:space="preserve">
+    <value>Recherche d'informations patient sur les bords de la radiographie (hors ligne)...</value>
+  </data>
+  <data name="PhiDeid_ToolbarButton" xml:space="preserve">
+    <value>Anonymiser</value>
+  </data>
+  <data name="PhiDeid_ToolbarButtonTooltip" xml:space="preserve">
+    <value>Inspecter, masquer ou recadrer les informations patient incrustées sur cette radiographie</value>
+  </data>
+  <data name="PhiDeid_DeidentifiedBadge" xml:space="preserve">
+    <value>Anonymisée</value>
+  </data>
+  <data name="PhiDeid_DialogTitle" xml:space="preserve">
+    <value>Anonymisation &amp; informations patient</value>
+  </data>
+  <data name="PhiDeid_DialogSubtitle" xml:space="preserve">
+    <value>Vérifiez les textes détectés, conservez temporairement l'identité pour la fiche clinique de cette session et nettoyez l'image pour l'entraînement IA.</value>
+  </data>
+  <data name="PhiDeid_AutoDetectedBanner" xml:space="preserve">
+    <value>{0} zone(s) de texte incrusté détectée(s) sur cette radiographie. Vérifiez-les et masquez ou recadrez-les avant l'analyse ou l'export.</value>
+    <comment>{0} = nombre de zones de texte détectées</comment>
+  </data>
+  <data name="PhiDeid_MetadataDetectedBanner" xml:space="preserve">
+    <value>Des métadonnées fichier intégrées ({0} entrée(s)) ont été détectées et seront supprimées automatiquement lors de l'application.</value>
+    <comment>{0} = nombre d'entrées de métadonnées PNG/JPEG détectées</comment>
+  </data>
+  <data name="PhiDeid_NoTextDetectedHint" xml:space="preserve">
+    <value>Aucun texte incrusté n'a été détecté automatiquement en bordure. Vous pouvez néanmoins tracer des zones de masquage manuelles ou purger les métadonnées.</value>
+  </data>
+  <data name="PhiDeid_PreviewDrawHint" xml:space="preserve">
+    <value>Cliquez sur une zone pour l'activer/désactiver, ou faites glisser sur la radiographie pour tracer des masques manuels.</value>
+  </data>
+  <data name="PhiDeid_ModeSectionTitle" xml:space="preserve">
+    <value>Méthode de suppression</value>
+  </data>
+  <data name="PhiDeid_ModeRedact" xml:space="preserve">
+    <value>Masquage (bandes noires)</value>
+  </data>
+  <data name="PhiDeid_ModeRedactHint" xml:space="preserve">
+    <value>Recouvre les zones sélectionnées en noir opaque tout en préservant exactement les dimensions originales.</value>
+  </data>
+  <data name="PhiDeid_ModeCrop" xml:space="preserve">
+    <value>Recadrage des marges</value>
+  </data>
+  <data name="PhiDeid_ModeCropHint" xml:space="preserve">
+    <value>Coupe uniquement les bandes périphériques ({0}×{1} px) sans toucher à l'arcade dentaire.</value>
+    <comment>{0} = largeur recadrée en px, {1} = hauteur recadrée en px</comment>
+  </data>
+  <data name="PhiDeid_ModeCropUnavailable" xml:space="preserve">
+    <value>Indisponible car une ou plusieurs zones sélectionnées s'étendent trop loin vers le centre. Utilisez le masquage par bande noire.</value>
+  </data>
+  <data name="PhiDeid_UndoManualBox" xml:space="preserve">
+    <value>Annuler le dernier masque</value>
+  </data>
+  <data name="PhiDeid_SelectAllBoxes" xml:space="preserve">
+    <value>Tout sélectionner</value>
+  </data>
+  <data name="PhiDeid_ClearSelection" xml:space="preserve">
+    <value>Tout désélectionner</value>
+  </data>
+  <data name="PhiDeid_DetectedRegionsTitle" xml:space="preserve">
+    <value>Zones détectées et manuelles ({0} sélectionnée(s))</value>
+    <comment>{0} = nombre de zones de masquage sélectionnées</comment>
+  </data>
+  <data name="PhiDeid_ManualBoxLabel" xml:space="preserve">
+    <value>Zone de masquage manuelle</value>
+  </data>
+  <data name="PhiDeid_PatientInfoTitle" xml:space="preserve">
+    <value>Identité patient temporaire (Fiche clinique uniquement)</value>
+  </data>
+  <data name="PhiDeid_PatientInfoMemoryNote" xml:space="preserve">
+    <value>Conservée uniquement en mémoire pour la fiche de synthèse clinique de cette session — jamais enregistrée sur disque ni exportée avec l'image.</value>
+  </data>
+  <data name="PhiDeid_KeepForReportCheckbox" xml:space="preserve">
+    <value>Pré-remplir la fiche de synthèse clinique avec ces informations pour cette session</value>
+  </data>
+  <data name="PhiDeid_SkipButton" xml:space="preserve">
+    <value>Conserver l'originale</value>
+  </data>
+  <data name="PhiDeid_ApplyButton" xml:space="preserve">
+    <value>Appliquer l'anonymisation</value>
+  </data>
+  <data name="PhiDeid_Applying" xml:space="preserve">
+    <value>Application...</value>
+  </data>
+  <data name="ShareMenu_ExportDeidPngTitle" xml:space="preserve">
+    <value>Exporter la radio anonymisée (PNG)</value>
+  </data>
+  <data name="ShareMenu_ExportDeidPngDesc" xml:space="preserve">
+    <value>Enregistrer un PNG nettoyé sans métadonnées ni nom patient pour l'entraînement IA</value>
+  </data>
+  <data name="PhiDeid_ExportPngSuccess" xml:space="preserve">
+    <value>PNG anonymisé enregistré : {0}</value>
+    <comment>{0} = nom de fichier ou chemin de destination</comment>
+  </data>
+  <data name="PhiDeid_UnresolvedWarningTitle" xml:space="preserve">
+    <value>Données d'identification patient détectées</value>
+  </data>
+  <data name="PhiDeid_UnresolvedWarningBody" xml:space="preserve">
+    <value>{0} élément(s) identifiant le patient non résolu(s) détecté(s) sur cette radiographie. Le mode Éditeur est désactivé tant que l'image n'est pas anonymisée ou ignorée comme faux positif.</value>
+    <comment>{0} = nombre total de zones OCR et métadonnées fichier identifiant le patient non résolues</comment>
+  </data>
+  <data name="PhiDeid_ReviewAndRedactButton" xml:space="preserve">
+    <value>Vérifier et masquer</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveButton" xml:space="preserve">
+    <value>Ignorer (faux positif)</value>
+  </data>
+  <data name="PhiDeid_DismissFalsePositiveTooltip" xml:space="preserve">
+    <value>Confirmer qu'aucune donnée d'identification patient n'est présente sur cette radiographie et déverrouiller le mode Éditeur</value>
+  </data>
+  <data name="PhiDeid_EditorLockedTooltip" xml:space="preserve">
+    <value>Le mode Éditeur est désactivé tant que des données d'identification patient non résolues sont détectées sur cette radiographie</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewTitle" xml:space="preserve">
+    <value>Aperçu du résultat</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewHint" xml:space="preserve">
+    <value>Aperçu en direct de la radiographie après application de la sélection et de la méthode choisies.</value>
+  </data>
+  <data name="PhiDeid_ResultPreviewNoChanges" xml:space="preserve">
+    <value>Aucune zone sélectionnée — seules les métadonnées du fichier seront supprimées.</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

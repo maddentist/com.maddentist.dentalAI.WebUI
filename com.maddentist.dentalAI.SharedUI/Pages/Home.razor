@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject IOfflineAppToastService OfflineAppToast
 @inject ISupportToastService SupportToast
+@inject IShareExportService ShareExportService
 
 @if (IsPageBusy)
 {
@@ -99,15 +100,29 @@
 
                 <button type="button"
                         class="md-btn @(IsEditorActive ? "md-btn-filled edit-active-btn" : "md-btn-outlined") md-btn-compact"
+                        title="@(IsEditorLockedByPhi ? L["PhiDeid_EditorLockedTooltip"] : null)"
                         @onclick="ToggleEditModeAsync"
                         aria-pressed="@IsEditorActive"
-                        disabled="@(_results.Count == 0 || _busy)">
+                        disabled="@(_results.Count == 0 || _busy || IsEditorLockedByPhi)">
                     <span class="material-symbols-rounded">@(IsEditorActive ? "check" : "edit")</span>
                     <span>@(IsEditorActive ? L["Editor_DoneEditing"] : L["Editor_EditResults"])</span>
                 </button>
             }
 
-            @if (_results.Count > 0)
+            @if (_imageLoaded)
+            {
+                <button type="button"
+                        class="md-btn @(_isDeidentified ? "md-btn-tonal" : HasUnresolvedPhi ? "md-btn-outlined phi-warn-btn" : "md-btn-outlined") @(IsFullscreen ? "md-btn-compact" : "")"
+                        title="@L["PhiDeid_ToolbarButtonTooltip"]"
+                        aria-label="@L["PhiDeid_ToolbarButtonTooltip"]"
+                        @onclick="OpenPhiDeidentificationDialogAsync"
+                        disabled="@_busy">
+                    <span class="material-symbols-rounded" aria-hidden="true">@(_isDeidentified ? "check_circle" : HasUnresolvedPhi ? "warning" : "privacy_tip")</span>
+                    <span>@(_isDeidentified ? L["PhiDeid_DeidentifiedBadge"] : L["PhiDeid_ToolbarButton"])</span>
+                </button>
+            }
+
+            @if (_results.Count > 0 || _imageLoaded)
             {
                 <div class="share-menu-anchor" @onkeydown="OnShareMenuKeyDown">
                     <button type="button"
@@ -131,31 +146,50 @@
                              style="@ShareMenuPanelStyle"
                              role="menu"
                              aria-label="@L["ShareMenu_Label"]">
-                            <button type="button"
-                                    class="share-menu-item"
-                                    role="menuitem"
-                                    @onclick="OpenClinicalSummaryDialogAsync">
-                                <span class="share-menu-item-icon" aria-hidden="true">
-                                    <span class="material-symbols-rounded">print</span>
-                                </span>
-                                <span class="share-menu-item-text">
-                                    <strong class="share-menu-item-title">@L["ShareMenu_ClinicalSummaryTitle"]</strong>
-                                    <span class="share-menu-item-desc">@L["ShareMenu_ClinicalSummaryDesc"]</span>
-                                </span>
-                            </button>
+                            @if (_results.Count > 0)
+                            {
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="OpenClinicalSummaryDialogAsync">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">print</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_ClinicalSummaryTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_ClinicalSummaryDesc"]</span>
+                                    </span>
+                                </button>
 
-                            <button type="button"
-                                    class="share-menu-item"
-                                    role="menuitem"
-                                    @onclick="OpenFhirShareDialog">
-                                <span class="share-menu-item-icon" aria-hidden="true">
-                                    <span class="material-symbols-rounded">code</span>
-                                </span>
-                                <span class="share-menu-item-text">
-                                    <strong class="share-menu-item-title">@L["ShareMenu_FhirTitle"]</strong>
-                                    <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
-                                </span>
-                            </button>
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="OpenFhirShareDialog">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">code</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_FhirTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_FhirDesc"]</span>
+                                    </span>
+                                </button>
+                            }
+
+                            @if (_imageLoaded)
+                            {
+                                <button type="button"
+                                        class="share-menu-item"
+                                        role="menuitem"
+                                        @onclick="ExportDeidentifiedPngAsync">
+                                    <span class="share-menu-item-icon" aria-hidden="true">
+                                        <span class="material-symbols-rounded">download</span>
+                                    </span>
+                                    <span class="share-menu-item-text">
+                                        <strong class="share-menu-item-title">@L["ShareMenu_ExportDeidPngTitle"]</strong>
+                                        <span class="share-menu-item-desc">@L["ShareMenu_ExportDeidPngDesc"]</span>
+                                    </span>
+                                </button>
+                            }
                         </div>
                     }
                 </div>
@@ -184,6 +218,36 @@
         <div class="error-banner" role="alert">
             <span class="material-symbols-rounded">error</span>
             <span>@_errorMessage</span>
+        </div>
+    }
+
+    @if (ShowPhiWarningBanner)
+    {
+        <div class="phi-warning-banner" role="alert">
+            <div class="phi-warning-content">
+                <span class="material-symbols-rounded phi-warning-icon" aria-hidden="true">warning</span>
+                <div class="phi-warning-text">
+                    <strong>@L["PhiDeid_UnresolvedWarningTitle"]</strong>
+                    <span>@L.Format("PhiDeid_UnresolvedWarningBody", UnresolvedPhi.TotalCount)</span>
+                </div>
+            </div>
+            <div class="phi-warning-actions">
+                <button type="button"
+                        class="md-btn md-btn-compact phi-warning-review-btn"
+                        disabled="@_busy"
+                        @onclick="OpenPhiDeidentificationDialogAsync">
+                    <span class="material-symbols-rounded" aria-hidden="true">privacy_tip</span>
+                    <span>@L["PhiDeid_ReviewAndRedactButton"]</span>
+                </button>
+                <button type="button"
+                        class="md-btn md-btn-compact phi-warning-dismiss-btn"
+                        title="@L["PhiDeid_DismissFalsePositiveTooltip"]"
+                        aria-label="@L["PhiDeid_DismissFalsePositiveTooltip"]"
+                        disabled="@_busy"
+                        @onclick="DismissPhiWarningAsFalsePositive">
+                    <span>@L["PhiDeid_DismissFalsePositiveButton"]</span>
+                </button>
+            </div>
         </div>
     }
 
@@ -762,7 +826,18 @@
 
 <ClinicalSummaryDialog IsOpen="_clinicalSummaryOpen"
                        SummaryInput="_clinicalSummaryInput"
+                       InitialPatient="_ephemeralPatient"
                        OnClose="CloseClinicalSummaryDialog" />
+
+<PhiDeidentificationDialog IsOpen="_phiDialogOpen"
+                           PreviewDataUrl="_phiPreviewDataUrl"
+                           ImageWidth="_imageWidth"
+                           ImageHeight="_imageHeight"
+                           InitialRegions="_phiDetectedRegions"
+                           InitialPatient="_ephemeralPatient"
+                           MetadataEntries="_phiMetadataEntries"
+                           OnApply="OnPhiDeidentificationAppliedAsync"
+                           OnSkip="OnPhiDeidentificationSkipped" />
 
 @code {
     /// <summary>

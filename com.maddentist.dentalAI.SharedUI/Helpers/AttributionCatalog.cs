@@ -127,6 +127,7 @@ public static class AttributionCatalog
     [
         new(".NET 11, Blazor, .NET MAUI & WinUI 3", "MIT", "About_DepDotNetDesc", "https://dotnet.microsoft.com/"),
         new("ONNX Runtime Web", "MIT", "About_DepOnnxDesc", "https://onnxruntime.ai/"),
+        new("Tesseract.js", Apache2SpdxId, "About_DepTesseractDesc", "https://tesseract.projectnaptha.com/"),
         new("Ultralytics YOLO11", "AGPL-3.0", "About_DepUltralyticsDesc", "https://github.com/ultralytics/ultralytics"),
         new("PyTorch & TorchVision", "BSD-3-Clause", "About_DepPyTorchDesc", "https://pytorch.org/"),
         new("OpenCV", Apache2SpdxId, "About_DepOpenCvDesc", "https://opencv.org/"),

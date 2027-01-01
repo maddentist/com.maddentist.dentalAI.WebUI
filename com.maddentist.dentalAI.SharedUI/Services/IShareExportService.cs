@@ -79,4 +79,13 @@ public interface IShareExportService
     /// <param name="title">Localized share sheet title.</param>
     /// <returns>Operation outcome.</returns>
     Task<ShareExportResult> SharePdfFromPrintRootAsync(string suggestedFileName, string title);
+
+    /// <summary>
+    /// Saves raw PNG image bytes (such as a de-identified, metadata-stripped panoramic radiograph
+    /// for AI training) via the native OS Save File picker on WinUI 3 desktop.
+    /// </summary>
+    /// <param name="pngBytes">Metadata-free PNG file bytes.</param>
+    /// <param name="suggestedFileName">Neutral anonymized default filename (e.g., <c>"opg_deidentified_a1b2c3d4.png"</c>).</param>
+    /// <returns>Operation outcome including destination path on success.</returns>
+    Task<ShareExportResult> SavePngBytesAsync(byte[] pngBytes, string suggestedFileName);
 }
