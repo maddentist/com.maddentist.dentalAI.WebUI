@@ -13,6 +13,9 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
+// Centralized offline-first diagnostic ring buffer & pluggable telemetry hook (zero network calls by default).
+builder.Services.AddDentalTelemetry(builder.Logging);
+
 // Base HTTP client for fetching static assets (such as ONNX models in wwwroot/models/).
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 

@@ -7,6 +7,7 @@ using com.maddentist.dentalAI.SharedUI.Models;
 using com.maddentist.dentalAI.SharedUI.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace com.maddentist.dentalAI.SharedUI.Pages
@@ -20,6 +21,10 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
     /// </summary>
     public partial class Home
     {
+        /// <summary>Structured logger feeding Visual Studio Output Window (Debug) and the centralized telemetry sink.</summary>
+        [Inject]
+        private ILogger<Home> Logger { get; set; } = default!;
+
         /// <summary>Upper-right quadrant (Q1) displayed patient-facing from posterior (18) to midline (11).</summary>
         private static readonly string[] Q1FdiOrder = ["18", "17", "16", "15", "14", "13", "12", "11"];
 
@@ -388,7 +393,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             catch (Exception ex)
             {
                 _errorMessage = ex.Message;
-                Console.WriteLine(_errorMessage);
+                DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
             }
             finally
             {
@@ -577,7 +582,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     catch (Exception ex)
                     {
                         _errorMessage = ex.Message;
-                        Console.WriteLine(_errorMessage);
+                        DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
                     }
                     finally
                     {
@@ -646,7 +651,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 _currentFileName = null;
                 _currentSourcePath = null;
                 _errorMessage = ex.Message;
-                Console.WriteLine(_errorMessage);
+                DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
             }
             finally
             {
@@ -668,7 +673,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             catch (Exception ex)
             {
                 _errorMessage = ex.Message;
-                Console.WriteLine(_errorMessage);
+                DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
             }
         }
 
@@ -714,7 +719,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             {
                 ApplyLoadedDimensions(null);
                 _errorMessage = ex.Message;
-                Console.WriteLine(_errorMessage);
+                DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
             }
             finally
             {
@@ -816,7 +821,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             catch (Exception ex)
             {
                 _errorMessage = ex.Message;
-                Console.WriteLine(_errorMessage);
+                DentalLogMessages.WorkspaceOperationFailed(Logger, ex, ex.Message);
             }
             finally
             {
@@ -1358,7 +1363,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 var ocrOutcome = await JS.InvokeAsync<JsPhiScanOutcome?>("phiDeidInterop.scanPerimeterText", _canvas);
                 if (ocrOutcome is { Available: false } && !string.IsNullOrWhiteSpace(ocrOutcome.Error))
                 {
-                    Console.WriteLine($"[DentalAI PHI] Offline OCR unavailable: {ocrOutcome.Error}");
+                    DentalLogMessages.OfflinePhiOcrUnavailable(Logger, ocrOutcome.Error);
                 }
 
                 if (ocrOutcome?.Lines is { Count: > 0 })
