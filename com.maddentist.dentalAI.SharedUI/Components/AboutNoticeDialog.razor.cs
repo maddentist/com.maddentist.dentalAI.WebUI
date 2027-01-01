@@ -49,6 +49,18 @@ public partial class AboutNoticeDialog : IDisposable
     /// <summary>Reflects the user's explicit opt-in anonymous telemetry preference (default off).</summary>
     private bool _telemetryEnabled;
 
+    /// <summary>Selected category for an explicit user feedback comment.</summary>
+    private string _commentCategory = "general";
+
+    /// <summary>Draft text entered in the Send a Comment box.</summary>
+    private string _commentText = string.Empty;
+
+    /// <summary>True while a user comment submission request is in flight.</summary>
+    private bool _isSendingComment;
+
+    /// <summary>True when the most recent comment submission succeeded.</summary>
+    private bool? _commentSendSucceeded;
+
     /// <summary>Controls whether the modal dialog is visible.</summary>
     [Parameter]
     public bool IsOpen { get; set; }
@@ -332,6 +344,42 @@ public partial class AboutNoticeDialog : IDisposable
         {
             RemoteTelemetry.RecordUsageEvent("telemetry_enabled");
             _ = RemoteTelemetry.FlushAsync();
+        }
+    }
+
+    /// <summary>
+    /// Submits an explicit zero-PHI user comment directly to the telemetry Worker.
+    /// Allowed even when automated telemetry is turned off because submission is user-initiated.
+    /// </summary>
+    private async Task SendCommentAsync()
+    {
+        if (_isSendingComment || string.IsNullOrWhiteSpace(_commentText))
+        {
+            return;
+        }
+
+        _isSendingComment = true;
+        _commentSendSucceeded = null;
+        try
+        {
+            var sent = await RemoteTelemetry.SendCommentAsync(_commentText, _commentCategory);
+            if (_disposed)
+            {
+                return;
+            }
+
+            _commentSendSucceeded = sent;
+            if (sent)
+            {
+                _commentText = string.Empty;
+            }
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _isSendingComment = false;
+            }
         }
     }
 

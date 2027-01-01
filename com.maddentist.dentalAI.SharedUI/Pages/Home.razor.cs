@@ -714,6 +714,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     }
                     catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
                     {
+                        DentalExceptionTelemetry.RecordWarning(nameof(Home), "read_header_bytes", ex);
                         headerBytes = null;
                     }
 
@@ -731,6 +732,29 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 _busy = false;
                 _busyMessage = null;
             }
+        }
+
+        private HardwareDiagnosticsSnapshot? _cachedHardwareDiagnostics;
+
+        /// <summary>Loads zero-PHI hardware &amp; GPU diagnostics once per session via JS interop.</summary>
+        private async Task<HardwareDiagnosticsSnapshot?> GetHardwareDiagnosticsAsync()
+        {
+            if (_cachedHardwareDiagnostics is not null)
+            {
+                return _cachedHardwareDiagnostics;
+            }
+
+            try
+            {
+                _cachedHardwareDiagnostics = await JS.InvokeAsync<HardwareDiagnosticsSnapshot?>("appInterop.getHardwareDiagnostics");
+            }
+            catch (Exception ex) when (ex is JSException or InvalidOperationException)
+            {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "get_hardware_diagnostics", ex);
+                _cachedHardwareDiagnostics = null;
+            }
+
+            return _cachedHardwareDiagnostics;
         }
 
         /// <summary>Clears chart results, selection, filter, and editor/drawing state before loading a new X-ray.</summary>
@@ -805,13 +829,26 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 _originalResultsByFdi = fresh.ToDictionary(t => t.Fdi);
                 ApplyResults(fresh);
 
+                var hardware = await GetHardwareDiagnosticsAsync();
+                var modelInfo = await InferenceService.GetModelInfoAsync();
+                var pipelineMode = modelInfo.DiseaseCropReport is not null ? "two_stage_crop" : "dual_seg";
+                var appVariant = OperatingSystem.IsBrowser() ? "wasm" : "winui";
+                var telemetryProps = InferenceTelemetryBuilder.BuildProperties(
+                    appVariant: appVariant,
+                    aiModelVersion: AppReleaseManifest.CurrentVersion.AiVersion,
+                    pipelineMode: pipelineMode,
+                    teethPresent: fresh.Count(t => t.IsPresent),
+                    imageWidth: _imageWidth,
+                    imageHeight: _imageHeight,
+                    hardware: hardware,
+                    appVersion: AppReleaseManifest.CurrentVersion.FullVersion);
+
                 RemoteTelemetry.RecordUsageEvent(
                     "inference_completed",
                     durationMs: sw.ElapsedMilliseconds,
-                    properties: new Dictionary<string, string>
-                    {
-                        ["teeth_present"] = fresh.Count(t => t.IsPresent).ToString(CultureInfo.InvariantCulture)
-                    });
+                    properties: telemetryProps);
+                // Flush immediately after a completed inference so single-radiograph sessions aren't lost waiting for batch fill.
+                _ = RemoteTelemetry.FlushAsync();
 
                 if (!string.IsNullOrWhiteSpace(_currentImageHash))
                 {
@@ -952,8 +989,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
 
                 _drawSession = session;
             }
-            catch (JSException)
+            catch (JSException ex)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "contour_draw_start", ex);
                 ClearDrawingFlags();
             }
             finally
@@ -974,8 +1012,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     await session.InvokeVoidAsync("dispose");
                     await session.DisposeAsync();
                 }
-                catch (JSException)
+                catch (JSException ex)
                 {
+                    DentalExceptionTelemetry.RecordWarning(nameof(Home), "contour_draw_cleanup", ex);
                     // Ignore cleanup errors during navigation or WebView shutdown.
                 }
             }
@@ -1253,6 +1292,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "share_menu_position", ex);
                 _shareMenuPosition = null;
             }
 
@@ -1325,6 +1365,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                 }
                 catch (Exception ex) when (ex is JSException or InvalidOperationException)
                 {
+                    DentalExceptionTelemetry.RecordWarning(nameof(Home), "snapshot_capture", ex);
                     snapshotUrl = null;
                 }
             }
@@ -1413,6 +1454,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "offline_phi_ocr", ex);
                 // Graceful fallback: metadata check & manual redaction remain available even if OCR fails.
             }
 
@@ -1466,8 +1508,9 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
                     }
                 }
             }
-            catch (JSException)
+            catch (JSException ex)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "capture_clean_png", ex);
                 // If PNG capture fails, review submissions will only succeed for already-known radiographs.
             }
         }
@@ -1496,6 +1539,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(Home), "phi_preview_capture", ex);
                 _phiPreviewDataUrl = null;
             }
 
@@ -1587,6 +1631,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
             catch (Exception ex) when (ex is JSException or InvalidOperationException)
             {
+                DentalExceptionTelemetry.RecordError(nameof(Home), "apply_phi_redaction", ex);
                 _errorMessage = ex.Message;
             }
         }
@@ -1647,6 +1692,7 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
             catch (Exception ex) when (ex is JSException or FormatException or InvalidOperationException)
             {
+                DentalExceptionTelemetry.RecordError(nameof(Home), "export_clean_png", ex);
                 _errorMessage = ex.Message;
             }
         }

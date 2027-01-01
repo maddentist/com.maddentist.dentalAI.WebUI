@@ -248,6 +248,7 @@ public partial class ClinicalSummaryDialog
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(ClinicalSummaryDialog), "print_summary", ex);
             _statusIsError = true;
             _statusMessage = L.Format("FhirExport_ErrorActionFailed", ex.Message);
         }
@@ -294,6 +295,7 @@ public partial class ClinicalSummaryDialog
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(ClinicalSummaryDialog), "save_pdf", ex);
             _statusIsError = true;
             _statusMessage = L.Format("FhirExport_ErrorActionFailed", ex.Message);
         }
@@ -349,6 +351,7 @@ public partial class ClinicalSummaryDialog
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(ClinicalSummaryDialog), "share_pdf", ex);
             _statusIsError = true;
             _statusMessage = L.Format("FhirExport_ErrorActionFailed", ex.Message);
         }
@@ -402,6 +405,7 @@ public partial class ClinicalSummaryDialog
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(ClinicalSummaryDialog), "unmount_print_sheet", ex);
             // Ignore cleanup errors if the JS runtime is unavailable.
         }
 

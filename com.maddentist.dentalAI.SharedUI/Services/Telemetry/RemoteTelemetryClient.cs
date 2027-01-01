@@ -55,6 +55,17 @@ public interface IRemoteTelemetryClient
     /// <param name="cancellationToken">Optional cancellation token.</param>
     /// <returns>Number of events accepted by the server (0 when disabled or offline).</returns>
     Task<int> FlushAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Explicitly sends a single user-authored comment to the telemetry Worker as a <c>comment</c> event.
+    /// Allowed even when automated telemetry is disabled because it requires an explicit user click.
+    /// Never throws on network failure.
+    /// </summary>
+    /// <param name="message">Comment text (trimmed and capped at 2000 characters).</param>
+    /// <param name="category">Short feedback category (e.g. <c>general</c>, <c>bug</c>, <c>feature</c>, <c>accuracy</c>).</param>
+    /// <param name="cancellationToken">Optional cancellation token.</param>
+    /// <returns><c>true</c> if the server accepted the comment; otherwise <c>false</c>.</returns>
+    Task<bool> SendCommentAsync(string message, string category = "general", CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -68,6 +79,17 @@ public sealed class RemoteTelemetryClient : IRemoteTelemetryClient, IDisposable
 
     /// <summary>Maximum events per HTTP batch request (matches Worker limit).</summary>
     public const int MaxBatchSize = 25;
+
+    /// <summary>Maximum length of a user-submitted comment message (matches Worker limit).</summary>
+    public const int MaxCommentLength = 2000;
+
+    private static readonly HashSet<string> AllowedCommentCategories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "general",
+        "bug",
+        "feature",
+        "accuracy"
+    };
 
     private const int MaxQueueSize = 50;
     private const int AutoFlushThreshold = 5;
@@ -158,6 +180,12 @@ public sealed class RemoteTelemetryClient : IRemoteTelemetryClient, IDisposable
             Host: _host,
             OsFamily: _osFamily,
             Properties: entry.Properties));
+
+        if (entry.Level >= LogLevel.Error)
+        {
+            // Flush errors and critical crashes immediately rather than waiting for the 5-event batch threshold.
+            _ = Task.Run(() => FlushAsync());
+        }
     }
 
     /// <inheritdoc />
@@ -238,6 +266,53 @@ public sealed class RemoteTelemetryClient : IRemoteTelemetryClient, IDisposable
         }
 
         return totalSent;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> SendCommentAsync(
+        string message,
+        string category = "general",
+        CancellationToken cancellationToken = default)
+    {
+        if (_disposed || string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        var trimmedMessage = message.Trim();
+        if (trimmedMessage.Length > MaxCommentLength)
+        {
+            trimmedMessage = trimmedMessage[..MaxCommentLength];
+        }
+
+        var normalizedCategory = AllowedCommentCategories.Contains(category?.Trim() ?? string.Empty)
+            ? category!.Trim().ToLowerInvariant()
+            : "general";
+
+        var commentEvent = new RemoteTelemetryEvent(
+            SessionId: _sessionId,
+            EventType: "comment",
+            Level: nameof(LogLevel.Information),
+            EventName: "user_comment",
+            Category: normalizedCategory,
+            Message: trimmedMessage,
+            ExceptionType: null,
+            AppVersion: _appVersion,
+            Host: _host,
+            OsFamily: _osFamily);
+
+        try
+        {
+            using var response = await _httpClient
+                .PostAsJsonAsync(_ingestUrl, new RemoteTelemetryBatch([commentEvent]), JsonOptions, cancellationToken)
+                .ConfigureAwait(false);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
+        {
+            // Never crash an offline clinical session when submitting optional feedback.
+            return false;
+        }
     }
 
     /// <inheritdoc />

@@ -1494,6 +1494,46 @@
   <data name="Telemetry_PrivacyNote" xml:space="preserve">
     <value>Désactivé par défaut. Envoie uniquement la version, le système/hôte, les avertissements/erreurs et des jalons d'utilisation anonymes (jamais de radiographies, noms de fichiers ou données patient).</value>
   </data>
+  <data name="Feedback_SectionTitle" xml:space="preserve">
+    <value>Envoyer un commentaire</value>
+  </data>
+  <data name="Feedback_PrivacyNote" xml:space="preserve">
+    <value>Enregistré avec la télémétrie anonyme (version de l'application, système/hôte uniquement). N'incluez ni nom de patient, ni e-mail, ni radiographie.</value>
+  </data>
+  <data name="Feedback_CategoryLabel" xml:space="preserve">
+    <value>Catégorie du commentaire</value>
+  </data>
+  <data name="Feedback_CategoryGeneral" xml:space="preserve">
+    <value>Commentaire général</value>
+  </data>
+  <data name="Feedback_CategoryBug" xml:space="preserve">
+    <value>Signalement de bug</value>
+  </data>
+  <data name="Feedback_CategoryFeature" xml:space="preserve">
+    <value>Suggestion de fonctionnalité</value>
+  </data>
+  <data name="Feedback_CategoryAccuracy" xml:space="preserve">
+    <value>Retour sur la précision IA</value>
+  </data>
+  <data name="Feedback_MessagePlaceholder" xml:space="preserve">
+    <value>Écrivez un commentaire, un signalement ou une suggestion…</value>
+  </data>
+  <data name="Feedback_CharCount" xml:space="preserve">
+    <value>{0} / {1} caractères</value>
+    <comment>{0}: current character count, {1}: maximum allowed characters</comment>
+  </data>
+  <data name="Feedback_SendButton" xml:space="preserve">
+    <value>Envoyer</value>
+  </data>
+  <data name="Feedback_Sending" xml:space="preserve">
+    <value>Envoi…</value>
+  </data>
+  <data name="Feedback_SendSuccess" xml:space="preserve">
+    <value>Merci ! Votre commentaire a bien été envoyé.</value>
+  </data>
+  <data name="Feedback_SendError" xml:space="preserve">
+    <value>Impossible d'envoyer votre commentaire pour le moment. Vérifiez votre connexion et réessayez.</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

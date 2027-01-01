@@ -122,6 +122,7 @@ public sealed class SupporterVerificationService : ISupporterVerificationService
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or NotSupportedException or System.Text.Json.JsonException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(SupporterVerificationService), "verify_supporter", ex);
             // Offline workstations, timeouts, or blocked networks degrade gracefully without crashing.
             return SupporterVerificationStatus.OfflineOrUnavailable;
         }

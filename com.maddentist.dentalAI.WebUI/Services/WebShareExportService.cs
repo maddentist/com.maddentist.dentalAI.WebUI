@@ -24,8 +24,9 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
         {
             canNativeShare = await _js.InvokeAsync<bool>("appInterop.canNativeShare");
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebShareExportService), "can_native_share", ex);
             canNativeShare = false;
         }
 
@@ -49,6 +50,7 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebShareExportService), "copy_to_clipboard", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -72,6 +74,7 @@ public sealed class WebShareExportService(IJSRuntime js) : IShareExportService
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebShareExportService), "share_natively", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }

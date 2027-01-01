@@ -367,6 +367,64 @@
 
                         <p class="contributors-privacy-note">@L["Telemetry_PrivacyNote"]</p>
                     </section>
+
+                    <!-- Section 5: Send a Comment (Stored with Anonymous Telemetry) -->
+                    <section class="notice-section">
+                        <div class="notice-section-title-wrap">
+                            <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">edit_note</span>
+                            <h3 class="notice-section-title">@L["Feedback_SectionTitle"]</h3>
+                        </div>
+
+                        <p class="contributors-privacy-note">@L["Feedback_PrivacyNote"]</p>
+
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
+                            <select aria-label="@L["Feedback_CategoryLabel"]"
+                                    @bind="_commentCategory"
+                                    disabled="@_isSendingComment"
+                                    style="padding: 6px 10px; border-radius: 8px; border: 1px solid var(--md-outline-variant, #c4c7c5); background: var(--md-surface, transparent); color: inherit; max-width: 240px;">
+                                <option value="general">@L["Feedback_CategoryGeneral"]</option>
+                                <option value="bug">@L["Feedback_CategoryBug"]</option>
+                                <option value="feature">@L["Feedback_CategoryFeature"]</option>
+                                <option value="accuracy">@L["Feedback_CategoryAccuracy"]</option>
+                            </select>
+
+                            <textarea rows="3"
+                                      maxlength="2000"
+                                      placeholder="@L["Feedback_MessagePlaceholder"]"
+                                      aria-label="@L["Feedback_MessagePlaceholder"]"
+                                      @bind="_commentText"
+                                      @bind:event="oninput"
+                                      disabled="@_isSendingComment"
+                                      style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--md-outline-variant, #c4c7c5); background: var(--md-surface, transparent); color: inherit; resize: vertical; font-family: inherit;"></textarea>
+
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span class="contributors-privacy-note" style="margin: 0;">
+                                    @L.Format("Feedback_CharCount", _commentText.Length, 2000)
+                                </span>
+
+                                <button type="button"
+                                        class="md-btn md-btn-tonal"
+                                        disabled="@(_isSendingComment || string.IsNullOrWhiteSpace(_commentText))"
+                                        @onclick="SendCommentAsync">
+                                    <span class="material-symbols-rounded" aria-hidden="true">@(_isSendingComment ? "hourglass_top" : "check")</span>
+                                    <span>@(_isSendingComment ? L["Feedback_Sending"] : L["Feedback_SendButton"])</span>
+                                </button>
+                            </div>
+
+                            @if (_commentSendSucceeded == true)
+                            {
+                                <p class="contributors-privacy-note" role="status" style="color: var(--md-primary, #1b6ef3); margin: 0;">
+                                    @L["Feedback_SendSuccess"]
+                                </p>
+                            }
+                            else if (_commentSendSucceeded == false)
+                            {
+                                <p class="contributors-privacy-note" role="alert" style="color: var(--md-error, #b3261e); margin: 0;">
+                                    @L["Feedback_SendError"]
+                                </p>
+                            }
+                        </div>
+                    </section>
                 </div>
 
                 <footer class="about-notice-footer">

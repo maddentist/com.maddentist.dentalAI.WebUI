@@ -168,6 +168,7 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(AnnotationReviewSubmissionService), "submit_review", ex);
             return new ReviewSubmissionOutcome(false, ErrorMessage: ex.Message);
         }
     }
@@ -187,6 +188,7 @@ public sealed class AnnotationReviewSubmissionService : IAnnotationReviewSubmiss
         }
         catch (Exception ex) when (ex is JsonException or IOException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(AnnotationReviewSubmissionService), "read_server_error", ex);
             return null;
         }
     }

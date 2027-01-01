@@ -36,6 +36,7 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
         }
         catch (Exception ex) when (ex is JSException or JsonException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographAnnotationStore), "get_annotation", ex);
             return null;
         }
     }
@@ -67,8 +68,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
                         modCount,
                         rec.UpdatedAt));
                 }
-                catch (JsonException)
+                catch (JsonException ex)
                 {
+                    DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographAnnotationStore), "parse_annotation_summary", ex);
                     // Skip any corrupted entry without breaking the pending list.
                 }
             }
@@ -77,8 +79,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
             summaries.Sort((a, b) => b.UpdatedAt.CompareTo(a.UpdatedAt));
             return summaries;
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographAnnotationStore), "list_summaries", ex);
             return [];
         }
     }
@@ -97,8 +100,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
                 return cached;
             }
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographAnnotationStore), "load_cached_image", ex);
             // Fall through to File System Access API path lookup below.
         }
 
@@ -135,8 +139,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
             await js.InvokeVoidAsync("appInterop.saveAnnotationRecord", record.ImageHash, json, record.FileName);
             StoreChanged?.Invoke();
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographAnnotationStore), "save_annotation", ex);
             // IndexedDB storage is best-effort.
         }
     }
@@ -152,8 +157,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
             await js.InvokeVoidAsync("appInterop.deleteAnnotationRecord", imageHash);
             StoreChanged?.Invoke();
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographAnnotationStore), "delete_annotation", ex);
             // IndexedDB deletion is best-effort.
         }
     }
@@ -166,8 +172,9 @@ public sealed class WebRadiographAnnotationStore(IJSRuntime js) : IRadiographAnn
             await js.InvokeVoidAsync("appInterop.clearAnnotationRecords");
             StoreChanged?.Invoke();
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographAnnotationStore), "clear_annotations", ex);
             // IndexedDB clear is best-effort.
         }
     }

@@ -1498,6 +1498,48 @@
     <value>Off by default. Sends only app version, OS/host, warning/error events, and anonymous usage milestones (never radiographs, filenames, or patient data).</value>
   </data>
 
+  <!-- User Comment & Feedback -->
+  <data name="Feedback_SectionTitle" xml:space="preserve">
+    <value>Send a Comment</value>
+  </data>
+  <data name="Feedback_PrivacyNote" xml:space="preserve">
+    <value>Stored with anonymous telemetry (app version, OS/host only). Do not include patient names, emails, or radiographs.</value>
+  </data>
+  <data name="Feedback_CategoryLabel" xml:space="preserve">
+    <value>Comment category</value>
+  </data>
+  <data name="Feedback_CategoryGeneral" xml:space="preserve">
+    <value>General comment</value>
+  </data>
+  <data name="Feedback_CategoryBug" xml:space="preserve">
+    <value>Bug report</value>
+  </data>
+  <data name="Feedback_CategoryFeature" xml:space="preserve">
+    <value>Feature suggestion</value>
+  </data>
+  <data name="Feedback_CategoryAccuracy" xml:space="preserve">
+    <value>AI accuracy feedback</value>
+  </data>
+  <data name="Feedback_MessagePlaceholder" xml:space="preserve">
+    <value>Write a comment, bug report, or suggestion...</value>
+  </data>
+  <data name="Feedback_CharCount" xml:space="preserve">
+    <value>{0} / {1} characters</value>
+    <comment>{0}: current character count, {1}: maximum allowed characters</comment>
+  </data>
+  <data name="Feedback_SendButton" xml:space="preserve">
+    <value>Send comment</value>
+  </data>
+  <data name="Feedback_Sending" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="Feedback_SendSuccess" xml:space="preserve">
+    <value>Thank you! Your comment has been sent.</value>
+  </data>
+  <data name="Feedback_SendError" xml:space="preserve">
+    <value>Unable to send your comment right now. Please check your connection and try again.</value>
+  </data>
+
   <!-- Not Found Page -->
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Back to DentalAI</value>

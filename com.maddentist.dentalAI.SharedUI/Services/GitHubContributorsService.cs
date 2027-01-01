@@ -160,6 +160,7 @@ public sealed class GitHubContributorsService : IGitHubContributorsService, IDis
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(GitHubContributorsService), "fetch_contributors", ex);
             return (false, []);
         }
     }

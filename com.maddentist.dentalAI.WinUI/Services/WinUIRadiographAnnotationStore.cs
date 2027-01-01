@@ -43,6 +43,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WinUIRadiographAnnotationStore), "get_annotation", ex);
             return null;
         }
     }
@@ -78,12 +79,14 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
                     {
+                        DentalExceptionTelemetry.RecordWarning(nameof(WinUIRadiographAnnotationStore), "parse_annotation_summary", ex);
                         // Skip unreadable or malformed JSON files without failing the entire list.
                     }
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(WinUIRadiographAnnotationStore), "list_summaries", ex);
                 return [];
             }
 
@@ -122,6 +125,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WinUIRadiographAnnotationStore), "load_radiograph", ex);
             return null;
         }
     }
@@ -148,6 +152,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIRadiographAnnotationStore), "save_annotation", ex);
             // Local file persistence is best-effort.
         }
         finally
@@ -177,6 +182,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIRadiographAnnotationStore), "delete_annotation", ex);
             // Ignore delete errors.
         }
         finally
@@ -202,6 +208,7 @@ public sealed class WinUIRadiographAnnotationStore : IRadiographAnnotationStore,
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIRadiographAnnotationStore), "clear_annotations", ex);
             // Ignore clear errors.
         }
         finally

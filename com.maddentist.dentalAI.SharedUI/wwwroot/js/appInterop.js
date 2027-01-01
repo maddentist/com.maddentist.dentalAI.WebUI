@@ -547,6 +547,72 @@ window.appInterop = {
         };
     },
 
+    /** Cached hardware diagnostics snapshot (zero-PHI, computed once per session). */
+    _cachedHardwareDiagnostics: null,
+
+    /**
+     * Collects zero-PHI hardware & runtime capabilities for inference performance telemetry
+     * (CPU logical cores, deviceMemory RAM estimate, WebGPU/WASM SIMD, WebGL GPU renderer/vendor,
+     * OS platform/version and architecture hints when available).
+     * @returns {Promise<{cpuCores: number|null, ramGb: number|null, supportsWebGpu: boolean, supportsWasmSimd: boolean, gpuVendor: string|null, gpuRenderer: string|null, userAgent: string, platform: string|null, osVersion: string|null, architecture: string|null}>}
+     */
+    async getHardwareDiagnostics() {
+        if (this._cachedHardwareDiagnostics) {
+            return this._cachedHardwareDiagnostics;
+        }
+
+        const base = this.probeBrowserCapabilities();
+        let gpuVendor = null;
+        let gpuRenderer = null;
+        try {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (gl) {
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if (dbg) {
+                    gpuVendor = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || null;
+                    gpuRenderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || null;
+                }
+            }
+        } catch {
+            // Ignore blocked or disabled WebGL contexts.
+        }
+
+        let platform = typeof navigator !== 'undefined' ? (navigator.platform || null) : null;
+        let osVersion = null;
+        let architecture = null;
+        try {
+            if (typeof navigator !== 'undefined' && navigator.userAgentData) {
+                platform = navigator.userAgentData.platform || platform;
+                if (typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+                    const hints = await navigator.userAgentData.getHighEntropyValues(['architecture', 'platformVersion']);
+                    architecture = hints.architecture || null;
+                    osVersion = hints.platformVersion || null;
+                }
+            }
+        } catch {
+            // Client Hints are optional and unsupported in some browsers.
+        }
+
+        this._cachedHardwareDiagnostics = {
+            cpuCores: typeof navigator !== 'undefined' && Number.isFinite(navigator.hardwareConcurrency)
+                ? navigator.hardwareConcurrency
+                : null,
+            ramGb: typeof navigator !== 'undefined' && Number.isFinite(navigator.deviceMemory)
+                ? navigator.deviceMemory
+                : null,
+            supportsWebGpu: base.supportsWebGpu,
+            supportsWasmSimd: base.supportsWasmSimd,
+            gpuVendor: typeof gpuVendor === 'string' ? gpuVendor : null,
+            gpuRenderer: typeof gpuRenderer === 'string' ? gpuRenderer : null,
+            userAgent: base.userAgent,
+            platform: typeof platform === 'string' ? platform : null,
+            osVersion: typeof osVersion === 'string' ? osVersion : null,
+            architecture: typeof architecture === 'string' ? architecture : null
+        };
+        return this._cachedHardwareDiagnostics;
+    },
+
     /**
      * Returns true if the browser document currently has an active fullscreen element.
      * @returns {boolean}

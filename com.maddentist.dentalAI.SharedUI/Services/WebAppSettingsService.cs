@@ -16,8 +16,9 @@ public sealed class WebAppSettingsService(IJSRuntime js) : IAppSettingsService
         {
             return await js.InvokeAsync<string?>("appInterop.getSetting", key);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebAppSettingsService), "get_setting", ex);
             // Gracefully return null when storage is unavailable (e.g., strict privacy mode).
             return null;
         }
@@ -30,8 +31,9 @@ public sealed class WebAppSettingsService(IJSRuntime js) : IAppSettingsService
         {
             await js.InvokeVoidAsync("appInterop.setSetting", key, value);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebAppSettingsService), "set_setting", ex);
             // Ignore storage quota or private-browsing exceptions.
         }
     }

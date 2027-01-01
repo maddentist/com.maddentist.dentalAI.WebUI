@@ -32,6 +32,7 @@ public static class DentalTelemetryServiceExtensions
 
         var remoteClient = new RemoteTelemetryClient(host);
         var sink = new InMemoryTelemetrySink(capacity, remoteClient.EnqueueLog);
+        DentalExceptionTelemetry.Configure(sink);
         services.AddSingleton<IRemoteTelemetryClient>(remoteClient);
         services.AddSingleton<ITelemetrySink>(sink);
         // Register as ILoggerProvider directly so SharedUI needs zero extra NuGet packages beyond Logging.Abstractions.

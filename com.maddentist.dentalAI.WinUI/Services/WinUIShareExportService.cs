@@ -33,6 +33,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WinUIShareExportService), "copy_to_clipboard", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -75,6 +76,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIShareExportService), "save_to_file", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -108,6 +110,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIShareExportService), "share_natively", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -153,6 +156,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIShareExportService), "save_pdf", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -191,6 +195,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIShareExportService), "share_pdf", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
@@ -232,6 +237,7 @@ public sealed class WinUIShareExportService : IShareExportService
         }
         catch (Exception ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WinUIShareExportService), "save_png", ex);
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }

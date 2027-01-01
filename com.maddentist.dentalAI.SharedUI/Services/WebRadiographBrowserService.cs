@@ -23,8 +23,9 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
         {
             return await js.InvokeAsync<bool>("fileBrowserInterop.isSupported");
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographBrowserService), "is_supported", ex);
             return false;
         }
     }
@@ -42,8 +43,9 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
             // Attempts to restore the previously authorized root directory handle and last visited subfolder.
             return await js.InvokeAsync<BrowserLocation?>("fileBrowserInterop.tryRestoreRoot");
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographBrowserService), "try_restore_root", ex);
             return null;
         }
     }
@@ -57,6 +59,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographBrowserService), "choose_root_folder", ex);
             throw new InvalidOperationException(loc.Format("Error_CouldNotOpenFolder", ex.Message), ex);
         }
     }
@@ -70,6 +73,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographBrowserService), "navigate", ex);
             throw new InvalidOperationException(loc.Format("Error_CouldNotReadFolder", ex.Message), ex);
         }
     }
@@ -82,8 +86,9 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
             // Returns a lightweight LRU-cached object blob: URL (240px max dimension JPEG).
             return await js.InvokeAsync<string?>("fileBrowserInterop.getThumbnailDataUrl", path);
         }
-        catch (JSException)
+        catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(WebRadiographBrowserService), "get_thumbnail", ex);
             return null;
         }
     }
@@ -97,6 +102,7 @@ public sealed class WebRadiographBrowserService(IJSRuntime js, ILocalizationServ
         }
         catch (JSException ex)
         {
+            DentalExceptionTelemetry.RecordError(nameof(WebRadiographBrowserService), "read_image", ex);
             throw new InvalidOperationException(loc.Format("Error_CouldNotReadImage", ex.Message), ex);
         }
     }

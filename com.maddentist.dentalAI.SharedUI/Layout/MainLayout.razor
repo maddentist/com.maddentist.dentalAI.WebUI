@@ -571,6 +571,7 @@
         }
         catch (Exception ex) when (ex is JSException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(MainLayout), "browser_compat_probe", ex);
             // Ignore probe errors if the JS runtime is unavailable.
         }
     }
@@ -680,6 +681,7 @@
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
+            DentalExceptionTelemetry.RecordWarning(nameof(MainLayout), "background_update_check", ex);
             // Silently ignore offline / transient errors during background startup checks.
         }
     }
@@ -787,8 +789,9 @@
             {
                 await JS.InvokeVoidAsync("appInterop.setBeforeUnloadWarning", _pendingRecords.Count > 0);
             }
-            catch (JSException)
+            catch (JSException ex)
             {
+                DentalExceptionTelemetry.RecordWarning(nameof(MainLayout), "beforeunload_warning", ex);
                 // Ignore during shutdown or prerender.
             }
         }
