@@ -81,6 +81,28 @@
     outline-offset: 2px;
 }
 
+.md-version-pill.has-update {
+    gap: 5px;
+    padding: 0 8px 0 6px;
+    border-color: color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.md-version-pill.has-update:hover {
+    border-color: var(--md-sys-color-primary);
+    filter: brightness(1.06);
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+.version-update-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-primary);
+    flex-shrink: 0;
+}
+
 .md-app-subtitle {
     font-size: 0.75rem;
     color: var(--md-sys-color-on-surface-variant);

@@ -25,13 +25,23 @@
             <div>
                 <div class="md-app-title-row">
                     <h1 class="md-app-title">DentalAI</h1>
+                    @{
+                        var hasUpdate = _discoveredUpdate is not null;
+                        var versionTooltip = hasUpdate
+                            ? L.Format("Version_BadgeTooltipUpdateAvailable", AppReleaseManifest.CurrentVersion.FullVersion, _discoveredUpdate!.Version.FullVersion)
+                            : L.Format("Version_BadgeTooltip", AppReleaseManifest.CurrentVersion.FullVersion);
+                    }
                     <button type="button"
-                            class="md-version-pill"
-                            title="@L.Format("Version_BadgeTooltip", AppReleaseManifest.CurrentVersion.FullVersion)"
-                            aria-label="@L.Format("Version_BadgeTooltip", AppReleaseManifest.CurrentVersion.FullVersion)"
+                            class="md-version-pill @(hasUpdate ? "has-update" : "")"
+                            title="@versionTooltip"
+                            aria-label="@versionTooltip"
                             @onmousedown:stopPropagation="true"
                             @onclick="OpenWhatsNewDialog">
-                        v@(AppReleaseManifest.CurrentVersion.FullVersion)
+                        @if (hasUpdate)
+                        {
+                            <span class="version-update-dot" aria-hidden="true"></span>
+                        }
+                        <span>v@(AppReleaseManifest.CurrentVersion.FullVersion)</span>
                     </button>
                 </div>
                 <p class="md-app-subtitle">@L["App_PanoramicFdiAndPathologySegmentation"]</p>
@@ -400,6 +410,12 @@
     /// <summary>Metadata for the remote GitHub Release offered in <c>AppUpdateDialog</c>.</summary>
     private AppUpdateInfo? _availableUpdate;
 
+    /// <summary>
+    /// Any newer GitHub Release discovered in the background (including UI <c>yy</c>, build <c>zzzz</c>,
+    /// or skipped AI <c>xx</c> updates) used to highlight the top-left version pill.
+    /// </summary>
+    private AppUpdateInfo? _discoveredUpdate;
+
     /// <summary>Controls visibility of the pending-reviews warning dialog triggered when closing the app.</summary>
     private bool _exitPromptOpen;
 
@@ -620,6 +636,14 @@
                 return;
             }
 
+            // Surface any newer release (including non-AI updates or skipped AI versions) on the version pill.
+            await InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                _discoveredUpdate = result.AvailableUpdate;
+                StateHasChanged();
+            });
+
             var shouldNotify = await UpdateService.ShouldAutoNotifyAsync(
                 AppReleaseManifest.CurrentVersion,
                 result.AvailableUpdate);
@@ -680,6 +704,7 @@
     private void OnManualUpdateFound(AppUpdateInfo update)
     {
         _whatsNewDialogOpen = false;
+        _discoveredUpdate = update;
         _availableUpdate = update;
         _updateDialogIsAutoPrompt = false;
         _updateDialogOpen = true;

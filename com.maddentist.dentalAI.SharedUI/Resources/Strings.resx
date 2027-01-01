@@ -772,6 +772,10 @@
     <value>DentalAI v{0} — click to view What's New &amp; changelog</value>
     <comment>{0} = full xx.yy.zzzz version number</comment>
   </data>
+  <data name="Version_BadgeTooltipUpdateAvailable" xml:space="preserve">
+    <value>DentalAI v{0} — update v{1} available. Click to view What's New &amp; changelog</value>
+    <comment>{0} = current xx.yy.zzzz version number, {1} = available newer xx.yy.zzzz version number</comment>
+  </data>
   <data name="Version_FormatBreakdown" xml:space="preserve">
     <value>AI Model v{0} · UI v{1} · Build #{2}</value>
     <comment>{0} = xx AI version, {1} = yy UI feature version, {2} = zzzz build number</comment>
