@@ -7,7 +7,9 @@
     Invoked automatically by `dentalAI.UI/Directory.Build.targets` before compiling `SharedUI`:
 
       - `xx` (AI model version): Read automatically from `WebUI/wwwroot/models/models_metadata.json`
-        (`version` property synced from Kaggle), falling back to `version.json` -> `defaultAiVersion`.
+        (`version` property synced from Kaggle), floored at `version.json` -> `defaultAiVersion`.
+        During real builds (`-IncrementBuild`), whenever a strictly higher `xx` is encountered,
+        `version.json` -> `defaultAiVersion` is automatically ratcheted up to match.
       - `yy` (UI feature version): Starts from `version.json` -> `uiVersion` and automatically adds
         the count of new UI feature milestones committed in Git after `uiFeatureBaselineCommit`
         (new `.razor` components/pages, `feat:` commits, or merged UI feature PRs).
@@ -208,18 +210,41 @@ if (Test-Path -LiteralPath $versionJsonPath) {
     if ($null -ne $vCfg.PSObject.Properties['uiFeatureBaselineCommit'] -and $null -ne $vCfg.uiFeatureBaselineCommit) { $uiBaselineCommit = [string]$vCfg.uiFeatureBaselineCommit }
 }
 
-# Compute `xx` (AI model version) automatically from Kaggle's synced models_metadata.json.
+# Compute `xx` (AI model version) automatically from Kaggle's synced models_metadata.json,
+# floored at version.json -> defaultAiVersion so stale metadata never regresses the version.
 $aiVersion = $defaultAiVersion
 $modelsMeta = $null
 if (Test-Path -LiteralPath $modelsMetaPath) {
     try {
         $modelsMeta = Read-Utf8Json -Path $modelsMetaPath
         if ($null -ne $modelsMeta.PSObject.Properties['version'] -and $null -ne $modelsMeta.version -and [int]$modelsMeta.version -gt 0) {
-            $aiVersion = [int]$modelsMeta.version
+            $metaAiVersion = [int]$modelsMeta.version
+            $aiVersion = [Math]::Max($defaultAiVersion, $metaAiVersion)
         }
     }
     catch {
         $modelsMeta = $null
+    }
+}
+
+# Ratchet version.json -> defaultAiVersion upward whenever a real build sees a newer AI model.
+if ($IncrementBuild -and $aiVersion -gt $defaultAiVersion -and (Test-Path -LiteralPath $versionJsonPath)) {
+    try {
+        $rawVersionJson = [System.IO.File]::ReadAllText($versionJsonPath, [System.Text.Encoding]::UTF8)
+        $updatedVersionJson = [regex]::Replace(
+            $rawVersionJson,
+            '("defaultAiVersion"\s*:\s*)\d+',
+            "`${1}$aiVersion",
+            1
+        )
+        if ($updatedVersionJson -ne $rawVersionJson) {
+            Write-FileIfChangedAtomic -Path $versionJsonPath -Content $updatedVersionJson
+            $defaultAiVersion = $aiVersion
+            Write-Host "[DentalAI Version] Ratcheted version.json defaultAiVersion to $aiVersion"
+        }
+    }
+    catch {
+        Write-Warning "[DentalAI Version] Could not update defaultAiVersion in version.json: $($_.Exception.Message)"
     }
 }
 
