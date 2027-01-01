@@ -66,6 +66,9 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISupportToastService, SupportToastService>();
         // Optional one-time privacy-preserving Buy Me a Coffee supporter verification service.
         builder.Services.AddSingleton<ISupporterVerificationService>(_ => new SupporterVerificationService());
+        // Opt-in annotation review submission service (only calls the network when explicit consent is confirmed).
+        builder.Services.AddSingleton<IAnnotationReviewSubmissionService>(_ => new AnnotationReviewSubmissionService());
+        builder.Services.AddSingleton<IReviewSubmissionPromptService, ReviewSubmissionPromptService>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

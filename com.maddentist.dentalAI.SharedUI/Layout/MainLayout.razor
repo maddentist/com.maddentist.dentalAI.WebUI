@@ -14,6 +14,7 @@
 @inject IAppUpdateService UpdateService
 @inject IOfflineAppToastService OfflineAppToast
 @inject ISupportToastService SupportToast
+@inject IReviewSubmissionPromptService ReviewPrompt
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -221,6 +222,13 @@
                                 <span class="material-symbols-rounded pending-item-open-icon" aria-hidden="true">folder_open</span>
                             </button>
                             <button type="button"
+                                    class="md-icon-btn"
+                                    title="@L["ReviewSubmit_OpenButtonTooltip"]"
+                                    aria-label="@L["ReviewSubmit_OpenButtonTooltip"]"
+                                    @onclick="() => OpenReviewConsentForPendingAsync(item.ImageHash)">
+                                <span class="material-symbols-rounded">upload_file</span>
+                            </button>
+                            <button type="button"
                                     class="md-icon-btn pending-item-delete"
                                     title="@L["Pending_DiscardRadiograph"]"
                                     aria-label="@L["Pending_DiscardRadiograph"]"
@@ -266,6 +274,11 @@
                      UpdateInfo="_availableUpdate"
                      IsAutoPrompt="_updateDialogIsAutoPrompt"
                      OnClose="CloseUpdateDialog" />
+
+    <ReviewSubmissionConsentDialog IsOpen="_reviewDialogOpen"
+                                   Request="_reviewRequest"
+                                   OnSubmitted="OnReviewSubmittedAsync"
+                                   OnClose="CloseReviewDialog" />
 
     <div class="app-toast-stack">
         <BuyMeACoffeeToast />
@@ -328,6 +341,12 @@
     /// <summary>Metadata for the remote GitHub Release offered in <c>AppUpdateDialog</c>.</summary>
     private AppUpdateInfo? _availableUpdate;
 
+    /// <summary>Controls visibility of the opt-in annotation review consent dialog.</summary>
+    private bool _reviewDialogOpen;
+
+    /// <summary>Active study payload passed to <see cref="ReviewSubmissionConsentDialog"/>.</summary>
+    private ReviewSubmissionRequest? _reviewRequest;
+
     /// <summary>Queues an automatic AI-model update prompt until startup Disclaimer / What's New dialogs close.</summary>
     private AppUpdateInfo? _pendingAutoUpdate;
 
@@ -360,6 +379,7 @@
         FullscreenService.FullscreenChanged += OnFullscreenChanged;
         L.LanguageChanged += OnLanguageChanged;
         AnnotationStore.StoreChanged += OnAnnotationStoreChanged;
+        ReviewPrompt.OpenRequested += OnReviewPromptOpenRequested;
     }
 
     /// <summary>
@@ -665,6 +685,79 @@
     /// <summary>Refreshes the pending-changes badge whenever any component saves or deletes edits.</summary>
     private void OnAnnotationStoreChanged() => _ = InvokeAsync(RefreshPendingRecordsAsync);
 
+    /// <summary>Opens the review consent modal for a pending study stored in <see cref="AnnotationStore"/>.</summary>
+    private async Task OpenReviewConsentForPendingAsync(string imageHash)
+    {
+        var record = await AnnotationStore.GetAsync(imageHash);
+        if (record is null || _disposed)
+        {
+            return;
+        }
+
+        // Load cached radiograph bytes and re-encode via offscreen canvas to strip all embedded metadata
+        // (so studies without burned-in PHI marks can still be submitted directly from Pending Modifications).
+        byte[]? cleanPngBytes = null;
+        try
+        {
+            var cached = await AnnotationStore.LoadRadiographAsync(imageHash);
+            if (cached is { Bytes.Length: > 0 })
+            {
+                var base64Input = Convert.ToBase64String(cached.Bytes);
+                var base64Png = await JS.InvokeAsync<string?>(
+                    "phiDeidInterop.stripBytesToCleanPng",
+                    base64Input,
+                    cached.ContentType ?? "image/png");
+                if (!string.IsNullOrWhiteSpace(base64Png))
+                {
+                    cleanPngBytes = Convert.FromBase64String(base64Png);
+                }
+            }
+        }
+        catch (JSException)
+        {
+            // Proceed without PNG; server will still accept annotations if the radiograph is already known.
+        }
+
+        if (_disposed)
+        {
+            return;
+        }
+
+        _pendingDialogOpen = false;
+        _reviewRequest = new ReviewSubmissionRequest(record.ImageHash, record, cleanPngBytes);
+        _reviewDialogOpen = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Handles requests from pages (e.g. post-inference workspace) to open the review consent dialog.</summary>
+    private void OnReviewPromptOpenRequested(ReviewSubmissionRequest request)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _reviewRequest = request;
+        _reviewDialogOpen = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Removes a successfully submitted study from the local Pending Modifications store.</summary>
+    private async Task OnReviewSubmittedAsync(string imageHash)
+    {
+        if (!string.IsNullOrWhiteSpace(imageHash))
+        {
+            await AnnotationStore.DeleteAsync(imageHash);
+        }
+    }
+
+    /// <summary>Closes the opt-in review submission consent dialog.</summary>
+    private void CloseReviewDialog()
+    {
+        _reviewDialogOpen = false;
+        _reviewRequest = null;
+    }
+
     /// <summary>Initiates a native WinUI window drag when left-dragging the custom top app bar in windowed mode.</summary>
     private void OnTopBarMouseDown(MouseEventArgs e)
     {
@@ -694,5 +787,6 @@
         FullscreenService.FullscreenChanged -= OnFullscreenChanged;
         L.LanguageChanged -= OnLanguageChanged;
         AnnotationStore.StoreChanged -= OnAnnotationStoreChanged;
+        ReviewPrompt.OpenRequested -= OnReviewPromptOpenRequested;
     }
 }

@@ -1395,6 +1395,73 @@
   <data name="PhiDeid_ResultPreviewNoChanges" xml:space="preserve">
     <value>Aucune zone sélectionnée — seules les métadonnées du fichier seront supprimées.</value>
   </data>
+  <data name="ReviewSubmit_Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ReviewSubmit_CheckingHash" xml:space="preserve">
+    <value>Vérification de la présence de cette radiographie...</value>
+  </data>
+  <data name="ReviewSubmit_ConsentCheckbox" xml:space="preserve">
+    <value>Je confirme disposer de l'autorisation de partager cette radiographie anonymisée et ses annotations afin d'améliorer DentalAI.</value>
+  </data>
+  <data name="ReviewSubmit_DialogSubtitle" xml:space="preserve">
+    <value>Contribuez à améliorer DentalAI via un partage volontaire de clichés anonymisés et d'annotations</value>
+  </data>
+  <data name="ReviewSubmit_DialogTitle" xml:space="preserve">
+    <value>Envoyer pour révision</value>
+  </data>
+  <data name="ReviewSubmit_ErrorGeneric" xml:space="preserve">
+    <value>Échec de l'envoi : {0}</value>
+    <comment>{0} = message d'erreur de diagnostic</comment>
+  </data>
+  <data name="ReviewSubmit_ImageAnonymizedReady" xml:space="preserve">
+    <value>PNG anonymisé prêt (si nécessaire)</value>
+  </data>
+  <data name="ReviewSubmit_ImageAnnotationsOnly" xml:space="preserve">
+    <value>Annotations seules (PNG requis si nouveau)</value>
+  </data>
+  <data name="ReviewSubmit_ImagePhiPending" xml:space="preserve">
+    <value>Vérification PHI en attente</value>
+  </data>
+  <data name="ReviewSubmit_ImageStatusLabel" xml:space="preserve">
+    <value>Image jointe</value>
+  </data>
+  <data name="ReviewSubmit_ModifiedTeethLabel" xml:space="preserve">
+    <value>Dents modifiées</value>
+  </data>
+  <data name="ReviewSubmit_NeedsAnonymizedImage" xml:space="preserve">
+    <value>Cette radiographie n'est pas encore enregistrée. Ouvrez l'étude, anonymisez-la puis réessayez l'envoi.</value>
+  </data>
+  <data name="ReviewSubmit_OpenButtonTooltip" xml:space="preserve">
+    <value>Envoyer les annotations de cette étude pour révision (consentement explicite requis)</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyDedup" xml:space="preserve">
+    <value>Si le cliché est déjà connu, seules les annotations sont transmises. Sinon, seul le PNG anonymisé sans métadonnées est envoyé.</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyHash" xml:space="preserve">
+    <value>Une empreinte SHA-256 calculée avant anonymisation est vérifiée via un HMAC salé côté serveur : l'empreinte brute n'est jamais stockée.</value>
+  </data>
+  <data name="ReviewSubmit_PrivacyNoPhi" xml:space="preserve">
+    <value>Aucun nom de patient, date de naissance ou métadonnée d'origine n'est jamais transmis.</value>
+  </data>
+  <data name="ReviewSubmit_SendButton" xml:space="preserve">
+    <value>Envoyer pour révision</value>
+  </data>
+  <data name="ReviewSubmit_Sending" xml:space="preserve">
+    <value>Envoi en cours...</value>
+  </data>
+  <data name="ReviewSubmit_StudyLabel" xml:space="preserve">
+    <value>Étude</value>
+  </data>
+  <data name="ReviewSubmit_SuccessKnownImage" xml:space="preserve">
+    <value>Envoyé pour révision. Cette radiographie était déjà enregistrée : seules les annotations ont été transmises.</value>
+  </data>
+  <data name="ReviewSubmit_SuccessNewImage" xml:space="preserve">
+    <value>Envoyé pour révision. La radiographie anonymisée et les annotations ont été enregistrées pour révision.</value>
+  </data>
+  <data name="ReviewSubmit_UnresolvedPhiWarning" xml:space="preserve">
+    <value>Des données identifiantes (PHI) potentielles restent non résolues sur ce cliché. Veuillez les masquer ou recadrer avant d'envoyer une nouvelle image.</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

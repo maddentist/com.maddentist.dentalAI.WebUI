@@ -809,6 +809,51 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             }
         }
 
+        /// <summary>
+        /// Opens the opt-in review submission consent dialog for the active post-inference study.
+        /// Captures a metadata-stripped anonymized PNG from the canvas only when no unresolved PHI warnings remain.
+        /// </summary>
+        private async Task OpenReviewConsentFromWorkspaceAsync()
+        {
+            CloseShareMenu();
+            if (_results.Count == 0 || string.IsNullOrWhiteSpace(_currentImageHash))
+            {
+                return;
+            }
+
+            byte[]? anonymizedPng = null;
+            if (!HasUnresolvedPhi)
+            {
+                try
+                {
+                    var base64 = await JS.InvokeAsync<string?>("phiDeidInterop.exportCleanPng", _canvas, "anonymized.png", false);
+                    if (!string.IsNullOrWhiteSpace(base64))
+                    {
+                        anonymizedPng = Convert.FromBase64String(base64);
+                    }
+                }
+                catch (JSException)
+                {
+                    // Proceed without PNG; server will accept annotations if the radiograph is already known.
+                }
+            }
+
+            var record = new RadiographRecord(
+                ImageHash: _currentImageHash,
+                FileName: _currentFileName,
+                ImageWidth: _imageWidth,
+                ImageHeight: _imageHeight,
+                UpdatedAt: DateTimeOffset.UtcNow,
+                OriginalResults: _originalResults,
+                Results: _results);
+
+            ReviewPrompt.RequestOpen(new ReviewSubmissionRequest(
+                OriginalHash: _currentImageHash,
+                Record: record,
+                AnonymizedPngBytes: anonymizedPng,
+                HasUnresolvedPhi: HasUnresolvedPhi));
+        }
+
         /// <summary>Toggles fullscreen Editor Mode on or off, aborting any active contour draft on exit.</summary>
         private async Task ToggleEditModeAsync()
         {
