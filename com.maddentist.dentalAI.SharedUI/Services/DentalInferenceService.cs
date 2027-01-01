@@ -51,8 +51,8 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
     /// <summary>True when the Tier 2 native-resolution tooth-crop classifier (<c>disease_crop_cls.onnx</c>) is loaded and active.</summary>
     private bool _usesToothCropClassifier;
 
-    /// <summary>Fixed square input size expected by <c>teeth_fdi_seg.onnx</c> (must match Kaggle export <c>imgsz=640</c>).</summary>
-    private const int FdiInputSize = 640;
+    /// <summary>Default square input size expected by <c>teeth_fdi_seg.onnx</c> when <c>fdi_eval_report.json</c> omits <c>imgsz</c> (promoted from 640 to 1024 per Issue #6 ablation).</summary>
+    private const int FdiInputSize = 1024;
 
     /// <summary>Fixed square input size expected by <c>disease_seg.onnx</c> (must match Kaggle export <c>imgsz=1024</c>).</summary>
     private const int DiseaseInputSize = 1024;
@@ -174,15 +174,18 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
         float[]? cropThresholds = null;
         try
         {
+            // Resolve model metadata once so FDI input resolution follows fdi_eval_report.json
+            // (stays compatible with 640px v15 exports while defaulting to 1024px per Issue #6).
+            var modelInfo = await GetModelInfoAsync();
+            var fdiInputSize = modelInfo.FdiReport is { ImgSz: >= 320 } fr ? fr.ImgSz : FdiInputSize;
+
             // Step 1: Run the 32-class FDI model (class-agnostic NMS ensures one physical tooth = one detection).
             await ReportAsync(onProgress, loc["Progress_DetectingFdiTeeth"]);
             teeth = await js.InvokeAsync<List<Detection>>(
                 "yoloInterop.detectAndSegmentFromCanvas",
-                FdiModelKey, canvas, FdiInputSize, FdiClasses.Length,
+                FdiModelKey, canvas, fdiInputSize, FdiClasses.Length,
                 ConfThreshold, NmsIouThreshold, MaskThreshold
             );
-
-            var modelInfo = await GetModelInfoAsync();
 
             if (_usesToothCropClassifier)
             {

@@ -508,7 +508,7 @@ window.yoloInterop = {
      *
      * @param {string} modelKey Cached model key (`"fdi"` or `"disease"`).
      * @param {HTMLCanvasElement} canvasElement Source canvas containing the panoramic radiograph.
-     * @param {number} inputSize Fixed square ONNX input dimension (`640` for FDI, `1024` for disease).
+     * @param {number} inputSize Fixed square ONNX input dimension (`1024` default for FDI & disease; read from eval report when present).
      * @param {number} numClasses Number of classes in the model output head (`32` for FDI, `4` for disease).
      * @param {number} confThreshold Fallback minimum class probability threshold.
      * @param {number} iouThreshold IoU threshold for Non-Maximum Suppression.
