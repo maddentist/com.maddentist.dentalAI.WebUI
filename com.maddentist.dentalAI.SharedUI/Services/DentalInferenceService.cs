@@ -219,10 +219,11 @@ public sealed class DentalInferenceService(IJSRuntime js, ILocalizationService l
                     DiseaseClasses,
                     ConfThreshold);
 
+                var diseaseInputSize = modelInfo.DiseaseReport is { ImgSz: >= 320 } dr ? dr.ImgSz : DiseaseInputSize;
                 await ReportAsync(onProgress, loc["Progress_DetectingPathologies"]);
                 diseases = await js.InvokeAsync<List<Detection>>(
                     "yoloInterop.detectAndSegmentFromCanvas",
-                    DiseaseModelKey, canvas, DiseaseInputSize, DiseaseClasses.Length,
+                    DiseaseModelKey, canvas, diseaseInputSize, DiseaseClasses.Length,
                     ConfThreshold, NmsIouThreshold, MaskThreshold, diseaseConfThresholds
                 );
             }

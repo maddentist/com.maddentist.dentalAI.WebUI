@@ -14,6 +14,34 @@
 /** Local vendored base directory for ONNX Runtime Web (kept up to date at build time by sync-offline-assets.ps1). */
 const ORT_LOCAL_BASE_PATH = '_content/com.maddentist.dentalAI.SharedUI/lib/onnxruntime-web/';
 
+/**
+ * Reads the static square spatial input size (`H === W`) from an ONNX Runtime Web session's
+ * input metadata (`[1, 3, H, W]`), falling back to `fallbackInputSize` for dynamic shapes
+ * or runtimes that omit tensor dimensions.
+ *
+ * @param {object} session Loaded ONNX Runtime Web InferenceSession.
+ * @param {number} fallbackInputSize Default square dimension passed by the caller.
+ * @returns {number} Effective square input dimension to feed into the ONNX model.
+ */
+function resolveStaticSquareInputSize(session, fallbackInputSize) {
+    try {
+        const inputName = session?.inputNames?.[0];
+        const meta = inputName ? session?.inputMetadata?.[inputName] : null;
+        // ORT Web exposes tensor dimensions as `shape` (newer versions) or `dimensions` (older versions).
+        const dims = meta?.shape ?? meta?.dimensions;
+        if (Array.isArray(dims) && dims.length === 4) {
+            const h = Number(dims[2]);
+            const w = Number(dims[3]);
+            if (Number.isInteger(h) && h >= 64 && h === w) {
+                return h;
+            }
+        }
+    } catch {
+        // Ignore metadata inspection errors and fall back to caller-supplied dimension.
+    }
+    return fallbackInputSize;
+}
+
 /** Local vendored script URL for 100% offline ONNX Runtime Web execution (WebGPU + WASM). */
 const ORT_LOCAL_SCRIPT_URL = `${ORT_LOCAL_BASE_PATH}ort.webgpu.min.js`;
 
@@ -530,6 +558,14 @@ window.yoloInterop = {
         const session = sessions[modelKey];
         if (!session) {
             throw new Error(`Model '${modelKey}' is not loaded. Call loadModel('${modelKey}', url) first.`);
+        }
+
+        // Adapt automatically to the static [1, 3, H, W] shape embedded in the ONNX model
+        // so any square export (640, 800, 1024, 1280, ...) runs without code changes.
+        const detectedSize = resolveStaticSquareInputSize(session, inputSize);
+        if (detectedSize !== inputSize) {
+            console.debug(`[yoloInterop] '${modelKey}' ONNX input shape is ${detectedSize}px (overriding caller fallback ${inputSize}px).`);
+            inputSize = detectedSize;
         }
 
         const origW = canvasElement.width;
