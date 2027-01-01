@@ -16,6 +16,7 @@
 @inject ISupportToastService SupportToast
 @inject IReviewSubmissionPromptService ReviewPrompt
 @inject IPendingExitGuardService ExitGuard
+@inject IRemoteTelemetryClient RemoteTelemetry
 
 <div class="md-shell @(_isDarkTheme ? "md-dark" : "md-light") @(_isFullscreen ? "md-fullscreen" : "")">
     <header class="md-top-app-bar @(FullscreenService.HasWindowControls && !_isFullscreen ? "is-draggable" : "")"
@@ -479,6 +480,14 @@
             if (await SupporterPreferences.IsUnlockedAsync(AppSettings))
             {
                 SupportToast.SetSuppressed(true);
+            }
+
+            // Restore explicit opt-in anonymous telemetry preference (defaults to false / 100% offline).
+            var telemetryEnabled = await TelemetryPreferences.IsEnabledAsync(AppSettings);
+            RemoteTelemetry.SetEnabled(telemetryEnabled);
+            if (telemetryEnabled)
+            {
+                RemoteTelemetry.RecordUsageEvent("app_started");
             }
 
             // Probe browser runtime capabilities on WebAssembly (WinUI bundles Edge WebView2 so no browser check is needed).

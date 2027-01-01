@@ -1485,6 +1485,15 @@
   <data name="Pending_UneditedBadge" xml:space="preserve">
     <value>IA brute (non modifiée)</value>
   </data>
+  <data name="Telemetry_SectionTitle" xml:space="preserve">
+    <value>Diagnostics et utilisation anonymes</value>
+  </data>
+  <data name="Telemetry_ToggleLabel" xml:space="preserve">
+    <value>Partager les rapports d'erreurs et statistiques d'utilisation anonymes</value>
+  </data>
+  <data name="Telemetry_PrivacyNote" xml:space="preserve">
+    <value>Désactivé par défaut. Envoie uniquement la version, le système/hôte, les avertissements/erreurs et des jalons d'utilisation anonymes (jamais de radiographies, noms de fichiers ou données patient).</value>
+  </data>
   <data name="NotFound_BackToDentalAi" xml:space="preserve">
     <value>Retour à DentalAI</value>
   </data>

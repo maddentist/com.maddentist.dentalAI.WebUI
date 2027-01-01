@@ -78,7 +78,7 @@ public static class MauiProgram
 
         // Centralized offline-first diagnostic ring buffer & pluggable telemetry hook (zero network calls by default).
         // In Debug builds, AddDebug() above forwards all ILogger messages straight to Visual Studio's Output window.
-        builder.Services.AddDentalTelemetry(builder.Logging);
+        builder.Services.AddDentalTelemetry(builder.Logging, host: "winui");
 
         return builder.Build();
     }

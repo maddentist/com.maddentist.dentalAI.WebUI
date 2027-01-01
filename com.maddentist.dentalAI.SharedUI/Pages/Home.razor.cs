@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using com.maddentist.dentalAI.SharedUI.Components;
 using com.maddentist.dentalAI.SharedUI.Generated;
@@ -24,6 +25,10 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
         /// <summary>Structured logger feeding Visual Studio Output Window (Debug) and the centralized telemetry sink.</summary>
         [Inject]
         private ILogger<Home> Logger { get; set; } = default!;
+
+        /// <summary>Opt-in anonymous telemetry client (zero outbound traffic unless explicitly enabled).</summary>
+        [Inject]
+        private IRemoteTelemetryClient RemoteTelemetry { get; set; } = default!;
 
         /// <summary>Upper-right quadrant (Q1) displayed patient-facing from posterior (18) to midline (11).</summary>
         private static readonly string[] Q1FdiOrder = ["18", "17", "16", "15", "14", "13", "12", "11"];
@@ -793,10 +798,20 @@ namespace com.maddentist.dentalAI.SharedUI.Pages
             _errorMessage = null;
             try
             {
+                var sw = Stopwatch.StartNew();
                 var fresh = await InferenceService.AnalyzeRadiographAsync(_canvas, UpdateProgressAsync);
+                sw.Stop();
                 _originalResults = fresh;
                 _originalResultsByFdi = fresh.ToDictionary(t => t.Fdi);
                 ApplyResults(fresh);
+
+                RemoteTelemetry.RecordUsageEvent(
+                    "inference_completed",
+                    durationMs: sw.ElapsedMilliseconds,
+                    properties: new Dictionary<string, string>
+                    {
+                        ["teeth_present"] = fresh.Count(t => t.IsPresent).ToString(CultureInfo.InvariantCulture)
+                    });
 
                 if (!string.IsNullOrWhiteSpace(_currentImageHash))
                 {

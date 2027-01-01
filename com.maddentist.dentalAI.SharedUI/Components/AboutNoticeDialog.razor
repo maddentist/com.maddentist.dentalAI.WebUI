@@ -3,6 +3,8 @@
 @inject ILocalizationService L
 @inject ILicenseTextService LicenseTextService
 @inject IGitHubContributorsService ContributorsService
+@inject IAppSettingsService AppSettings
+@inject IRemoteTelemetryClient RemoteTelemetry
 
 @if (IsOpen)
 {
@@ -348,6 +350,22 @@
                                 </li>
                             }
                         </ul>
+                    </section>
+                    <!-- Section 4: Opt-in Anonymous Diagnostics & Usage Telemetry -->
+                    <section class="notice-section">
+                        <div class="notice-section-title-wrap">
+                            <span class="material-symbols-rounded notice-section-icon" aria-hidden="true">privacy_tip</span>
+                            <h3 class="notice-section-title">@L["Telemetry_SectionTitle"]</h3>
+                        </div>
+
+                        <label class="dont-show-toggle">
+                            <input type="checkbox"
+                                   checked="@_telemetryEnabled"
+                                   @onchange="OnTelemetryToggleChangedAsync" />
+                            <span>@L["Telemetry_ToggleLabel"]</span>
+                        </label>
+
+                        <p class="contributors-privacy-note">@L["Telemetry_PrivacyNote"]</p>
                     </section>
                 </div>
 

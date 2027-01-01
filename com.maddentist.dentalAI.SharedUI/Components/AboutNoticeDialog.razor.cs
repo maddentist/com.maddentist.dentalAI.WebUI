@@ -46,6 +46,9 @@ public partial class AboutNoticeDialog : IDisposable
     /// <summary>Guards async continuations against mutating component state after disposal.</summary>
     private bool _disposed;
 
+    /// <summary>Reflects the user's explicit opt-in anonymous telemetry preference (default off).</summary>
+    private bool _telemetryEnabled;
+
     /// <summary>Controls whether the modal dialog is visible.</summary>
     [Parameter]
     public bool IsOpen { get; set; }
@@ -302,6 +305,34 @@ public partial class AboutNoticeDialog : IDisposable
     {
         var isChecked = e.Value is bool b && b;
         return DontShowAgainChanged.InvokeAsync(isChecked);
+    }
+
+    /// <summary>
+    /// Synchronizes the opt-in telemetry checkbox from persisted preferences whenever the dialog opens.
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsOpen && !_disposed)
+        {
+            _telemetryEnabled = await TelemetryPreferences.IsEnabledAsync(AppSettings);
+        }
+    }
+
+    /// <summary>
+    /// Saves and immediately applies changes to the opt-in anonymous telemetry preference.
+    /// </summary>
+    /// <param name="e">Checkbox change event carrying the boolean opted-in state.</param>
+    private async Task OnTelemetryToggleChangedAsync(ChangeEventArgs e)
+    {
+        var enabled = e.Value is bool b && b;
+        _telemetryEnabled = enabled;
+        await TelemetryPreferences.SaveEnabledAsync(AppSettings, enabled);
+        RemoteTelemetry.SetEnabled(enabled);
+        if (enabled)
+        {
+            RemoteTelemetry.RecordUsageEvent("telemetry_enabled");
+            _ = RemoteTelemetry.FlushAsync();
+        }
     }
 
     /// <summary>
