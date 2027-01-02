@@ -53,13 +53,19 @@ public partial class AppUpdateDialog
     /// <summary>Tracks prior open state to reset error/progress state cleanly on reopen.</summary>
     private bool _wasOpen;
 
+    /// <summary>Tracks the last release notes text parsed into AST blocks.</summary>
+    private string? _lastParsedReleaseNotes;
+
+    /// <summary>Cached Markdown AST blocks for the current release notes.</summary>
+    private IReadOnlyList<MarkdownBlock> _parsedReleaseNotes = [];
+
     /// <summary>Cancellation source for an in-flight installer download.</summary>
     private CancellationTokenSource? _downloadCts;
 
     /// <summary>Guards async progress callbacks after component disposal.</summary>
     private bool _disposed;
 
-    /// <summary>Resets transient status fields whenever the dialog transitions to open.</summary>
+    /// <summary>Resets transient status fields whenever the dialog transitions to open and caches parsed release notes.</summary>
     protected override void OnParametersSet()
     {
         if (IsOpen && !_wasOpen)
@@ -68,6 +74,13 @@ public partial class AppUpdateDialog
             _downloadPercent = null;
             _bytesReceived = 0;
             _totalBytes = null;
+        }
+
+        var notes = UpdateInfo?.ReleaseNotes;
+        if (!string.Equals(notes, _lastParsedReleaseNotes, StringComparison.Ordinal))
+        {
+            _lastParsedReleaseNotes = notes;
+            _parsedReleaseNotes = ReleaseNotesMarkdownParser.Parse(notes);
         }
 
         _wasOpen = IsOpen;
