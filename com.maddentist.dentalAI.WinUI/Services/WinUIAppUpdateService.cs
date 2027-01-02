@@ -87,10 +87,19 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
             }
 
             // Step 3: Evaluate version ordering, AI-model upgrade flag, and architecture-matched Inno Setup .exe.
+            var effectiveVersion = currentVersion;
+#if DEBUG
+            // Allow developers to preview the real GitHub Release dialog and download progress in Debug builds
+            // via debug.local.json ("forceUpdateCheck": true) or DENTALAI_DEBUG_FORCE_UPDATE=1.
+            if (IsDebugForceUpdateEnabled())
+            {
+                effectiveVersion = new AppVersionInfo(0, 0, 0, string.Empty, string.Empty);
+            }
+#endif
             return AppUpdateEvaluator.EvaluateGitHubRelease(
                 releaseJson,
                 manifestJson,
-                currentVersion,
+                effectiveVersion,
                 TargetRuntimeId);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -224,6 +233,45 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
             return new ShareExportResult(false, Cancelled: false, Detail: ex.Message);
         }
     }
+
+#if DEBUG
+    /// <summary>
+    /// Checks whether the Debug-only force-update toggle is enabled via <c>DENTALAI_DEBUG_FORCE_UPDATE=1</c>
+    /// or a local gitignored <c>debug.local.json</c> file containing <c>"forceUpdateCheck": true</c>.
+    /// </summary>
+    private static bool IsDebugForceUpdateEnabled()
+    {
+        if (string.Equals(Environment.GetEnvironmentVariable("DENTALAI_DEBUG_FORCE_UPDATE"), "1", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        // Walk up from AppContext.BaseDirectory so editing com.maddentist.dentalAI.WinUI/debug.local.json takes
+        // effect immediately without rebuilding or copying the file to bin/Debug.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var depth = 0; depth < 8 && dir is not null; depth++, dir = dir.Parent)
+        {
+            var configPath = Path.Combine(dir.FullName, "debug.local.json");
+            if (!File.Exists(configPath))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(configPath));
+                return doc.RootElement.TryGetProperty("forceUpdateCheck", out var flag)
+                    && flag.ValueKind == System.Text.Json.JsonValueKind.True;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+#endif
 
     /// <summary>Best-effort temporary file cleanup helper.</summary>
     private static void TryDeleteFile(string path)

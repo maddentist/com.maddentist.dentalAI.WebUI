@@ -78,47 +78,97 @@
 
                 <p class="update-per-user-note">@L["Update_PerUserInstallNote"]</p>
 
-                <!-- Release notes from GitHub Release -->
-                @if (!string.IsNullOrWhiteSpace(UpdateInfo.ReleaseNotes))
+                <!-- Formatted release notes from GitHub Release (XSS-safe Markdown AST) -->
+                @if (_parsedReleaseNotes.Count > 0)
                 {
                     <section class="update-notes-card">
                         <h3 class="update-notes-heading">@L["Update_ReleaseNotesHeading"]</h3>
-                        <pre class="update-notes-body">@UpdateInfo.ReleaseNotes</pre>
-                    </section>
-                }
-
-                <!-- Live download & install progress -->
-                @if (_isDownloading)
-                {
-                    <div class="update-progress-card" role="status" aria-live="polite">
-                        <div class="update-progress-header">
-                            <span>@L["Update_DownloadingAndLaunching"]</span>
-                            @if (_downloadPercent is double pct)
+                        <div class="update-notes-body">
+                            @foreach (var block in _parsedReleaseNotes)
                             {
-                                <strong>@pct.ToString("0", CultureInfo.CurrentCulture)%</strong>
+                                switch (block)
+                                {
+                                    case MarkdownHeadingBlock heading:
+                                        if (heading.Level <= 2)
+                                        {
+                                            <h4 class="update-md-h2">@RenderInlines(heading.Inlines)</h4>
+                                        }
+                                        else
+                                        {
+                                            <h5 class="update-md-h3">@RenderInlines(heading.Inlines)</h5>
+                                        }
+                                        break;
+                                    case MarkdownParagraphBlock paragraph:
+                                        <p class="update-md-p">@RenderInlines(paragraph.Inlines)</p>
+                                        break;
+                                    case MarkdownListBlock list when list.IsOrdered:
+                                        <ol class="update-md-list">
+                                            @foreach (var item in list.Items)
+                                            {
+                                                <li>@RenderInlines(item)</li>
+                                            }
+                                        </ol>
+                                        break;
+                                    case MarkdownListBlock list:
+                                        <ul class="update-md-list">
+                                            @foreach (var item in list.Items)
+                                            {
+                                                <li>@RenderInlines(item)</li>
+                                            }
+                                        </ul>
+                                        break;
+                                    case MarkdownBlockquoteBlock quote:
+                                        <blockquote class="update-md-quote">@RenderInlines(quote.Inlines)</blockquote>
+                                        break;
+                                    case MarkdownCodeBlock codeBlock:
+                                        <pre class="update-md-code-block"><code>@codeBlock.Code</code></pre>
+                                        break;
+                                    case MarkdownHorizontalRuleBlock:
+                                        <hr class="update-md-hr" />
+                                        break;
+                                }
                             }
                         </div>
-                        <div class="update-progress-track">
-                            <div class="update-progress-fill"
-                                 style="width: @((_downloadPercent ?? 100.0).ToString("0.#", CultureInfo.InvariantCulture))%"></div>
-                        </div>
-                        @if (_bytesReceived > 0)
-                        {
-                            <span class="update-progress-bytes">
-                                @FormatMegabytes(_bytesReceived)@(_totalBytes is > 0 ? $" / {FormatMegabytes(_totalBytes.Value)}" : "")
-                            </span>
-                        }
-                    </div>
-                }
-
-                @if (!string.IsNullOrWhiteSpace(_errorMessage))
-                {
-                    <div class="update-error-banner" role="alert">
-                        <span class="material-symbols-rounded" aria-hidden="true">error</span>
-                        <span>@_errorMessage</span>
-                    </div>
+                    </section>
                 }
             </div>
+
+            <!-- Pinned live download progress & error banner so they never scroll or overflow past the footer -->
+            @if (_isDownloading || !string.IsNullOrWhiteSpace(_errorMessage))
+            {
+                <div class="update-status-area">
+                    @if (_isDownloading)
+                    {
+                        <div class="update-progress-card" role="status" aria-live="polite">
+                            <div class="update-progress-header">
+                                <span>@L["Update_DownloadingAndLaunching"]</span>
+                                @if (_downloadPercent is double pct)
+                                {
+                                    <strong>@pct.ToString("0", CultureInfo.CurrentCulture)%</strong>
+                                }
+                            </div>
+                            <div class="update-progress-track">
+                                <div class="update-progress-fill"
+                                     style="width: @((_downloadPercent ?? 100.0).ToString("0.#", CultureInfo.InvariantCulture))%"></div>
+                            </div>
+                            @if (_bytesReceived > 0)
+                            {
+                                <span class="update-progress-bytes">
+                                    @FormatMegabytes(_bytesReceived)@(_totalBytes is > 0 ? $" / {FormatMegabytes(_totalBytes.Value)}" : "")
+                                </span>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(_errorMessage))
+                    {
+                        <div class="update-error-banner" role="alert">
+                            <span class="material-symbols-rounded" aria-hidden="true">error</span>
+                            <span>@_errorMessage</span>
+                        </div>
+                    }
+                </div>
+            }
 
             <footer class="update-footer">
                 <div class="update-footer-left">
@@ -159,4 +209,48 @@
             </footer>
         </div>
     </div>
+}
+
+@code {
+    /// <summary>
+    /// Recursively renders parsed inline Markdown AST nodes as standard Razor markup.
+    /// </summary>
+    private static RenderFragment RenderInlines(IReadOnlyList<MarkdownInline> inlines) => builder =>
+    {
+        var seq = 0;
+        foreach (var inline in inlines)
+        {
+            switch (inline)
+            {
+                case MarkdownTextInline text:
+                    builder.AddContent(seq++, text.Text);
+                    break;
+                case MarkdownBoldInline bold:
+                    builder.OpenElement(seq++, "strong");
+                    builder.AddContent(seq++, RenderInlines(bold.Children));
+                    builder.CloseElement();
+                    break;
+                case MarkdownItalicInline italic:
+                    builder.OpenElement(seq++, "em");
+                    builder.AddContent(seq++, RenderInlines(italic.Children));
+                    builder.CloseElement();
+                    break;
+                case MarkdownCodeInline code:
+                    builder.OpenElement(seq++, "code");
+                    builder.AddAttribute(seq++, "class", "update-md-code");
+                    builder.AddContent(seq++, code.Code);
+                    builder.CloseElement();
+                    break;
+                case MarkdownLinkInline link:
+                    builder.OpenElement(seq++, "a");
+                    builder.AddAttribute(seq++, "class", "update-md-link");
+                    builder.AddAttribute(seq++, "href", link.Url);
+                    builder.AddAttribute(seq++, "target", "_blank");
+                    builder.AddAttribute(seq++, "rel", "noopener noreferrer");
+                    builder.AddContent(seq++, link.Label);
+                    builder.CloseElement();
+                    break;
+            }
+        }
+    };
 }

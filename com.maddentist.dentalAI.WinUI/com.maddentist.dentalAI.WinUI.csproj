@@ -64,6 +64,10 @@
           Link="NOTICE"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
+    <!-- Keep local Debug toggle files visible in Solution Explorer without bundling them in Release publishes -->
+    <Content Remove="debug.local.json;debug.local.example.json" />
+    <None Include="debug.local.example.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <None Include="debug.local.json" Condition="Exists('debug.local.json')" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup>
