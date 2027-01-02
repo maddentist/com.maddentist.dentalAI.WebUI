@@ -263,7 +263,7 @@ public sealed class WinUIAppUpdateService : IAppUpdateService, IDisposable
                 return doc.RootElement.TryGetProperty("forceUpdateCheck", out var flag)
                     && flag.ValueKind == System.Text.Json.JsonValueKind.True;
             }
-            catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
                 return false;
             }

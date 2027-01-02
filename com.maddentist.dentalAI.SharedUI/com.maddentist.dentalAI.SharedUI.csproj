@@ -7,6 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="obj\**" />
+    <Content Remove="obj\**" />
+    <EmbeddedResource Remove="obj\**" />
+    <None Remove="obj\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
@@ -19,8 +26,5 @@
   </ItemGroup>
 
   <!-- Include build-time generated version & changelog manifest when already present (also added dynamically by Directory.Build.targets) -->
-  <ItemGroup Condition="Exists('obj\Generated\AppReleaseManifest.g.cs')">
-    <Compile Include="obj\Generated\AppReleaseManifest.g.cs" />
-  </ItemGroup>
 
 </Project>

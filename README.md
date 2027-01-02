@@ -104,6 +104,18 @@ dotnet build com.maddentist.dentalAI.SharedUI/com.maddentist.dentalAI.SharedUI.c
 > [!NOTE]
 > Because `com.maddentist.dentalAI.WinUI` uses `<WindowsPackageType>None</WindowsPackageType>` (unpackaged `.exe` distribution so teammates can run DentalAI without installing a code-signing certificate), Visual Studio's graphical **Publish** menu is disabled. Use [`publish-winui.ps1`](publish-winui.ps1) to generate self-contained folders, `.zip` archives, or per-user Inno Setup 6 `.exe` installers (`-Installer`, which also writes `update-manifest.json`) with the Windows App SDK runtime, ONNX models, `LICENSE`, and `NOTICE` bundled automatically.
 
+### Local Debug Flags (`debug.local.json`)
+In **Debug** builds of `com.maddentist.dentalAI.WinUI`, you can optionally enable developer testing toggles without modifying environment variables or rebuilding:
+1. Copy [`com.maddentist.dentalAI.WinUI/debug.local.example.json`](com.maddentist.dentalAI.WinUI/debug.local.example.json) to `com.maddentist.dentalAI.WinUI/debug.local.json` (gitignored and never included in Release builds or publishes).
+2. Set the flags you need — for example:
+   ```json
+   {
+     "forceUpdateCheck": true
+   }
+   ```
+   - `forceUpdateCheck`: Compares the real latest GitHub Release against `v00.00.0000` when checking for updates so you can preview the update dialog, formatted release notes, and live download progress in Debug (also controllable via `DENTALAI_DEBUG_FORCE_UPDATE=1`).
+3. If `debug.local.json` is absent or invalid JSON, Debug builds safely fall back to default behavior without crashing.
+
 ### Automated GitHub Actions Releases
 [`.github/workflows/release-winui.yml`](.github/workflows/release-winui.yml) builds and publishes per-user WinUI 3 installers (`win-x64` + `win-arm64` sharing the exact same `xx.yy.zzzz` version) automatically whenever:
 - Code is pushed to `master` (ignoring doc-only edits).
