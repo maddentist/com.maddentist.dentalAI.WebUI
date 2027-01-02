@@ -44,22 +44,6 @@
                     <span class="material-symbols-rounded status-pill-info-icon" aria-hidden="true">info</span>
                 </button>
             }
-            @if (HasModifications)
-            {
-                <span class="status-pill status-pill-modified" title="@L["Editor_SavedForRadiograph"]">
-                    <span class="material-symbols-rounded">edit</span>
-                    @L.Format("Editor_ModifiedCount", ModifiedCount)
-                </span>
-            }
-            @if (_results.Count > 0)
-            {
-                <div class="header-metrics">
-                    <span class="summary-chip"><strong>@PresentCount</strong> @L["Summary_Present"]</span>
-                    <span class="summary-chip summary-chip-sound"><strong>@SoundCount</strong> @L["Summary_Sound"]</span>
-                    <span class="summary-chip summary-chip-pathology"><strong>@PathologyCount</strong> @L["Summary_Pathology"]</span>
-                    <span class="summary-chip"><strong>@AbsentCount</strong> @L["Summary_Absent"]</span>
-                </div>
-            }
         </div>
 
         <div class="toolbar-actions">
@@ -229,6 +213,29 @@
             </button>
         </div>
     </div>
+
+    <!-- Dedicated summary & modification status row so toolbar action buttons never shift -->
+    @if (HasModifications || _results.Count > 0)
+    {
+        <div class="workspace-metrics-bar">
+            @if (_results.Count > 0)
+            {
+                <div class="header-metrics">
+                    <span class="summary-chip"><strong>@PresentCount</strong> @L["Summary_Present"]</span>
+                    <span class="summary-chip summary-chip-sound"><strong>@SoundCount</strong> @L["Summary_Sound"]</span>
+                    <span class="summary-chip summary-chip-pathology"><strong>@PathologyCount</strong> @L["Summary_Pathology"]</span>
+                    <span class="summary-chip"><strong>@AbsentCount</strong> @L["Summary_Absent"]</span>
+                </div>
+            }
+            @if (HasModifications)
+            {
+                <span class="status-pill status-pill-modified" title="@L["Editor_SavedForRadiograph"]">
+                    <span class="material-symbols-rounded">edit</span>
+                    @L.Format("Editor_ModifiedCount", ModifiedCount)
+                </span>
+            }
+        </div>
+    }
 
     @if (!string.IsNullOrEmpty(_errorMessage))
     {
