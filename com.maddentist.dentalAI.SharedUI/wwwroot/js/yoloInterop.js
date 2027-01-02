@@ -26,7 +26,12 @@ const ORT_LOCAL_BASE_PATH = '_content/com.maddentist.dentalAI.SharedUI/lib/onnxr
 function resolveStaticSquareInputSize(session, fallbackInputSize) {
     try {
         const inputName = session?.inputNames?.[0];
-        const meta = inputName ? session?.inputMetadata?.[inputName] : null;
+        const metadata = session?.inputMetadata;
+        // ORT Web exposes `inputMetadata` as a ValueMetadata[] array (index-aligned with `inputNames`),
+        // not a name-keyed dictionary like C# Microsoft.ML.OnnxRuntime; support both forms defensively.
+        const meta = Array.isArray(metadata)
+            ? (metadata.find((m) => m?.name === inputName) ?? metadata[0])
+            : (inputName ? metadata?.[inputName] : null);
         // ORT Web exposes tensor dimensions as `shape` (newer versions) or `dimensions` (older versions).
         const dims = meta?.shape ?? meta?.dimensions;
         if (Array.isArray(dims) && dims.length === 4) {
